@@ -170,6 +170,33 @@ check(
     and "never gate this on paid" in update_body
     and "payment_status" not in update_body,
 )
+admin_orders = read("admin/orders.php")
+admin_order_details = read("admin/order-details.php")
+admin_products = read("admin/products.php")
+admin_customers_page = read("admin/customers.php")
+admin_tickets_page = read("admin/tickets.php")
+admin_logs_page = read("admin/activity-logs.php")
+check(
+    "Administrators can delete an order with its children and stock restored",
+    "public static function deleteOrder" in order_repo
+    and "'order_items','order_status_history','payments','transactions','shipments','invoices','return_requests','refunds'"
+        in order_repo.replace('"', "'")
+    and "restoreStock($orderId)" in order_repo
+    and "name=\"action\" value=\"delete\"" in admin_orders
+    and "Delete order" in admin_order_details,
+)
+check(
+    "Products, customers, tickets and activity logs have working delete actions",
+    'name="delete_id"' in admin_products
+    and 'form="rowdel-' in admin_products
+    and "CatalogRepository::deleteProduct($singleDelete)" in admin_products
+    and "admin.customer.deleted" in admin_customers_page
+    and "Staff and administrator accounts cannot be deleted here" in admin_customers_page
+    and "admin.ticket.deleted" in admin_tickets_page
+    and "admin.audit_logs.cleared" in admin_logs_page
+    and 'value="90"' in admin_logs_page,
+)
+
 check(
     "Customer cancellation is allowed only while the order is still pending",
     "public static function canCustomerCancel" in order_repo

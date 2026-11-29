@@ -21,6 +21,18 @@ if (Request::isPost()) {
     Session::requireCsrf(); Auth::requireAdmin('customers.manage');
     try {
         $id=Request::id('id'); $status=Request::str('status','',20);
+        if (Request::str('op','',20) === 'delete') {
+            if ($id === '') { throw new AppException('Choose a customer to delete.',422); }
+            if ($id === (string)Auth::id()) { throw new AppException('You cannot delete your own account.',422); }
+            $target = Database::first('SELECT p.id, p.email, r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE p.id=:i AND p.deleted_at IS NULL', ['i'=>$id]);
+            if (!$target) { throw new AppException('Customer not found.',404); }
+            if ((string)$target['role_slug'] !== 'customer') { throw new AppException('Staff and administrator accounts cannot be deleted here.',422); }
+            Database::update('profiles',['deleted_at'=>Helpers::now(),'status'=>'deleted','updated_at'=>Helpers::now()],'id=:i',['i'=>$id]);
+            Database::delete('sessions','user_id=:u',['u'=>$id]);
+            Logger::audit('admin.customer.deleted','profiles',$id,['email'=>(string)$target['email']]);
+            Session::flash('success','Customer '.$target['email'].' deleted. Their past orders stay in the order list.');
+            Response::redirect(Request::path());
+        }
         if ($id==='' || !in_array($status,['active','suspended'],true)) throw new AppException('Choose a valid customer and status.',422);
         $n=Database::update('profiles',['status'=>$status,'updated_at'=>Helpers::now()],'id=:i',['i'=>$id]);
         if ($n!==1) throw new AppException('Customer not found.',404);
@@ -37,7 +49,7 @@ echo '<div class="admin-page-head"><a class="btn btn-outline btn-sm" href="?expo
 echo '<form class="admin-toolbar" method="get"><input class="input" type="search" name="q" value="'.Helpers::e($f['q']).'" placeholder="Name or email…"><select class="select" name="status"><option value="">All statuses</option><option value="active"'.($f['status']==='active'?' selected':'').'>Active</option><option value="suspended"'.($f['status']==='suspended'?' selected':'').'>Suspended</option></select><button class="btn btn-outline" type="submit">'.icon('search',15).'Search</button></form>';
 echo '<div class="card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Lifetime value</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>';
 foreach ($res['items'] as $c) {
-    echo '<tr><td class="cell-strong"><a href="/admin/customers/'.Helpers::e($c['id']).'">'.Helpers::e($c['full_name']).'</a><div class="text-subtle" style="font-size:11px">'.Helpers::e($c['email']).'</div></td><td>'.Helpers::e($c['phone']).'</td><td>'.(int)$c['order_count'].'</td><td>'.Helpers::money((int)$c['total_spent_cents']).'</td><td>'.admin_status($c).'</td><td>'.admin_date($c,'created_at').'</td><td><form method="post" class="row" style="gap:5px">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($c['id']).'"><select class="select" name="status" style="width:auto;font-size:12px;padding:4px 26px 4px 8px;min-height:32px"><option value="active"'.($c['status']==='active'?' selected':'').'>Active</option><option value="suspended"'.($c['status']==='suspended'?' selected':'').'>Suspended</option></select><button class="btn btn-outline btn-sm" type="submit">Update</button></form></td></tr>';
+    echo '<tr><td class="cell-strong"><a href="/admin/customers/'.Helpers::e($c['id']).'">'.Helpers::e($c['full_name']).'</a><div class="text-subtle" style="font-size:11px">'.Helpers::e($c['email']).'</div></td><td>'.Helpers::e($c['phone']).'</td><td>'.(int)$c['order_count'].'</td><td>'.Helpers::money((int)$c['total_spent_cents']).'</td><td>'.admin_status($c).'</td><td>'.admin_date($c,'created_at').'</td><td><form method="post" class="row" style="gap:5px">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($c['id']).'"><select class="select" name="status" style="width:auto;font-size:12px;padding:4px 26px 4px 8px;min-height:32px"><option value="active"'.($c['status']==='active'?' selected':'').'>Active</option><option value="suspended"'.($c['status']==='suspended'?' selected':'').'>Suspended</option></select><button class="btn btn-outline btn-sm" type="submit">Update</button></form><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($c['id']).'"><input type="hidden" name="op" value="delete"><button class="btn btn-sm btn-danger" type="submit" title="Delete customer" aria-label="Delete '.Helpers::e($c['email']).'" data-confirm="Delete '.Helpers::e($c['full_name']).' ('.Helpers::e($c['email']).')? They can no longer sign in. Their orders stay in the order list. This cannot be undone.">'.icon('trash',13).'</button></form></td></tr>';
 }
 echo '</tbody></table></div></div>';
 echo '<div class="row" style="margin-top:12px;gap:8px">'.($res['page']>1?'<a class="btn btn-outline btn-sm" href="?page='.($res['page']-1).'&q='.rawurlencode($f['q']).'">← Previous</a>':'').($res['page']<$res['pages']?'<a class="btn btn-outline btn-sm" href="?page='.($res['page']+1).'&q='.rawurlencode($f['q']).'">Next →</a>':'').'</div>';

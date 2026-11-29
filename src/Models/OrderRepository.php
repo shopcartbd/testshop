@@ -200,6 +200,29 @@ final class OrderRepository
         }
     }
 
+    /**
+     * Permanently remove an order and everything attached to it. Stock is put back
+     * first unless the order was already cancelled/returned/refunded, so inventory
+     * stays correct. Only full administrators reach this method.
+     */
+    public static function deleteOrder(string $orderId): array
+    {
+        $o = Database::first('SELECT * FROM orders WHERE id=:i', ['i'=>$orderId]);
+        if (!$o) { throw new AppException('Order not found.', 404); }
+        $status = (string)$o['status'];
+        $restocked = false;
+        if (!in_array($status, ['cancelled','returned','refunded'], true)) {
+            self::restoreStock($orderId);
+            $restocked = true;
+        }
+        foreach (['order_items','order_status_history','payments','transactions','shipments','invoices','return_requests','refunds'] as $table) {
+            Database::exec('DELETE FROM ' . $table . ' WHERE order_id=:o', ['o'=>$orderId]);
+        }
+        Database::exec('DELETE FROM orders WHERE id=:o', ['o'=>$orderId]);
+        Logger::audit('admin.order.deleted', 'orders', $orderId, ['order_number'=>(string)$o['order_number'],'status'=>$status,'restocked'=>$restocked]);
+        return ['order_number'=>(string)$o['order_number'], 'restocked'=>$restocked];
+    }
+
     /** True only while the shopper may still cancel this order themselves. */
     public static function canCustomerCancel(array $order): bool
     {

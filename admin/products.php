@@ -22,7 +22,12 @@ if (Request::isPost()) {
     Auth::requireAdmin('products.manage');
     try {
         $action = Request::str('action','',30);
-        if ($action === 'bulk') {
+        $singleDelete = Request::id('delete_id');
+        if ($singleDelete !== '') {
+            CatalogRepository::deleteProduct($singleDelete);
+            Logger::audit('admin.product.deleted','products',$singleDelete);
+            Session::flash('success','Product deleted and removed from the storefront.');
+        } elseif ($action === 'bulk') {
             $ids = Request::ids('ids');
             $op = Request::str('op','',30);
             if (!in_array($op,['delete','duplicate','status','category','price_adjust'],true) || $ids === []) { throw new AppException('Choose rows and a valid bulk action.',422); }
@@ -61,8 +66,9 @@ foreach ($categories as $c) echo '<option value="'.Helpers::e($c['id']).'">'.Hel
 echo '</select><input class="input" type="number" name="percent" value="0" step="0.01" style="width:110px" aria-label="Price adjustment percent"><button class="btn btn-outline btn-sm" type="submit" data-confirm="Apply the selected bulk action?">Apply to selected</button></div>';
 echo '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th><input type="checkbox" data-check-all aria-label="Select all products"></th><th>Product</th><th>SKU</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
 foreach ($rows as $r) {
-    echo '<tr><td><input type="checkbox" name="ids[]" value="'.Helpers::e($r['id']).'" aria-label="Select '.Helpers::e($r['name']).'"></td><td><div class="row" style="gap:9px"><img src="'.Helpers::e($r['image_url'] ?: '/assets/img/products/headphones.jpg').'" alt="" style="width:38px;height:38px;border-radius:8px;object-fit:cover"><div><div class="cell-strong">'.Helpers::e($r['name']).'</div><div class="text-subtle" style="font-size:11px">'.Helpers::e($r['brand_name'] ?? '').'</div></div></div></td><td>'.Helpers::e($r['sku']).'</td><td>'.Helpers::e($r['category_name'] ?? 'Uncategorised').'</td><td>'.Helpers::money((int)$r['price_cents']).'</td><td>'.(int)$r['stock'].'</td><td>'.admin_status($r).'</td><td class="row" style="gap:4px"><a class="btn btn-sm btn-outline" href="/admin/products/'.Helpers::e($r['id']).'">Edit</a><a class="btn btn-sm btn-outline" href="/admin/products/'.Helpers::e($r['id']).'/variants">Variants</a></td></tr>';
+    echo '<tr><td><input type="checkbox" name="ids[]" value="'.Helpers::e($r['id']).'" aria-label="Select '.Helpers::e($r['name']).'"></td><td><div class="row" style="gap:9px"><img src="'.Helpers::e($r['image_url'] ?: '/assets/img/products/headphones.jpg').'" alt="" style="width:38px;height:38px;border-radius:8px;object-fit:cover"><div><div class="cell-strong">'.Helpers::e($r['name']).'</div><div class="text-subtle" style="font-size:11px">'.Helpers::e($r['brand_name'] ?? '').'</div></div></div></td><td>'.Helpers::e($r['sku']).'</td><td>'.Helpers::e($r['category_name'] ?? 'Uncategorised').'</td><td>'.Helpers::money((int)$r['price_cents']).'</td><td>'.(int)$r['stock'].'</td><td>'.admin_status($r).'</td><td class="row" style="gap:4px"><a class="btn btn-sm btn-outline" href="/admin/products/'.Helpers::e($r['id']).'">Edit</a><a class="btn btn-sm btn-outline" href="/admin/products/'.Helpers::e($r['id']).'/variants">Variants</a><button class="btn btn-sm btn-danger" type="submit" form="rowdel-'.Helpers::e($r['id']).'" title="Delete product" aria-label="Delete '.Helpers::e($r['name']).'" data-confirm="Delete “'.Helpers::e($r['name']).'” permanently? It disappears from the storefront, cart and search. This cannot be undone.">'.icon('trash',13).'</button></td></tr>';
 }
 echo '</tbody></table></div></form>';
+foreach ($rows as $r) { echo '<form id="rowdel-'.Helpers::e($r['id']).'" method="post" style="display:none">'.Session::csrfField().'<input type="hidden" name="delete_id" value="'.Helpers::e($r['id']).'"></form>'; }
 echo '<div class="row" style="margin-top:12px;gap:8px">'.($page>1?'<a class="btn btn-outline btn-sm" href="?page='.($page-1).'&q='.rawurlencode($q).'&status='.rawurlencode($status).'">← Previous</a>':'').(count($rows)===$per?'<a class="btn btn-outline btn-sm" href="?page='.($page+1).'&q='.rawurlencode($q).'&status='.rawurlencode($status).'">Next →</a>':'').'</div>';
 admin_footer();

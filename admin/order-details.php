@@ -49,6 +49,11 @@ if (Request::isPost()) {
                 Database::update('payments',['status'=>$ps,'updated_at'=>Helpers::now()],'order_id=:o',['o'=>$order['id']]);
             });
             Logger::audit('order.payment_status_updated','orders',(string)$order['id'],['status'=>$ps]); Session::flash('success','Payment status updated.');
+        } elseif ($action === 'delete') {
+            Auth::requireAdmin('orders.manage');
+            $res = OrderRepository::deleteOrder((string)$order['id']);
+            Session::flash('success','Order '.$res['order_number'].' was deleted'.($res['restocked'] ? ' and its stock returned to inventory.' : '.'));
+            Response::redirect('/admin/orders');
         } elseif ($action === 'shipment') {
             $tracking = trim(Request::str('tracking_number','',100));
             $courier = Request::id('courier_id'); $est = trim(Request::str('estimated_delivery','',30));
@@ -189,4 +194,5 @@ foreach ($returns as $r) echo '<div class="order-row">'.admin_status($r).'<span>
 foreach ($refunds as $r) echo '<div class="order-row">'.admin_status($r).'<strong>'.Helpers::money((int)$r['amount_cents']).'</strong></div>';
 if ($returns===[] && $refunds===[]) echo '<p class="text-muted" style="font-size:13px">No returns or refunds for this order.</p>';
 echo '</div></div>';
+echo '<div class="card card-pad" style="margin-top:16px;border-color:var(--c-border)"><div class="row-between wrap" style="gap:12px"><div><strong style="font-size:13px">Delete this order</strong><div class="text-subtle" style="font-size:12px;margin-top:2px">Removes the order with its items, payments and history. Stock is returned to inventory. This cannot be undone.</div></div><form method="post" style="margin:0">'.Session::csrfField().'<input type="hidden" name="action" value="delete"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete order '.Helpers::e($number).' permanently? Items, payments and history will be removed and stock returned to inventory. This cannot be undone.">'.icon('trash',14).' Delete order</button></form></div></div>';
 admin_footer();

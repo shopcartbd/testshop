@@ -158,6 +158,44 @@
     });
   });
 
+  /* ------------------------------------------- product gallery: preview + remove */
+  const galleryField = qs('#gallery_urls');
+  if (galleryField) {
+    const grid = document.createElement('div');
+    grid.className = 'gallery-manage';
+    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-top:10px';
+    galleryField.insertAdjacentElement('afterend', grid);
+    const urls = () => galleryField.value.split('\n').map(v => v.trim()).filter(Boolean);
+    const render = () => {
+      grid.innerHTML = '';
+      urls().forEach((url, index) => {
+        const cell = document.createElement('div');
+        cell.style.cssText = 'position:relative;width:72px;height:72px';
+        const img = document.createElement('img');
+        img.src = url; img.alt = '';
+        img.style.cssText = 'width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--c-border)';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Remove this image';
+        remove.setAttribute('aria-label', 'Remove image ' + (index + 1));
+        remove.style.cssText = 'position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:none;background:#b42318;color:#fff;font-size:15px;line-height:19px;cursor:pointer;padding:0';
+        remove.addEventListener('click', () => {
+          const list = urls();
+          list.splice(index, 1);
+          galleryField.value = list.join('\n');
+          render();
+          window.AllStore?.toast?.('success', 'Image removed from the gallery.');
+        });
+        cell.append(img, remove);
+        grid.appendChild(cell);
+      });
+      grid.hidden = urls().length === 0;
+    };
+    galleryField.addEventListener('change', render);
+    render();
+  }
+
   /* ------------------------------------------------- payment gateway fields */
   const gatewaySelect = qs('[data-gateway-provider]');
   if (gatewaySelect) {

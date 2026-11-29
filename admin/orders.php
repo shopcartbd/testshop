@@ -19,10 +19,18 @@ if (Request::str('export','',10) === 'csv') {
 if (Request::isPost()) {
     Session::requireCsrf(); Auth::requireAdmin('orders.manage');
     try {
-        $id = Request::id('order_id'); $status = Request::str('status','',30);
-        if ($id === '' || !in_array($status,OrderRepository::STATUSES,true)) { throw new AppException('Choose a valid order and status.',422); }
-        OrderRepository::updateStatus($id,$status,Request::str('note','',500),Auth::id());
-        Session::flash('success','Order status updated.');
+        $action = Request::str('action','status',20);
+        $id = Request::id('order_id');
+        if ($action === 'delete') {
+            if ($id === '') { throw new AppException('Choose an order to delete.',422); }
+            $res = OrderRepository::deleteOrder($id);
+            Session::flash('success','Order '.$res['order_number'].' was deleted'.($res['restocked'] ? ' and its stock returned to inventory.' : '.'));
+        } else {
+            $status = Request::str('status','',30);
+            if ($id === '' || !in_array($status,OrderRepository::STATUSES,true)) { throw new AppException('Choose a valid order and status.',422); }
+            OrderRepository::updateStatus($id,$status,Request::str('note','',500),Auth::id());
+            Session::flash('success','Order status updated.');
+        }
     } catch (AppException $e) { Session::flash('error',$e->getMessage()); }
       catch (\Throwable $e) { Logger::exception($e); Session::flash('error','Status update failed.'); }
     Response::redirect(Request::path());
@@ -38,7 +46,7 @@ echo '<div class="card"><div class="admin-table-wrap"><table class="admin-table"
 foreach ($res['items'] as $o) {
     $thumb = Helpers::safeMediaUrl((string)($o['first_item_image'] ?? ''));
     if ($thumb === '') { $thumb = '/assets/img/products/headphones.jpg'; }
-    echo '<tr><td class="cell-strong"><a href="/admin/orders/'.rawurlencode($o['order_number']).'">'.Helpers::e($o['order_number']).'</a></td><td>'.Helpers::e($o['customer_name']).'<div class="text-subtle" style="font-size:11px">'.Helpers::e($o['customer_email']).'</div></td><td><div class="row" style="gap:8px"><img src="'.Helpers::e($thumb).'" alt="" style="width:38px;height:38px;border-radius:8px;object-fit:cover"><span>'.(int)$o['item_count'].'<div class="text-subtle" style="font-size:10px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'.Helpers::e((string)($o['first_item_name'] ?? '')).'</div></span></div></td><td>'.Helpers::money((int)$o['total_cents']).'</td><td>'.Helpers::e(match (strtolower((string)$o['payment_method'])) { 'cod' => 'Cash on Delivery', 'stripe' => 'Stripe', 'manual' => 'Manual', default => ucfirst((string)$o['payment_method']) }).'<div class="text-subtle" style="font-size:11px">'.admin_status($o,'payment_status').'</div></td><td>'.admin_status($o).'</td><td>'.admin_date($o,'placed_at').'</td><td><a class="btn btn-outline btn-sm" href="/admin/orders/'.rawurlencode($o['order_number']).'">Manage</a></td></tr>';
+    echo '<tr><td class="cell-strong"><a href="/admin/orders/'.rawurlencode($o['order_number']).'">'.Helpers::e($o['order_number']).'</a></td><td>'.Helpers::e($o['customer_name']).'<div class="text-subtle" style="font-size:11px">'.Helpers::e($o['customer_email']).'</div></td><td><div class="row" style="gap:8px"><img src="'.Helpers::e($thumb).'" alt="" style="width:38px;height:38px;border-radius:8px;object-fit:cover"><span>'.(int)$o['item_count'].'<div class="text-subtle" style="font-size:10px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'.Helpers::e((string)($o['first_item_name'] ?? '')).'</div></span></div></td><td>'.Helpers::money((int)$o['total_cents']).'</td><td>'.Helpers::e(match (strtolower((string)$o['payment_method'])) { 'cod' => 'Cash on Delivery', 'stripe' => 'Stripe', 'manual' => 'Manual', default => ucfirst((string)$o['payment_method']) }).'<div class="text-subtle" style="font-size:11px">'.admin_status($o,'payment_status').'</div></td><td>'.admin_status($o).'</td><td>'.admin_date($o,'placed_at').'</td><td><div class="row" style="gap:5px"><a class="btn btn-outline btn-sm" href="/admin/orders/'.rawurlencode($o['order_number']).'">Manage</a><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="action" value="delete"><input type="hidden" name="order_id" value="'.Helpers::e($o['id']).'"><button class="btn btn-sm btn-danger" type="submit" title="Delete order" aria-label="Delete order '.Helpers::e($o['order_number']).'" data-confirm="Delete order '.Helpers::e($o['order_number']).' permanently? This removes its items, payments and history, and returns its stock to inventory. This cannot be undone.">'.icon('trash',13).'</button></form></div></td></tr>';
 }
 echo '</tbody></table></div></div>';
 echo '<div class="row" style="margin-top:12px;gap:8px">'.($res['page']>1?'<a class="btn btn-outline btn-sm" href="?page='.($res['page']-1).'&q='.rawurlencode($f['q']).'&status='.rawurlencode($f['status']).'">← Previous</a>':'').($res['page']<$res['pages']?'<a class="btn btn-outline btn-sm" href="?page='.($res['page']+1).'&q='.rawurlencode($f['q']).'&status='.rawurlencode($f['status']).'">Next →</a>':'').'</div>';

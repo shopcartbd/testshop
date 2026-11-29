@@ -23,6 +23,12 @@ if (Request::isPost()) {
             $status=Request::str('status','',20);
             if(!in_array($status,['open','pending','resolved','closed'],true)) throw new AppException('Invalid ticket status.',422);
             SupportService::updateStatus($id,$status); Session::flash('success','Ticket status updated.');
+        } elseif($action==='delete') {
+            Database::exec('DELETE FROM ticket_messages WHERE ticket_id=:i',['i'=>$id]);
+            Database::delete('support_tickets','id=:i',['i'=>$id]);
+            Logger::audit('admin.ticket.deleted','support_tickets',$id);
+            Session::flash('success','Ticket '.$ticket['ticket_number'].' deleted.');
+            Response::redirect('/admin/tickets');
         } elseif($action==='reply') {
             $message=trim(Request::str('message','',4000));
             if(mb_strlen($message)<2) throw new AppException('Enter a reply.',422);
@@ -54,6 +60,7 @@ else {
     echo '<form method="post" class="row" style="margin-top:14px;gap:8px">'.Session::csrfField().'<input type="hidden" name="action" value="status"><input type="hidden" name="ticket_id" value="'.Helpers::e($ticket['id']).'"><select class="select" name="status">';
     foreach(['open','pending','resolved','closed'] as $s) echo '<option value="'.$s.'" '.(($ticket['status']===$s)?'selected':'').'>'.ucfirst($s).'</option>';
     echo '</select><button class="btn btn-outline btn-sm" type="submit">Update status</button></form>';
+    echo '<form method="post" style="margin-top:12px">'.Session::csrfField().'<input type="hidden" name="action" value="delete"><input type="hidden" name="ticket_id" value="'.Helpers::e($ticket['id']).'"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete ticket '.Helpers::e($ticket['ticket_number']).' and its whole conversation? This cannot be undone.">'.icon('trash',14).' Delete ticket</button></form>';
 }
 echo '</div></div>';
 admin_footer();
