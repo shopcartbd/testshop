@@ -103,6 +103,25 @@
     reader.readAsText(file.slice(0, 4096));
   });
 
+  /* ------------------------------------------------- generic copy-to-clipboard */
+  qsa('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copy || '';
+      if (!text) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+        else fallbackCopy(text);
+        const original = btn.innerHTML;
+        btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px">✓ Copied</span>';
+        window.setTimeout(() => { btn.innerHTML = original; }, 1600);
+        window.AllStore?.toast?.('success', 'Copied to clipboard.');
+      } catch (_) {
+        fallbackCopy(text);
+        window.AllStore?.toast?.('error', 'Copy failed. Select the text manually.');
+      }
+    });
+  });
+
   /* --------------------------------------------------- media upload (Cloudinary) */
   qsa('[data-media-upload]').forEach(input => {
     input.addEventListener('change', async () => {

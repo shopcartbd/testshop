@@ -410,6 +410,32 @@ for path in ROOT.rglob("*"):
         token_hits.append(str(path.relative_to(ROOT)))
 check("No exact GitHub/Vercel token literal in source tree", not token_hits, ", ".join(token_hits[:3]))
 
+# Password recovery: a locked-out customer always has a working way back in.
+check(
+    "Forgot-password page never reveals whether an email exists",
+    "If an account exists for that address" in read("pages/account/forgot-password.php")
+    and "cannot send email right now" in read("pages/account/forgot-password.php")
+    and "Contact the store" in read("pages/account/forgot-password.php"),
+)
+check(
+    "Admin can issue a reset link from the customer page",
+    'value="reset_link"' in read("admin/customer-details.php")
+    and "reset-password?token=" in read("admin/customer-details.php")
+    and "data-copy" in read("admin/customer-details.php"),
+)
+check(
+    "Admin can set a password directly and it revokes sessions",
+    "adminSetPassword" in read("src/Core/Auth.php")
+    and "value=\"set_password\"" in read("admin/customer-details.php")
+    and "Database::delete('sessions', 'user_id=:u'" in read("src/Core/Auth.php"),
+)
+check(
+    "Reset links are single use and expire",
+    "used_at IS NULL" in read("src/Core/Auth.php")
+    and "Helpers::fromOffset(3600)" in read("src/Core/Auth.php")
+    and "used_at'=>Helpers::now()" in read("src/Core/Auth.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

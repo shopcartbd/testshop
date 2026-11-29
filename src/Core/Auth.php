@@ -169,6 +169,25 @@ final class Auth
         return true;
     }
 
+    /**
+     * Administrator fallback: set a customer's password directly. Used when the
+     * shop cannot deliver email yet, so a locked-out shopper is never stuck.
+     */
+    public static function adminSetPassword(string $userId, string $password): void
+    {
+        $u = Database::first('SELECT id, email FROM profiles WHERE id=:i AND deleted_at IS NULL', ['i'=>$userId]);
+        if (!$u) { throw new AppException('Customer not found.', 404); }
+        if (strlen($password) < 10 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+            throw new AppException('Use at least 10 characters including a letter and a number.', 422);
+        }
+        Database::tx(function () use ($u, $password): void {
+            Database::update('profiles', ['password_hash'=>password_hash($password, PASSWORD_DEFAULT), 'updated_at'=>Helpers::now()], 'id=:id', ['id'=>$u['id']]);
+            Database::delete('password_resets', 'user_id=:u', ['u'=>$u['id']]);
+            Database::delete('sessions', 'user_id=:u', ['u'=>$u['id']]);
+        });
+        Logger::audit('admin.customer.password_set', 'profiles', (string)$u['id']);
+    }
+
     public static function changePassword(string $current, string $new): void
     {
         $u = self::user();
