@@ -152,6 +152,17 @@ final class Auth
         return $token;
     }
 
+    /** True when a reset link is still usable (unused and not expired). */
+    public static function resetTokenValid(string $token): bool
+    {
+        if ($token === '') { return false; }
+        $row = Database::first(
+            'SELECT id FROM password_resets WHERE token_hash=:h AND used_at IS NULL AND expires_at > :n',
+            ['h'=>hash_hmac('sha256', $token, (string)Config::secretKey()), 'n'=>Helpers::now()]
+        );
+        return $row !== null;
+    }
+
     public static function resetPassword(string $token, string $password): bool
     {
         if (strlen($password) < 10 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {

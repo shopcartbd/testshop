@@ -436,6 +436,13 @@ check(
     and "used_at'=>Helpers::now()" in read("src/Core/Auth.php"),
 )
 
+check(
+    "Unusable reset links render a request-new-link state instead of a form",
+    "resetTokenValid" in read("src/Core/Auth.php")
+    and "$linkOk" in read("pages/account/reset-password.php")
+    and "if ($linkOk) echo" in read("pages/account/reset-password.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)
