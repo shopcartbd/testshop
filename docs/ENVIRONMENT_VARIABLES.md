@@ -101,7 +101,7 @@ Leaving these empty disables the integration rather than faking delivery/payment
 
 | Variable | Purpose |
 |---|---|
-| `MAIL_PROVIDER` | `brevo` (recommended), `resend`, `sendgrid`, `mailgun` or `generic`. Optional — inferred from `MAIL_PROVIDER_URL` when omitted. |
+| `MAIL_PROVIDER` | `brevo`, `resend`, `sendgrid`, `mailgun`, `gmail` (Apps Script bridge over your own Gmail) or `generic`. Optional — inferred from `MAIL_PROVIDER_URL` when omitted. |
 | `MAIL_DOMAIN` | Sending domain, required for Mailgun only. |
 | `MAIL_PROVIDER_URL` | Optional endpoint override; providers have built-in defaults. |
 | `MAIL_API_KEY` | Bearer token for the mail provider; server-side only. |

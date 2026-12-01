@@ -447,8 +447,13 @@ check(
 mail_service = read("src/Services/MailService.php")
 check(
     "Mail service supports Brevo, Resend, SendGrid and Mailgun payloads",
-    all(f"case '{slug}'" in mail_service for slug in ("brevo", "resend", "sendgrid", "mailgun"))
+    all(f"case '{slug}'" in mail_service for slug in ("brevo", "resend", "sendgrid", "mailgun", "gmail"))
     and "'textContent'" in mail_service and "'personalizations'" in mail_service,
+)
+check(
+    "Gmail bridge posts the shared secret and follows the Apps Script redirect",
+    "'secret' => $key" in mail_service and "postFollowing" in mail_service
+    and "script.google.com" in mail_service,
 )
 check(
     "Unconfigured mail is reported instead of pretending to send",

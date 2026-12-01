@@ -19,7 +19,7 @@ use AllStore\Core\Security;
  */
 final class MailService
 {
-    private const KNOWN = ['brevo', 'resend', 'sendgrid', 'mailgun', 'generic'];
+    private const KNOWN = ['brevo', 'resend', 'sendgrid', 'mailgun', 'gmail', 'generic'];
 
     /** Active provider slug, or '' when email delivery is not configured. */
     public static function provider(): string
@@ -30,6 +30,7 @@ final class MailService
         }
         $url = strtolower(trim((string)Config::get('mail.url')));
         if ($url === '') { return ''; }
+        if (str_contains($url, 'script.google.com') || str_contains($url, 'script.googleusercontent.com')) { return 'gmail'; }
         foreach (['brevo', 'resend', 'sendgrid', 'mailgun'] as $slug) {
             if (str_contains($url, $slug)) { return $slug; }
         }
@@ -43,6 +44,7 @@ final class MailService
             'resend' => 'Resend',
             'sendgrid' => 'SendGrid',
             'mailgun' => 'Mailgun',
+            'gmail' => 'Gmail bridge (Apps Script)',
             'generic' => 'Custom JSON provider',
             default => 'Not configured',
         };
@@ -67,11 +69,13 @@ final class MailService
         if (self::provider() === 'generic') { return $override; }
         $default = match (self::provider()) {
             'brevo' => 'https://api.brevo.com/v3/smtp/email',
+            'gmail' => '',
             'resend' => 'https://api.resend.com/emails',
             'sendgrid' => 'https://api.sendgrid.com/v3/mail/send',
             'mailgun' => 'https://api.mailgun.net/v3/{domain}/messages',
             default => '',
         };
+        if (self::provider() === 'gmail') { return $override; }
         if ($override !== '') {
             if (self::provider() === 'mailgun') {
                 $domain = trim((string)\AllStore\Core\Env::get('MAIL_DOMAIN', '') ?: '');
@@ -126,8 +130,14 @@ final class MailService
         }
         $html ??= self::htmlBody($text);
         [$headers, $body] = self::buildRequest($to, $subject, $text, $html);
-        [$status, $raw, $err] = Http::request('POST', self::endpoint(), $headers, $body);
-        if ($status >= 200 && $status < 300) { return ['ok' => true, 'reason' => '']; }
+        // Google Apps Script web apps answer with a 302 to the JSON result, so the
+        // bridge provider follows redirects and still inspects the body.
+        [$status, $raw, $err] = self::provider() === 'gmail'
+            ? self::postFollowing(self::endpoint(), $headers, $body)
+            : Http::request('POST', self::endpoint(), $headers, $body);
+        $bodyOk = !preg_match('/"ok"\s*:\s*false/i', $raw);
+        if ($status >= 200 && $status < 300 && $bodyOk) { return ['ok' => true, 'reason' => '']; }
+        if (self::provider() === 'gmail' && $status >= 300 && $status < 400) { $status = 502; }
         Logger::log('error', 'mail.provider_failed', [
             'provider' => self::provider(),
             'status' => $status,
@@ -145,6 +155,31 @@ final class MailService
         return self::send($to, 'Email delivery test', $text);
     }
 
+    /** POST that follows redirects; used by the Apps Script bridge. */
+    private static function postFollowing(string $url, array $headers, string $body): array
+    {
+        if (!function_exists('curl_init')) { return [0, '', 'cURL extension unavailable']; }
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 4,
+            CURLOPT_TIMEOUT => 25,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_USERAGENT => 'AllStore/1.0 (+server-side)',
+        ]);
+        $response = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        return [$status, $response === false ? '' : (string)$response, $err];
+    }
+
     /** @return array{0: list<string>, 1: string} */
     private static function buildRequest(string $to, string $subject, string $text, string $html): array
     {
@@ -154,6 +189,19 @@ final class MailService
         $json = ['Content-Type: application/json', 'Accept: application/json'];
 
         switch (self::provider()) {
+            case 'gmail':
+                // Posted to a Google Apps Script web app that sends through the
+                // shop's own Gmail account. The shared secret travels in the body
+                // because Apps Script cannot read custom auth headers.
+                return [$json, Helpers::json([
+                    'secret' => $key,
+                    'to' => $to,
+                    'subject' => $subject,
+                    'text' => $text,
+                    'html' => $html,
+                    'from_name' => $name,
+                    'from' => $from,
+                ])];
             case 'brevo':
                 return [array_merge($json, ['api-key: ' . $key]), Helpers::json([
                     'sender' => ['email' => $from, 'name' => $name],
