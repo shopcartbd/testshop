@@ -73,7 +73,7 @@ On Vercel, the root `Dockerfile` builds a FrankenPHP/Caddy image. `Caddyfile` li
 | Sessions/rate limits/audit | SQLite tables | PostgreSQL tables |
 | Uploads | `storage/uploads` fallback | Supabase Storage buckets |
 | Secrets | dev-only `.env` | Vercel project environment variables/secret manager |
-| Mail | disabled; status reported | generic HTTPS JSON provider via `MAIL_*` |
+| Mail | disabled; status reported | HTTPS mail API via `MAIL_*` (Brevo/Resend/SendGrid/Mailgun) |
 | Payments | COD only; Stripe webhook 503 | COD + credential-gated Stripe Checkout/webhook |
 | Admin | one-time local bootstrap credentials outside ZIP | one-time CLI bootstrap against production DB |
 

@@ -132,7 +132,8 @@ if (is_file($root . '/.env')) { warn('Local .env exists in this checkout; .docke
 foreach ([
     'SUPABASE_URL' => 'Supabase Storage / signed URLs',
     'SUPABASE_SECRET_KEY' => 'Supabase server-side secret',
-    'MAIL_PROVIDER_URL' => 'Email delivery',
+    'MAIL_PROVIDER' => 'Email delivery',
+    'MAIL_PROVIDER_URL' => 'Email delivery (endpoint override)',
     'PAYMENT_GATEWAY_SECRET' => 'Stripe online payments',
 ] as $k => $label) {
     if (env($k) === '') { warn($label . ' not configured (' . $k . ' empty); feature stays disabled.'); }

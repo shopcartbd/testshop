@@ -103,6 +103,8 @@ $data = [
     'timestamp' => gmdate('c'),
     'integrations' => [
         'mail' => MailService::configured(),
+        'mail_provider' => MailService::providerLabel(),
+
         'online_payments' => PaymentService::stripeConfigured(),
         'storage' => UploadService::configured(),
         // Names and booleans only; never a credential value.

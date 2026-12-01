@@ -8,6 +8,7 @@ use AllStore\Core\Session;
 use AllStore\Core\Response;
 use AllStore\Core\Logger;
 use AllStore\Core\AppException;
+use AllStore\Services\MailService;
 require_once APP_ROOT . '/includes/admin-crud.php';
 Auth::requireAdmin('settings.manage');
 $fields=[
@@ -31,6 +32,21 @@ $fields=[
 ];
 if (Request::isPost()) {
     Session::requireCsrf();
+    if (Request::str('action','') === 'test_email') {
+        try {
+            $to = trim(Request::str('test_email','',254));
+            if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new AppException('Enter a valid email address for the test.',422); }
+            $res = MailService::sendTest($to);
+            if ($res['ok']) {
+                Logger::audit('admin.settings.test_email','settings');
+                Session::flash('success','Test email sent to ' . $to . ' via ' . MailService::providerLabel() . '. If it does not arrive, check the spam folder and the provider dashboard.');
+            } else {
+                Session::flash('error','Test email could not be sent: ' . $res['reason']);
+            }
+        } catch (AppException $e) { Session::flash('error',$e->getMessage()); }
+          catch (\Throwable $e) { Logger::exception($e); Session::flash('error','The test email could not be sent.'); }
+        Response::redirect('/admin/settings');
+    }
     try {
         foreach($fields as $key=>[$label,$type,$default]) {
             $v=trim((string)Request::input($key,Helpers::setting($key,$default)));
@@ -58,4 +74,18 @@ foreach($fields as $key=>[$label,$type,$default]) {
     echo '</div>';
 }
 echo '</div><button class="btn btn-primary btn-lg" type="submit" style="margin-top:18px">'.icon('check',16).'Save settings</button></form></div>';
+$mail = MailService::status();
+echo '<div class="card card-pad" style="margin-top:16px"><div class="row-between wrap" style="margin-bottom:12px"><h3 style="margin:0">Email delivery</h3>'
+    . '<span class="badge ' . ($mail['configured'] ? 'badge-success' : 'badge-warning') . '">' . ($mail['configured'] ? 'Ready' : 'Not configured') . '</span></div>'
+    . '<p class="text-muted" style="font-size:13px;margin-bottom:14px">Password-reset links and order receipts are sent by the server over an HTTPS API — no SMTP port needed. Provider and keys live in the hosting environment variables, never in this page.</p>'
+    . '<div class="table-wrap"><table class="table"><tbody>'
+    . '<tr><th style="width:200px">Provider</th><td>' . Helpers::e($mail['provider']) . '</td></tr>'
+    . '<tr><th>From address</th><td>' . ($mail['from'] !== '' ? Helpers::e($mail['from']) : '<span class="text-muted">not set</span>') . '</td></tr>'
+    . '<tr><th>Still missing</th><td>' . ($mail['missing'] ? '<code>' . implode(', ', array_map(static fn(string $v): string => '<code>' . Helpers::e($v) . '</code>', $mail['missing'])) . '</code>' : '<span class="text-muted">nothing</span>') . '</td></tr>'
+    . '</tbody></table></div>'
+    . '<form method="post" style="margin-top:16px">' . Session::csrfField() . '<input type="hidden" name="action" value="test_email">'
+    . '<div class="field" style="max-width:360px"><label for="test_email">Send a test email to</label><input class="input" type="email" id="test_email" name="test_email" required maxlength="254" value="' . Helpers::e((string)(Auth::user()['email'] ?? '')) . '"></div>'
+    . '<button class="btn btn-outline btn-sm" type="submit">' . icon('mail',15) . 'Send test email</button>'
+    . ($mail['configured'] ? '' : '<p class="field-hint" style="margin-top:8px">Add <code>MAIL_PROVIDER</code>, <code>MAIL_API_KEY</code> and <code>MAIL_FROM_ADDRESS</code> in the hosting environment, then reload this page.</p>')
+    . '</form></div>';
 admin_footer();

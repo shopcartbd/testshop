@@ -443,6 +443,29 @@ check(
     and "if ($linkOk) echo" in read("pages/account/reset-password.php"),
 )
 
+# Real email delivery: provider adapters, an admin self-test, and no faked sends.
+mail_service = read("src/Services/MailService.php")
+check(
+    "Mail service supports Brevo, Resend, SendGrid and Mailgun payloads",
+    all(f"case '{slug}'" in mail_service for slug in ("brevo", "resend", "sendgrid", "mailgun"))
+    and "'textContent'" in mail_service and "'personalizations'" in mail_service,
+)
+check(
+    "Unconfigured mail is reported instead of pretending to send",
+    "mail.skipped_not_configured" in mail_service
+    and "not configured (MAIL_PROVIDER" in mail_service,
+)
+check(
+    "Admin can send a self-test email without exposing the API key",
+    "value=\"test_email\"" in read("admin/settings.php")
+    and "function sendTest" in mail_service
+    and "mail.key" not in read("admin/settings.php"),
+)
+check(
+    "Health reports which mail provider is active",
+    "'mail_provider' => MailService::providerLabel()" in read("api/handlers/health.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

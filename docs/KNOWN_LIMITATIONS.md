@@ -27,7 +27,7 @@ This file separates **implemented and locally verified** work from work that nee
 
 ## Optional feature boundaries
 
-- Email uses a generic HTTPS JSON provider via `MAIL_PROVIDER_URL`/`MAIL_API_KEY`. Provider-specific payload mapping may need adjustment. Without mail credentials, password-reset tokens are issued but the API reports `email_not_configured` rather than pretending delivery.
+- Email is sent over HTTPS APIs for Brevo, Resend, SendGrid and Mailgun (selected with `MAIL_PROVIDER`); a `generic` JSON POST is kept for other providers. No SMTP transport is implemented. Without mail credentials, password-reset tokens are issued but the API reports `email_not_configured` rather than pretending delivery.
 - Stripe online payments activate only with `PAYMENT_PROVIDER=stripe`, `PAYMENT_GATEWAY_SECRET`, and `PAYMENT_WEBHOOK_SECRET`. Configure the real webhook URL/events after deployment. COD works without credentials.
 - The webhook handler accepts the documented success event types and verifies HMAC/timestamp/order/amount/currency, but has not been tested with a real Stripe event.
 - UploadService has a local non-executable fallback for development. Production should use Supabase Storage buckets and private-document policies.

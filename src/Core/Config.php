@@ -68,6 +68,7 @@ final class Config
             ],
             'cloudinary' => static::cloudinary(),
             'mail' => [
+                'provider' => strtolower(Env::get('MAIL_PROVIDER', '') ?: ''),
                 'url' => Env::get('MAIL_PROVIDER_URL', '') ?: '',
                 'key' => Env::get('MAIL_API_KEY', '') ?: '',
                 'from' => Env::get('MAIL_FROM_ADDRESS', '') ?: '',

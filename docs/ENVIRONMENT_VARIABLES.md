@@ -101,7 +101,9 @@ Leaving these empty disables the integration rather than faking delivery/payment
 
 | Variable | Purpose |
 |---|---|
-| `MAIL_PROVIDER_URL` | HTTPS JSON mail API endpoint. |
+| `MAIL_PROVIDER` | `brevo` (recommended), `resend`, `sendgrid`, `mailgun` or `generic`. Optional — inferred from `MAIL_PROVIDER_URL` when omitted. |
+| `MAIL_DOMAIN` | Sending domain, required for Mailgun only. |
+| `MAIL_PROVIDER_URL` | Optional endpoint override; providers have built-in defaults. |
 | `MAIL_API_KEY` | Bearer token for the mail provider; server-side only. |
 | `MAIL_FROM_ADDRESS` | Verified sender address. |
 | `MAIL_FROM_NAME` | Sender display name. |
