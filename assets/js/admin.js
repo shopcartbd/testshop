@@ -215,6 +215,33 @@
     render();
   }
 
+  /* ------------------------------------------ product "what are you selling" */
+  const kindSelect = qs('#product_kind');
+  if (kindSelect) {
+    const hint = qs('#product_kind_hint');
+    const hints = {
+      physical: 'Shipped by courier. Stock is reduced when an order is placed.',
+      digital: 'No courier. The delivery file is released to the buyer; stock is treated as unlimited.',
+      service: 'No courier. Describe the service in the details below; the buyer sees it on the product page.',
+      subscription: 'No courier. Describe the plan below; every order is stored with these details.',
+      custom: 'Made to order. Use customer order fields to ask for the measurements or text you need.',
+      bundle: 'A kit of several products. List the contents below so the packer sees them on the order.',
+      variable: 'Has options such as size or colour. After saving, open Variants to give each option its own stock.',
+    };
+    const syncKind = () => {
+      const kind = kindSelect.value;
+      if (hint && hints[kind]) { hint.textContent = hints[kind]; }
+      qsa('[data-kind-field]').forEach(el => {
+        const needs = el.dataset.kindField.split(' ');
+        const show = needs.includes(kind) || (needs.includes('digital') && kind === 'subscription');
+        // .field sets display:flex, so the hidden attribute alone would not win.
+        el.style.display = show ? '' : 'none';
+      });
+    };
+    kindSelect.addEventListener('change', syncKind);
+    syncKind();
+  }
+
   /* ------------------------------------------------- payment gateway fields */
   const gatewaySelect = qs('[data-gateway-provider]');
   if (gatewaySelect) {

@@ -108,9 +108,6 @@ echo '<div class="field span-2"><label for="name">Product name *</label><input c
 echo '<div class="field"><label for="slug">URL slug</label><input class="input" id="slug" name="slug" maxlength="180" value="'.$v('slug').'"><span class="field-hint">Leave blank to generate from the name.</span></div>';
 echo '<div class="field"><label for="sku">SKU</label><input class="input" id="sku" name="sku" maxlength="64" value="'.$v('sku').'"></div>';
 echo '<div class="field"><label for="barcode">Barcode</label><input class="input" id="barcode" name="barcode" maxlength="64" value="'.$v('barcode').'"></div>';
-echo '<div class="field"><label for="product_type">Catalogue structure</label><select class="select" id="product_type" name="product_type">';
-foreach (['simple'=>'Simple','variable'=>'Variable','bundle'=>'Bundle','digital'=>'Digital'] as $k=>$label) { echo '<option value="'.$k.'" '.$sel('product_type',$k).'>'.$label.'</option>'; }
-echo '</select></div>';
 echo '<div class="field"><label for="category_id">Category</label><select class="select" id="category_id" name="category_id"><option value="">— None —</option>';
 foreach ($cats as $c) echo '<option value="'.Helpers::e($c['id']).'" '.$sel('category_id',(string)$c['id']).'>'.Helpers::e($c['name']).'</option>';
 echo '</select></div>';
@@ -173,12 +170,12 @@ foreach ([
  'bundle'=>'Bundle or kit',
  'variable'=>'Variable product (options and variants)',
 ] as $k=>$label) { echo '<option value="'.Helpers::e($k).'" '.($kind===$k?'selected':'').'>'.Helpers::e($label).'</option>'; }
-echo '</select><span class="field-hint">No courier required · unlimited stock</span></div>';
+echo '</select><span class="field-hint" id="product_kind_hint">Physical products are shipped by courier and need stock. Pick a different option to change how the order and the delivery are handled.</span></div>';
 echo '<div class="field span-2"><label for="custom_options">Customer order fields (one per line: Label|text/textarea/select|required|Choice 1,Choice 2)</label><textarea class="textarea" id="custom_options" name="custom_options" style="min-height:80px" placeholder="Name on card|text|required|">'.$metaText('custom_options','custom_options_text').'</textarea><span class="field-hint">Shown on product page · saved with orders</span></div>';
-echo '<div class="field span-2"><label for="digital_file_url">Digital delivery file URL (https or /storage/uploads/...)</label><input class="input" type="url" id="digital_file_url" name="digital_file_url" maxlength="1000" value="'.$metaText('digital_file_url','digital_file_url').'"></div>';
-echo '<div class="field span-2"><label for="digital_file">Or upload a private digital delivery file (PDF, ZIP, image or text)</label><input class="input" type="file" id="digital_file" name="digital_file" accept=".pdf,.zip,.png,.jpg,.jpeg,.webp,.gif,.txt"><span class="field-hint">Private download · available after payment</span></div>';
-echo '<div class="field span-2"><label for="bundle_items">Bundle contents (one per line: SKU|Name|Qty)</label><textarea class="textarea" id="bundle_items" name="bundle_items" style="min-height:80px" placeholder="AS-0001|Aurora Headphones|1">'.$metaText('bundle_items','bundle_items_text').'</textarea><span class="field-hint">Saved with each order</span></div>';
-echo '<div class="field span-2"><label for="service_details">Service / subscription details</label><textarea class="textarea" id="service_details" name="service_details" style="min-height:80px">'.$metaText('service_details','service_details').'</textarea></div>';
+echo '<div class="field span-2" data-kind-field="digital"><label for="digital_file_url">Digital delivery file URL (https or /storage/uploads/...)</label><input class="input" type="url" id="digital_file_url" name="digital_file_url" maxlength="1000" value="'.$metaText('digital_file_url','digital_file_url').'"></div>';
+echo '<div class="field span-2" data-kind-field="digital"><label for="digital_file">Or upload a private digital delivery file (PDF, ZIP, image or text)</label><input class="input" type="file" id="digital_file" name="digital_file" accept=".pdf,.zip,.png,.jpg,.jpeg,.webp,.gif,.txt"><span class="field-hint">Private download · available after payment</span></div>';
+echo '<div class="field span-2" data-kind-field="bundle"><label for="bundle_items">Bundle contents (one per line: SKU|Name|Qty)</label><textarea class="textarea" id="bundle_items" name="bundle_items" style="min-height:80px" placeholder="AS-0001|Aurora Headphones|1">'.$metaText('bundle_items','bundle_items_text').'</textarea><span class="field-hint">Saved with each order</span></div>';
+echo '<div class="field span-2" data-kind-field="service"><label for="service_details">Service / subscription details</label><textarea class="textarea" id="service_details" name="service_details" style="min-height:80px">'.$metaText('service_details','service_details').'</textarea></div>';
 echo '</div><h4 style="margin:18px 0 10px">Specifications</h4><div class="form-grid">';
 foreach ($specDefs as $a) {
     $aid = (string)$a['id'];

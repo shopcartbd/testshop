@@ -471,6 +471,18 @@ check(
     "'mail_provider' => MailService::providerLabel()" in read("api/handlers/health.php"),
 )
 
+# The add-product form must ask for the product type exactly once.
+check(
+    "Add-product form asks for the product type only once",
+    'name="product_type"' not in read("admin/product-form.php")
+    and read("admin/product-form.php").count('name="product_kind"') == 1
+    and "data-kind-field=" in read("admin/product-form.php"),
+)
+check(
+    "Kind-specific product fields hide unless they apply",
+    "syncKind" in read("assets/js/admin.js") and "#product_kind_hint" in read("assets/js/admin.js"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)
