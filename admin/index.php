@@ -34,9 +34,12 @@ foreach ($tv as $idx => $row) {
         . '" rx="3" fill="' . ($v > 0 ? 'var(--c-brand)' : 'var(--c-border)') . '" opacity="' . ($v > 0 ? '.85' : '.55') . '"></rect>';
 }
 
-$conversion = (int)$traffic['month_views'] > 0
-    ? round((int)$m['total_orders'] / max(1, (int)$traffic['month_views']) * 100, 1)
-    : 0.0;
+// Conversion must compare orders and visits from the SAME window.
+$windowOrders = array_sum(array_map('intval', array_values($d['orders_chart'] ?? [])));
+$windowViews = (int)$traffic['month_views'];
+$conversionBase = max($windowViews, (int)$traffic['month_visitors']);
+$conversionReady = $conversionBase >= 25;
+$conversion = $conversionReady ? round($windowOrders / $conversionBase * 100, 2) : 0.0;
 $kpi = static function(string $label,string $value,string $iconName,bool $accent=false,string $sub=''): string {
     return '<div class="dash-kpi'.($accent?' accent':'').'"><div class="dash-kpi-top"><span>'.Helpers::e($label).'</span><span class="dash-icon">'.icon($iconName,18).'</span></div><strong>'.Helpers::e($value).'</strong>'
         . ($sub !== '' ? '<span class="dash-kpi-sub">'.Helpers::e($sub).'</span>' : '') . '</div>';
@@ -50,6 +53,8 @@ admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashb
   .dash-3 { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(260px,.85fr) minmax(260px,.85fr); gap:16px; margin-bottom:16px; align-items:start; }
   @media (max-width:1180px) { .dash-3 { grid-template-columns:1fr; } }
   .dash-spark { padding:14px 18px 4px; overflow-x:auto; }
+  .spark-svg { display:block; }
+  .spark-scale { display:flex; justify-content:space-between; padding:6px 0 0; font-size:10px; color:var(--c-subtle); font-variant-numeric:tabular-nums; }
   .att-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--c-border); font-size:13px; }
   .att-row:last-child { border-bottom:0; }
   .att-row a { font-weight:600; }
@@ -76,7 +81,9 @@ admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashb
   <?= $kpi('Revenue',Helpers::money((int)$m['total_revenue_cents']),'chart',true,'Today '.Helpers::money((int)$m['today_sales_cents'])) ?>
   <?= $kpi('Visitors today',number_format((int)$traffic['today_visitors']),'users',false,number_format((int)$traffic['online_now']).' online now') ?>
   <?= $kpi('Orders',(string)(int)$m['total_orders'],'cart',false,(int)$m['pending_orders'].' to process') ?>
-  <?= $kpi('Conversion',number_format((float)$conversion,2).'%','trending',false,'orders ÷ page views (30d)') ?>
+  <?= $conversionReady
+      ? $kpi('Conversion',number_format((float)$conversion,2).'%','trending',false,number_format($windowOrders).' orders ÷ '.number_format($conversionBase).' visits (30d)')
+      : $kpi('Conversion','—','trending',false,'Needs more traffic data (25+ visits)') ?>
   <?= $kpi('Average order',Helpers::money((int)$m['average_order_value_cents']),'banknote') ?>
   <?= $kpi('Customers',(string)(int)$m['total_customers'],'users') ?>
   <?= $kpi('Low stock',(string)(int)$m['low_stock'],'package') ?>
@@ -98,9 +105,12 @@ admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashb
     <div class="dash-panel-head"><h3>Storefront traffic</h3><a class="section-link" href="/admin/visitors">Visitors <?= icon('arrow-right',14) ?></a></div>
     <div class="dash-spark">
       <?php if ((int)$traffic['month_views'] > 0): ?>
-        <svg viewBox="0 0 <?= $tW ?> <?= $tH ?>" width="<?= $tW ?>" height="<?= $tH ?>" role="img" aria-label="Daily page views">
+        <svg class="spark-svg" viewBox="0 0 <?= $tW ?> <?= $tH + 14 ?>" width="100%" height="<?= $tH + 14 ?>" preserveAspectRatio="none" role="img" aria-label="Daily page views, last 30 days">
+          <line x1="0" y1="<?= $tH ?>" x2="<?= $tW ?>" y2="<?= $tH ?>" stroke="var(--c-border)" stroke-width="1"></line>
+          <line x1="0" y1="<?= (int)round($tH / 2) ?>" x2="<?= $tW ?>" y2="<?= (int)round($tH / 2) ?>" stroke="var(--c-border)" stroke-width="1" stroke-dasharray="3 5" opacity=".7"></line>
           <?= $tBars ?>
         </svg>
+        <div class="spark-scale"><span><?= Helpers::e((string)array_key_first($traffic['series'])) ?></span><span>peak <?= (int)$tPeak ?> views/day</span><span>today</span></div>
       <?php elseif ($traffic['available']): ?>
         <p class="text-muted" style="font-size:12.5px;padding:14px 0">No page views yet — tracking starts with the next visit.</p>
       <?php else: ?>

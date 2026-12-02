@@ -59,10 +59,19 @@ function render_catalog_page(array $o): void
     require __DIR__ . '/header.php';
     ?>
     <?= breadcrumbs($o['crumbs'] ?? [['name'=>$o['heading']]]) ?>
-    <section class="page-hero" style="padding-block:var(--sp-6)"><div class="container">
-      <div class="row-between wrap">
-        <div><h1><?= Helpers::e($o['heading']) ?></h1><p><?= Helpers::e($o['intro'] ?? 'A curated selection, ready to ship.') ?></p></div>
-        <?php if (!empty($o['banner'])): ?><img src="<?= Helpers::e($o['banner']) ?>" alt="" style="width:220px;height:96px;object-fit:cover;border-radius:var(--radius)"><?php endif; ?>
+    <section class="page-hero"><div class="container">
+      <div class="hero-split">
+        <div class="hero-copy-inner">
+          <span class="eyebrow">Catalogue</span>
+          <h1><?= Helpers::e($o['heading']) ?></h1>
+          <p><?= Helpers::e($o['intro'] ?? 'A curated selection, ready to ship.') ?></p>
+          <ul class="hero-facts">
+            <li><?= icon('truck', 15) ?><span>Cash on delivery</span></li>
+            <li><?= icon('map-pin', 15) ?><span>Nationwide delivery</span></li>
+            <li><?= icon('shield', 15) ?><span>Secure checkout</span></li>
+          </ul>
+        </div>
+        <?php if (!empty($o['banner'])): ?><img class="hero-banner" src="<?= Helpers::e($o['banner']) ?>" alt=""><?php endif; ?>
       </div>
     </div></section>
     <section class="section" style="padding-top:var(--sp-6)"><div class="container">

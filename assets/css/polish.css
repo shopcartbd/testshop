@@ -124,3 +124,234 @@ body:not(.page-home) .badge { letter-spacing: .01em; }
   body:not(.page-home) .site-footer,
   body:not(.page-home) .toast-stack { display: none !important; }
 }
+
+/* --------------------------------------------- navigation that must close */
+/* Scroll lock while a menu, drawer or the mobile filter sheet is open. */
+html.no-scroll,
+body.no-scroll { overflow: hidden; }
+
+/* The stock filters button is inline display:none; on small screens the
+   filter panel becomes a drawer, so the button has to be reachable. */
+@media (max-width: 960px) {
+  .shop-toolbar [data-open-filters] { display: inline-flex !important; }
+  .filter-sidebar.as-drawer { border-radius: 18px 0 0 18px; }
+  .filter-sidebar.as-drawer .row-between { position: sticky; top: calc(-1 * var(--sp-5)); background: #fff; padding-top: var(--sp-5); margin-top: calc(-1 * var(--sp-5)); z-index: 2; }
+}
+
+/* A visible close control inside the mega menu. */
+.mega-close {
+  position: absolute; top: 14px; right: 18px; z-index: 3;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--c-border);
+  background: #fff; color: var(--c-ink); cursor: pointer;
+  transition: background-color .16s var(--polish-ease), border-color .16s var(--polish-ease), transform .16s var(--polish-ease);
+}
+.mega-close:hover { background: var(--c-surface-2); border-color: var(--c-brand); transform: rotate(90deg); }
+body:not(.page-home) .mega-menu.open { animation: megaIn .18s var(--polish-ease); }
+@keyframes megaIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   Storefront v2 - inner page artisan pass (2026-11)
+   Scope: every page except the frozen homepage. Tokens only, no images.
+   ===================================================================== */
+body:not(.page-home) {
+  --edge: 0 1px 0 rgba(16,26,28,.03), 0 10px 30px -18px rgba(16,26,28,.20);
+  --edge-hover: 0 2px 0 rgba(16,26,28,.03), 0 22px 44px -26px rgba(16,26,28,.30);
+}
+
+/* ------------------------------------------------------- page furniture */
+body:not(.page-home) .breadcrumbs {
+  padding-block: var(--sp-4) var(--sp-2);
+  letter-spacing: .02em;
+}
+body:not(.page-home) .breadcrumbs a {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface);
+  transition: background var(--transition), color var(--transition);
+}
+body:not(.page-home) .breadcrumbs a:hover { background: var(--c-brand-soft); color: var(--c-brand-dark); }
+body:not(.page-home) .breadcrumbs .current { padding: 4px 0; }
+
+.page-hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1100px 320px at 8% -40%, rgba(20,98,79,.10), transparent 62%),
+    radial-gradient(760px 280px at 96% -60%, rgba(184,121,76,.12), transparent 60%),
+    linear-gradient(180deg, #fcfdfc, #f6f8f6);
+  border-bottom: 0;
+  padding-block: clamp(26px, 4vw, 46px) clamp(30px, 4.4vw, 54px);
+}
+.page-hero::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-border-strong) 18%, var(--c-border-strong) 82%, transparent);
+}
+.page-hero h1 {
+  font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+  letter-spacing: -.042em;
+  font-weight: var(--fw-bold);
+}
+.page-hero p {
+  margin-top: 10px;
+  max-width: 62ch;
+  font-size: var(--fs-md);
+  line-height: 1.62;
+  color: var(--c-muted);
+}
+.page-hero .eyebrow { display: inline-block; margin-bottom: 10px; }
+.page-hero img { box-shadow: var(--shadow-sm); border: 1px solid rgba(255,255,255,.7); }
+
+/* --------------------------------------------------------- hero layout */
+.hero-split { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-7); }
+.hero-copy-inner { min-width: 0; }
+.hero-banner { width: clamp(180px, 20vw, 260px); height: 104px; object-fit: cover; border-radius: var(--radius-lg); flex: 0 0 auto; }
+.hero-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sp-5); }
+.hero-facts li {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 13px 7px 11px; border-radius: var(--radius-pill);
+  background: rgba(255,255,255,.78);
+  border: 1px solid var(--c-border);
+  box-shadow: 0 1px 0 rgba(16,26,28,.02);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--c-text);
+  backdrop-filter: blur(4px);
+}
+.hero-facts svg { width: 15px; height: 15px; color: var(--c-brand); }
+@media (max-width: 760px) {
+  .hero-split { flex-direction: column; align-items: flex-start; gap: var(--sp-5); }
+  .hero-banner { width: 100%; height: 132px; }
+  .hero-facts li { font-size: 11px; padding: 6px 11px 6px 9px; }
+}
+
+/* ------------------------------------------------------------- headline */
+body:not(.page-home) .section-head h2 { letter-spacing: -.035em; }
+body:not(.page-home) .section-link { padding: 6px 12px; border-radius: var(--radius-pill); transition: background var(--transition), gap var(--transition); }
+body:not(.page-home) .section-link:hover { background: var(--c-brand-soft); }
+
+/* -------------------------------------------------------------- buttons */
+body:not(.page-home) .btn { letter-spacing: .01em; }
+body:not(.page-home) .btn-primary {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(0,0,0,.05));
+  box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, var(--shadow-brand);
+}
+body:not(.page-home) .btn-primary:hover { box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 12px 26px rgba(20,98,79,.28); }
+body:not(.page-home) .btn-outline { box-shadow: var(--shadow-xs); }
+body:not(.page-home) .btn-sm { letter-spacing: .015em; }
+
+/* ------------------------------------------------------ filter sidebar */
+@media (min-width: 961px) {
+  .filter-sidebar {
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    padding: var(--sp-5);
+    box-shadow: var(--shadow-xs);
+    max-height: calc(100vh - var(--header-h) - 28px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-border-strong) transparent;
+  }
+  .filter-sidebar::-webkit-scrollbar { width: 8px; }
+  .filter-sidebar::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 8px; }
+  .filter-sidebar > .row-between strong {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--c-subtle);
+  }
+  /* the close control belongs to the mobile sheet only */
+  .filter-sidebar [data-close-drawer] { display: none !important; }
+}
+.filter-block { padding-block: var(--sp-4); }
+.filter-block h4 {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--c-muted);
+  font-weight: var(--fw-bold);
+}
+.filter-list .checkbox,
+.filter-list .radio {
+  padding: 5px 8px;
+  margin-inline: -8px;
+  border-radius: var(--radius-xs);
+  transition: background var(--transition), color var(--transition);
+}
+.filter-list .checkbox:hover,
+.filter-list .radio:hover { background: var(--c-brand-tint); color: var(--c-brand-dark); }
+.filter-range .input { min-height: 38px; font-size: var(--fs-sm); }
+
+/* -------------------------------------------------------------- toolbar */
+body:not(.page-home) .shop-toolbar {
+  background: #fff;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-pill);
+  padding: 8px 10px 8px 18px;
+  box-shadow: var(--shadow-xs);
+}
+body:not(.page-home) .shop-toolbar .result-count { font-weight: var(--fw-medium); }
+body:not(.page-home) .shop-toolbar .select {
+  border-radius: var(--radius-pill);
+  background-color: var(--c-surface-2);
+  border-color: transparent;
+}
+body:not(.page-home) .shop-toolbar .select:hover { background-color: var(--c-brand-tint); }
+@media (max-width: 640px) {
+  body:not(.page-home) .shop-toolbar { border-radius: var(--radius-lg); padding: 10px 12px; }
+  body:not(.page-home) .shop-toolbar .select { min-width: 0; flex: 1 1 140px; }
+}
+
+/* --------------------------------------------------------- product card */
+body:not(.page-home) .product-card { border-radius: var(--radius-lg); box-shadow: var(--edge); }
+body:not(.page-home) .product-card:hover { box-shadow: var(--edge-hover); }
+body:not(.page-home) .product-card .product-media .badge { box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+body:not(.page-home) .product-card .product-quick button { backdrop-filter: blur(6px); }
+
+/* ----------------------------------------------------------- pagination */
+.pagination a, .pagination span { border-radius: var(--radius-pill); background: #fff; }
+.pagination a:hover { background: var(--c-brand-tint); }
+.pagination .current { box-shadow: var(--shadow-brand); }
+
+/* ------------------------------------------------------------------ PDP */
+.pdp-gallery-wrap { border-radius: var(--radius-lg); overflow: hidden; }
+.gallery-thumbs button { border-radius: var(--radius-sm); overflow: hidden; transition: box-shadow var(--transition), transform var(--transition); }
+.gallery-thumbs button:hover { transform: translateY(-2px); }
+.gallery-thumbs button.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c-brand); }
+.pdp-block { border-top: 1px solid var(--c-border); padding-block: var(--sp-5); }
+.pdp-price .now { letter-spacing: -.03em; }
+.pdp-delivery-card { border-radius: var(--radius); border: 1px solid var(--c-border); background: var(--c-surface-2); }
+
+/* --------------------------------------------------- cart / checkout */
+body:not(.page-home) .cart-summary { border-radius: var(--radius-lg); box-shadow: var(--edge); }
+.cart-item { gap: var(--sp-5); }
+.cart-item img { border-radius: var(--radius); box-shadow: var(--shadow-xs); }
+.qty-control { border-radius: var(--radius-pill); }
+body:not(.page-home) .checkout-step { border-radius: var(--radius-lg); box-shadow: var(--edge); }
+
+/* -------------------------------------------------------------- account */
+body:not(.page-home) .account-nav { background: #fff; border: 1px solid var(--c-border); border-radius: var(--radius-lg); padding: var(--sp-3); box-shadow: var(--shadow-xs); }
+body:not(.page-home) .account-nav a.active { box-shadow: inset 0 0 0 1px rgba(20,98,79,.10); }
+
+/* --------------------------------------------------------------- alerts */
+body:not(.page-home) .alert { border-radius: var(--radius); }
+
+/* --------------------------------------------------------- empty states */
+.empty-state { background: linear-gradient(180deg, #fff, var(--c-surface-2)); border-style: dashed; }
+.empty-state .icon-circle { box-shadow: var(--shadow-sm); }
+
+/* -------------------------------------------------------------- footer */
+body:not(.page-home) .section { padding-block: clamp(40px, 5vw, 64px); }
+
+/* ------------------------------------------------------------- PDP shell */
+/* Flatten the outer shell so the gallery and the buy box read as the two
+   objects on the page (less box-in-box nesting). */
+body:not(.page-home) .pdp-shell {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+body:not(.page-home) .gallery-main { border: 1px solid var(--c-border); }
+body:not(.page-home) .pdp-price .now { font-size: clamp(1.9rem, 2.9vw, 2.5rem); }

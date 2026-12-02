@@ -302,23 +302,66 @@
   /* ------------------------------------------------------------ mobile drawers */
   const drawer = document.getElementById('mobileDrawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
+  const filterSidebar = document.getElementById('filterSidebar');
+  const openState = () => document.querySelectorAll('.drawer.open, .drawer-backdrop.open, .as-drawer.open, .mega-menu.open').length > 0;
+  const syncScrollLock = () => {
+    document.documentElement.classList.toggle('no-scroll', openState());
+    document.body.classList.toggle('no-scroll', openState());
+  };
   const closeDrawers = () => {
-    document.querySelectorAll('.drawer, .drawer-backdrop').forEach(el => el.classList.remove('open'));
+    // .as-drawer is the filter sidebar on small screens; it must be closed too,
+    // otherwise it stays pinned on top of the page with no way out.
+    document.querySelectorAll('.drawer, .drawer-backdrop, .as-drawer, .mega-menu').forEach(el => {
+      el.classList.remove('open');
+      // The filter panel only becomes a drawer while open; drop the helper class
+      // so it returns to its normal (hidden on mobile) state.
+      if (el.classList.contains('as-drawer') && el.id === 'filterSidebar') { el.classList.remove('as-drawer'); }
+    });
+    document.querySelectorAll('[data-mega-toggle], [data-open-menu], [data-open-filters]')
+      .forEach(btn => btn.setAttribute('aria-expanded', 'false'));
+    syncScrollLock();
+    if (drawer && drawer.contains(document.activeElement)) { document.querySelector('[data-open-menu]')?.focus(); }
   };
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-open-menu]')) { drawer?.classList.add('open'); drawerBackdrop?.classList.add('open'); }
-    if (e.target.closest('[data-open-filters]')) {
-      const f = document.getElementById('filterSidebar');
-      f?.classList.add('as-drawer', 'open'); drawerBackdrop?.classList.add('open');
+    if (e.target.closest('[data-open-menu]')) {
+      drawer?.classList.add('open'); drawerBackdrop?.classList.add('open');
+      e.target.closest('[data-open-menu]')?.setAttribute('aria-expanded', 'true');
+      syncScrollLock();
     }
-    if (e.target.closest('[data-close-drawer]') || e.target === drawerBackdrop) { closeDrawers(); }
+    if (e.target.closest('[data-open-filters]')) {
+      filterSidebar?.classList.add('as-drawer', 'open'); drawerBackdrop?.classList.add('open');
+      e.target.closest('[data-open-filters]')?.setAttribute('aria-expanded', 'true');
+      syncScrollLock();
+      filterSidebar?.querySelector('button, input, a')?.focus();
+    }
+    if (e.target.closest('[data-close-drawer]') || e.target.closest('[data-close-menu]') || e.target === drawerBackdrop) {
+      e.preventDefault();
+      closeDrawers();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openState()) { closeDrawers(); }
   });
 
   /* --------------------------------------------------------------- mega menu */
   const mega = document.getElementById('megaMenu');
   const megaToggle = document.querySelector('[data-mega-toggle]');
   if (mega && megaToggle) {
-    megaToggle.addEventListener('click', (e) => { e.preventDefault(); mega.classList.toggle('open'); });
+    megaToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      const open = mega.classList.toggle('open');
+      megaToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.documentElement.classList.toggle('no-scroll', open || openState());
+      if (open) { mega.querySelector('a, button')?.focus(); }
+    });
+    // Picking a link or the close control dismisses the panel immediately.
+    mega.addEventListener('click', (e) => {
+      if (e.target.closest('a') || e.target.closest('[data-close-menu]')) {
+        mega.classList.remove('open');
+        megaToggle.setAttribute('aria-expanded', 'false');
+        document.documentElement.classList.remove('no-scroll');
+      }
+    });
     document.addEventListener('click', (e) => { if (!e.target.closest('.mega-menu') && !e.target.closest('[data-mega-toggle]')) mega.classList.remove('open'); });
     document.querySelectorAll('[data-mega-cat]').forEach(item => {
       const activate = () => {

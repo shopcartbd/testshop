@@ -90,6 +90,7 @@ function admin_header(array $opts = []): void
 <div class="admin-shell">
   <aside class="admin-sidebar" id="adminSidebar">
     <a class="admin-brand" href="/admin"><span class="brand-mark"><?= icon('layers',18) ?></span><span><?= Helpers::e($appName) ?></span></a>
+    <button type="button" class="admin-nav-close" data-admin-nav-close aria-label="Close navigation"><?= icon('x',16) ?></button>
     <nav class="admin-nav" aria-label="Admin navigation">
       <?php foreach ($groups as $g => $links): ?>
       <div class="group"><span><?= Helpers::e($g) ?></span></div>
@@ -101,11 +102,12 @@ function admin_header(array $opts = []): void
     </nav>
     <div class="admin-sidebar-foot"><a href="/" style="color:#aab7b3">← View storefront</a></div>
   </aside>
+  <div class="admin-scrim" data-admin-scrim hidden></div>
   <div class="admin-main">
     <header class="admin-topbar">
       <div style="display:flex;align-items:center;gap:12px">
         <button type="button" class="icon-btn" data-admin-menu aria-label="Toggle navigation" style="display:none"><?= icon('menu',20) ?></button>
-        <div><h1><?= Helpers::e($page['title']) ?></h1></div>
+        <div class="admin-title"><h1><?= Helpers::e($page['title']) ?></h1><?php if (!empty($page['subtitle'])): ?><span class="admin-title-sub"><?= Helpers::e((string)$page['subtitle']) ?></span><?php endif; ?></div>
       </div>
       <div class="right">
         <form class="search" action="<?= Helpers::url('/admin/orders') ?>" method="get"><?= icon('search',16) ?><input type="search" name="q" placeholder="Search orders…" aria-label="Search orders"></form>

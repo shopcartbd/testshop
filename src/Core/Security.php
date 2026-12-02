@@ -13,6 +13,12 @@ final class Security
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('X-Frame-Options: DENY');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self), usb=()');
+        header('Cross-Origin-Opener-Policy: same-origin');
+        header('X-Permitted-Cross-Domain-Policies: none');
+        // Admin and account screens must never be indexed or cached by a proxy.
+        if (preg_match('#^/(?:admin|account)(?:/|$)#', Request::path()) === 1) {
+            header('X-Robots-Tag: noindex, nofollow, noarchive');
+        }
         if ($prod && Request::isHttps()) {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }

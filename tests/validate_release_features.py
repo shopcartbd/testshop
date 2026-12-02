@@ -525,6 +525,30 @@ check(
     "polish.css" not in read("assets/css/app.css") and "polish.css" not in read("assets/css/responsive.css"),
 )
 
+# Admin v2: sidebar drawer needs a scrim and a keyboard escape hatch.
+admin_css = read("assets/css/admin.css")
+check(
+    "Admin mobile drawer has a scrim, a close control and Escape handling",
+    "admin-scrim" in read("includes/admin-layout.php")
+    and "data-admin-nav-close" in read("includes/admin-layout.php")
+    and "data-admin-scrim" in read("assets/js/admin.js")
+    and "Escape" in read("assets/js/admin.js")
+    and ".admin-scrim" in admin_css,
+)
+check(
+    "Listing hero uses only icons that exist",
+    "hero-facts" in read("includes/listing-page.php")
+    and all(f"'{name}' =>" in read("includes/icons.php") for name in ("truck", "map-pin", "shield")),
+)
+# The conversion KPI must never print a ratio built from mismatched windows.
+dash = read("admin/index.php")
+check(
+    "Dashboard conversion compares orders and visits from the same window",
+    "orders_chart" in dash
+    and "conversionReady" in dash
+    and "$m['total_orders'] / max(1, (int)$traffic['month_views'])" not in dash,
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

@@ -24,6 +24,7 @@ $peak = max(1, max($views));
 $barW = 22; $gap = 8; $chartH = 150;
 $chartW = max(320, count($views) * ($barW + $gap));
 $bars = '';
+$daysWithData = count(array_filter($views, static fn(int $v): bool => $v > 0));
 $i = 0;
 foreach ($views as $v) {
     $h = (int)round($v / $peak * $chartH);
@@ -74,6 +75,8 @@ admin_header(['title' => 'Visitors', 'subtitle' => 'Storefront traffic · no coo
   .traffic-chart { overflow-x:auto; padding:16px 18px 6px; }
   .traffic-legend { display:flex; gap:16px; font-size:11px; color:var(--c-muted); padding:0 18px 14px; }
   .traffic-legend i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; }
+  .traffic-note { display:flex; align-items:center; gap:8px; margin:0 18px 14px; padding:10px 13px; border-radius:10px; background:var(--c-info-soft); color:#1b4ba8; font-size:12px; border:1px solid #d9e6ff; }
+  .traffic-note svg { width:15px; height:15px; flex:0 0 auto; }
   .device-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--c-border); font-size:13px; }
   .device-row:last-child { border-bottom:0; }
   .device-bar { flex:1; height:7px; border-radius:6px; background:var(--c-surface-2); overflow:hidden; }
@@ -106,6 +109,9 @@ admin_header(['title' => 'Visitors', 'subtitle' => 'Storefront traffic · no coo
     <span><i style="background:var(--c-brand)"></i>Page views (hover a bar for the exact numbers)</span>
     <span><?= Helpers::e((string)array_key_first($series)) ?> → <?= Helpers::e((string)array_key_last($series)) ?></span>
   </div>
+  <?php if ($daysWithData < 3): ?>
+  <p class="traffic-note"><?= icon('info', 14) ?><span>Traffic history is still building — <?= (int)$daysWithData ?> of <?= count($series) ?> days have data so far. The chart fills in as visitors arrive.</span></p>
+  <?php endif; ?>
 </section>
 
 <div class="dash-panels">

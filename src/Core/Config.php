@@ -50,6 +50,8 @@ final class Config
                 'csrf_header' => Env::get('CSRF_HEADER_NAME', 'X-CSRF-TOKEN') ?: 'X-CSRF-TOKEN',
                 'login_max' => max(1, Env::int('RATE_LIMIT_LOGIN_MAX', 5)),
                 'login_window' => max(60, Env::int('RATE_LIMIT_LOGIN_WINDOW', 900)),
+                'login_account_max' => max(3, Env::int('RATE_LIMIT_LOGIN_ACCOUNT_MAX', 20)),
+                'admin_idle' => max(900, Env::int('ADMIN_IDLE_TIMEOUT', 7200)),
             ],
             'db' => [
                 'driver' => $driver,

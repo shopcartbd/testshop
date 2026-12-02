@@ -121,7 +121,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
   </div></nav>
 </header>
 
-<div class="mega-menu" id="megaMenu"><div class="container mega-inner">
+<div class="mega-menu" id="megaMenu"><button type="button" class="mega-close" data-close-menu aria-label="Close categories menu"><?= icon('x',18) ?></button><div class="container mega-inner">
   <div class="mega-side">
     <div class="mega-side-title">Browse categories</div>
     <?php foreach ($tree as $i => $c): ?>

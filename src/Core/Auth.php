@@ -49,6 +49,13 @@ final class Auth
     }
     public static function requireAdmin(?string $permission = null): void
     {
+        $adminIdle = (int)Config::get('security.admin_idle');
+        $loginAt = (int)Session::get('login_at');
+        if ($loginAt > 0 && $adminIdle > 0 && (time() - $loginAt) > $adminIdle) {
+            self::logout();
+            Session::flash('error', 'Your admin session expired for security. Please sign in again.');
+            \AllStore\Core\Response::redirect('/admin/login');
+        }
         if (!self::isAdmin()) {
             Session::flash('error', 'Administrator access required.');
             Response::redirect('/admin/login?next=' . rawurlencode(Request::path()));
@@ -66,6 +73,13 @@ final class Auth
         $bucket = 'login:' . ($admin ? 'admin:' : '') . Request::ip() . ':' . substr(md5($email), 0, 12);
         if (!Security::rateLimit($bucket, (int)Config::get('security.login_max'), (int)Config::get('security.login_window'))) {
             return ['ok'=>false, 'message'=>'Too many attempts. Please try again later.'];
+        }
+        // IP-independent throttle: a distributed guess against one address is
+        // slowed down even when every attempt comes from a different network.
+        $accountBucket = 'login:account:' . substr(hash_hmac('sha256', $email, (string)Config::secretKey()), 0, 20);
+        if (!Security::rateLimit($accountBucket, (int)Config::get('security.login_account_max'), (int)Config::get('security.login_window'))) {
+            Logger::log('warning', 'auth.login_throttled', ['admin'=>$admin]);
+            return ['ok'=>false, 'message'=>'Too many attempts for this account. Please try again later.'];
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
             return ['ok'=>false, 'message'=>'Invalid email or password.'];
