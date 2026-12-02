@@ -15,6 +15,10 @@ if (Request::isPost()) {
     Session::requireCsrf();
     $r = Auth::attempt(Request::str('email','',254), (string)Request::input('password',''));
     if ($r['ok']) { Response::redirect($next); }
+    if (!empty($r['needs_2fa'])) {
+        Session::set('twofa_pending_next', $next);
+        Response::redirect('/two-factor');
+    }
     $error = (string)$r['message'];
 }
 $page = ['title'=>'Sign in · AllStore','description'=>'Sign in to your AllStore account.','noindex'=>true,'body_class'=>'page-auth'];

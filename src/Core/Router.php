@@ -58,6 +58,7 @@ final class Router
         '/account/change-password' => 'pages/account/change-password.php',
         '/admin' => 'admin/index.php',
         '/admin/login' => 'admin/login.php',
+        '/two-factor' => 'pages/two-factor.php',
         '/admin/logout' => 'admin/logout.php',
         '/admin/products' => 'admin/products.php',
         '/admin/products/new' => 'admin/product-form.php',

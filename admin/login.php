@@ -15,9 +15,11 @@ $next = Request::str('next','/admin',200);
 if (Request::isPost()) {
     Session::requireCsrf();
     $r = Auth::attempt(Request::str('email','',254), (string)Request::input('password',''), true);
-    if ($r['ok']) {
-        if (!str_starts_with($next,'/admin') || str_starts_with($next,'//')) { $next = '/admin'; }
-        Response::redirect($next);
+    if (!str_starts_with($next,'/admin') || str_starts_with($next,'//')) { $next = '/admin'; }
+    if ($r['ok']) { Response::redirect($next); }
+    if (!empty($r['needs_2fa'])) {
+        \AllStore\Core\Session::set('twofa_pending_next', $next);
+        Response::redirect('/two-factor');
     }
     $error = (string)$r['message'];
 }

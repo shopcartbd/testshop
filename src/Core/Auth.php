@@ -43,12 +43,14 @@ final class Auth
     }
     public static function requireLogin(): void
     {
+        if (!self::check() && self::pendingTwoFactor() !== null) { Response::redirect('/two-factor'); }
         if (self::check()) { return; }
         Session::flash('info', 'Please sign in to continue.');
         Response::redirect('/login?next=' . rawurlencode(Request::path()));
     }
     public static function requireAdmin(?string $permission = null): void
     {
+        if (!self::check() && self::pendingTwoFactor() !== null) { Response::redirect('/two-factor'); }
         $adminIdle = (int)Config::get('security.admin_idle');
         $loginAt = (int)Session::get('login_at');
         if ($loginAt > 0 && $adminIdle > 0 && (time() - $loginAt) > $adminIdle) {
@@ -96,6 +98,23 @@ final class Auth
         if (password_needs_rehash((string)$u['password_hash'], PASSWORD_DEFAULT)) {
             Database::update('profiles', ['password_hash'=>password_hash($password, PASSWORD_DEFAULT), 'updated_at'=>Helpers::now()], 'id=:id', ['id'=>$u['id']]);
         }
+        // Two-factor gate: a password alone is never enough for an account that
+        // has 2FA on. The same check applies to storefront and admin sign-in,
+        // otherwise an administrator could bypass it through /login.
+        try {
+            if (\AllStore\Services\TwoFactorService::isEnabled((string)$u['id'])) {
+                Session::regenerate();
+                Session::set('twofa_pending', [
+                    'user_id' => (string)$u['id'],
+                    'admin' => $admin,
+                    'at' => time(),
+                ]);
+                Session::set('twofa_pending_next', '');
+                Logger::log('info', 'auth.twofa_challenge', ['admin' => $admin]);
+                return ['ok' => false, 'needs_2fa' => true, 'message' => 'Enter the 6-digit code from your authenticator app.'];
+            }
+        } catch (\Throwable $e) { Logger::exception($e); }
+
         Session::regenerate();
         Session::set('user_id', $u['id']);
         Session::set('login_at', time());
@@ -231,5 +250,56 @@ final class Auth
         Database::delete('sessions', 'user_id=:u AND id<>:s', ['u'=>$u['id'], 's'=>Session::id()]);
         self::$user = null; self::$permissions = null;
         Logger::audit('auth.password_changed', 'profiles', (string)$u['id']);
+    }
+
+    /* ------------------------------------------------------- two-factor gate */
+
+    /** Pending second factor for this session, or null when there is none. */
+    public static function pendingTwoFactor(): ?array
+    {
+        $pending = Session::get('twofa_pending');
+        if (!is_array($pending) || empty($pending['user_id'])) { return null; }
+        if ((int)($pending['at'] ?? 0) + 600 < time()) {   // 10 minute window
+            Session::forget('twofa_pending');
+            return null;
+        }
+        return $pending;
+    }
+
+    public static function clearTwoFactor(): void
+    {
+        Session::forget('twofa_pending');
+        Session::forget('twofa_pending_next');
+    }
+
+    /**
+     * Finish the sign-in after a correct TOTP / recovery code. Mirrors the tail
+     * of attempt() so both paths leave identical session state.
+     */
+    public static function completeTwoFactor(): bool
+    {
+        $pending = self::pendingTwoFactor();
+        if ($pending === null) { return false; }
+        $userId = (string)$pending['user_id'];
+        try {
+            $u = Database::first('SELECT p.*, r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE p.id=:id AND p.deleted_at IS NULL', ['id' => $userId]);
+        } catch (\Throwable $e) { Logger::exception($e); return false; }
+        if (!$u || ($u['status'] ?? '') !== 'active') { self::clearTwoFactor(); return false; }
+        Session::regenerate();
+        Session::set('user_id', $u['id']);
+        Session::set('login_at', time());
+        self::clearTwoFactor();
+        self::$user = null; self::$permissions = null;
+        Database::update('profiles', ['last_login_at' => Helpers::now()], 'id=:id', ['id' => $u['id']]);
+        Logger::audit('auth.login_2fa', 'profiles', (string)$u['id']);
+        try { \AllStore\Services\CartService::mergeGuestCart((string)$u['id']); } catch (\Throwable) {}
+        return true;
+    }
+
+    /** Where to send the visitor after a successful second factor. */
+    public static function twoFactorNext(bool $wasAdminLogin): string
+    {
+        if ($wasAdminLogin) { return '/admin'; }
+        return self::isAdmin() ? '/admin' : '/account';
     }
 }
