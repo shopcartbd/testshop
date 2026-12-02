@@ -24,17 +24,22 @@ final class Security
         // vercel.json already sets these five for every route (including static
         // assets). Adding them again here produced "DENY, DENY" on the wire, so
         // the app layer only fills them in when the edge is not in front of it.
+        // On Vercel the edge (vercel.json) plus the container's Caddy already set
+        // every one of these. Emitting them again produced doubled values
+        // ("same-origin, same-origin") on the wire, which breaks strict audits,
+        // so the app layer only supplies them when it is the outermost server
+        // (local php -S, a plain VPS, any non-Vercel host).
         $edgeHeaders = getenv('VERCEL') === '1';
         if (!$edgeHeaders) {
             $emit('X-Content-Type-Options: nosniff');
             $emit('Referrer-Policy: strict-origin-when-cross-origin');
             $emit('X-Frame-Options: DENY');
             $emit('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self), usb=()');
+            $emit('Cross-Origin-Opener-Policy: same-origin');
+            $emit('Cross-Origin-Resource-Policy: same-site');
+            $emit('X-Permitted-Cross-Domain-Policies: none');
+            $emit('X-DNS-Prefetch-Control: off');
         }
-        $emit('Cross-Origin-Opener-Policy: same-origin');
-        $emit('Cross-Origin-Resource-Policy: same-site');
-        $emit('X-Permitted-Cross-Domain-Policies: none');
-        $emit('X-DNS-Prefetch-Control: off');
         // Admin and account screens must never be indexed or cached by a proxy.
         if (preg_match('#^/(?:admin|account)(?:/|$)#', Request::path()) === 1) {
             header('X-Robots-Tag: noindex, nofollow, noarchive');
