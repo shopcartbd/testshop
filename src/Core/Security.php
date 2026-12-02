@@ -9,18 +9,36 @@ final class Security
         if (headers_sent()) { return; }
         $prod = Config::get('app.env') === 'production';
         header_remove('X-Powered-By');
-        header('X-Content-Type-Options: nosniff');
-        header('Referrer-Policy: strict-origin-when-cross-origin');
-        header('X-Frame-Options: DENY');
-        header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self), usb=()');
-        header('Cross-Origin-Opener-Policy: same-origin');
-        header('X-Permitted-Cross-Domain-Policies: none');
+        // The edge (vercel.json) already sends some of these. Duplicate values
+        // ("DENY, DENY") confuse audits, so only add what is missing.
+        $sent = [];
+        foreach (headers_list() as $line) {
+            $name = strtolower(trim(explode(':', $line, 2)[0] ?? ''));
+            if ($name !== '') { $sent[$name] = true; }
+        }
+        $emit = static function (string $header) use ($sent): void {
+            $name = strtolower(trim(explode(':', $header, 2)[0] ?? ''));
+            if (isset($sent[$name])) { return; }
+            header($header);
+        };
+        // vercel.json already sets these five for every route (including static
+        // assets). Adding them again here produced "DENY, DENY" on the wire, so
+        // the app layer only fills them in when the edge is not in front of it.
+        $edgeHeaders = getenv('VERCEL') === '1';
+        if (!$edgeHeaders) {
+            $emit('X-Content-Type-Options: nosniff');
+            $emit('Referrer-Policy: strict-origin-when-cross-origin');
+            $emit('X-Frame-Options: DENY');
+            $emit('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self), usb=()');
+        }
+        $emit('Cross-Origin-Opener-Policy: same-origin');
+        $emit('X-Permitted-Cross-Domain-Policies: none');
         // Admin and account screens must never be indexed or cached by a proxy.
         if (preg_match('#^/(?:admin|account)(?:/|$)#', Request::path()) === 1) {
             header('X-Robots-Tag: noindex, nofollow, noarchive');
         }
-        if ($prod && Request::isHttps()) {
-            header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        if ($prod && Request::isHttps() && !$edgeHeaders) {
+            $emit('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }
         // No unsafe-eval, no wildcard sources, no third-party scripts.
         // style-src allows inline styles only for dynamic widths/progress bars;
