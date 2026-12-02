@@ -96,6 +96,7 @@ final class Router
         '/admin/roles' => 'admin/roles.php',
         '/admin/permissions' => 'admin/permissions.php',
         '/admin/activity-logs' => 'admin/activity-logs.php',
+        '/admin/visitors' => 'admin/visitors.php',
         '/admin/pages' => 'admin/pages.php',
         '/admin/blog' => 'admin/blog.php',
         '/admin/settings' => 'admin/settings.php',
@@ -120,6 +121,10 @@ final class Router
             $regex = $pattern === '/' ? '#^/$#' : '#^' . $raw . '/?$#';
             if (preg_match($regex, $path, $m)) {
                 foreach ($m as $k => $v) { if (is_string($k)) { $_GET[$k] = $v; } }
+                // Public page views only; the admin, account and API routes are skipped.
+                if (!str_starts_with($file, 'admin/') && !str_starts_with($file, 'pages/account/')) {
+                    \AllStore\Services\TrafficService::record($path);
+                }
                 self::serve($file);
                 return;
             }

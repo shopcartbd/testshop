@@ -31,6 +31,17 @@ final class ReportRepository
             'out_of_stock' => (int)Database::value("SELECT COUNT(*) FROM products WHERE deleted_at IS NULL AND status='active' AND stock <= 0"),
             'open_returns' => (int)Database::value("SELECT COUNT(*) FROM return_requests WHERE status='pending'"),
             'open_tickets' => (int)Database::value("SELECT COUNT(*) FROM support_tickets WHERE status IN ('open','pending')"),
+            'pending_reviews' => (int)Database::value("SELECT COUNT(*) FROM reviews WHERE status='pending'"),
+            'unshipped_orders' => (int)Database::value("SELECT COUNT(*) FROM orders WHERE status IN ('pending','confirmed','processing')"),
+        ];
+
+        // Products that need a decision today, newest problems first.
+        $attention = [
+            'low_stock' => Database::all("SELECT name, stock, low_stock_threshold FROM products
+                WHERE deleted_at IS NULL AND status='active' AND stock <= low_stock_threshold
+                ORDER BY stock ASC LIMIT 6"),
+            'pending_orders_list' => Database::all("SELECT order_number, customer_name, total_cents, placed_at FROM orders
+                WHERE status IN ('pending','confirmed') ORDER BY placed_at ASC LIMIT 6"),
         ];
         $m['average_order_value_cents'] = $m['total_orders'] > 0 ? (int)round($m['total_revenue_cents'] / $m['total_orders']) : 0;
 
@@ -60,7 +71,7 @@ final class ReportRepository
             'metrics'=>$m, 'sales_chart'=>$sales, 'orders_chart'=>$ordersChart,
             'top_products'=>$topProducts, 'sales_by_category'=>$byCategory,
             'sales_by_payment'=>$byPayment, 'recent_orders'=>$recentOrders,
-            'search_stats'=>$searchStats, 'days'=>$days,
+            'search_stats'=>$searchStats, 'attention'=>$attention, 'days'=>$days,
         ];
     }
 }

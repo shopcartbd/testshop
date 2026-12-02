@@ -20,6 +20,7 @@ function admin_header(array $opts = []): void
     $groups = [
         'Overview' => [
             ['Dashboard','/admin','dashboard','dashboard'],
+            ['Visitors','/admin/visitors','visitors','activity'],
             ['Reports','/admin/reports','reports','chart'],
             ['Notifications','/admin/notifications','notifications','bell'],
             ['Activity logs','/admin/activity-logs','activity','file'],

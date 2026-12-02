@@ -483,6 +483,35 @@ check(
     "syncKind" in read("assets/js/admin.js") and "#product_kind_hint" in read("assets/js/admin.js"),
 )
 
+# Visitor analytics: privacy-first, admin only, and never breaks the storefront.
+traffic = read("src/Services/TrafficService.php")
+check(
+    "Traffic service hashes IPs, respects Do Not Track and skips bots",
+    "hash_hmac('sha256', $ip" in traffic and "HTTP_DNT" in traffic and "bot|crawl|spider" in traffic,
+)
+check(
+    "Page views are only collected for storefront pages",
+    "TrafficService::record" in read("src/Core/Router.php")
+    and "str_starts_with($file, 'admin/')" in read("src/Core/Router.php"),
+)
+check(
+    "Analytics table ships as a migration and in the base schema",
+    "page_views" in read("database/migrations/006_page_views.sql")
+    and "page_views" in read("database/migrations/001_schema.sql"),
+)
+check(
+    "Visitors screen is admin-only and offers a one-time setup card",
+    "Auth::requireAdmin('dashboard.view')" in read("admin/visitors.php")
+    and "One-time setup needed" in read("admin/visitors.php")
+    and "['Visitors','/admin/visitors','visitors','activity']" in read("includes/admin-layout.php"),
+)
+check(
+    "Dashboard surfaces traffic, attention items and quick actions",
+    "Storefront traffic" in read("admin/index.php")
+    and "Needs attention" in read("admin/index.php")
+    and "Quick actions" in read("admin/index.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

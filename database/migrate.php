@@ -17,7 +17,7 @@ Config::init();
 $driver = Config::get('db.driver');
 if ($driver !== 'local') {
     fwrite(STDOUT, "Driver is '{$driver}'. Apply database/migrations/001_schema.sql, then\n");
-    fwrite(STDOUT, "002_rls.sql, 003_storage.sql and 004_least_privilege.sql in the Supabase SQL editor.\n");
+    fwrite(STDOUT, "002_rls.sql, 003_storage.sql, 004_least_privilege.sql, 005_cart_item_image.sql and 006_page_views.sql in the Supabase SQL editor.\n");
     fwrite(STDOUT, "Testing direct connectivity...\n");
     try {
         $v = Database::value('SELECT 1 AS ok');
