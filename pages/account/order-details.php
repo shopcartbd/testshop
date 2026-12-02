@@ -25,6 +25,38 @@ $history = OrderRepository::history((string)$order['id']);
 $shipment = OrderRepository::shipment((string)$order['id']);
 $invoice = OrderRepository::invoice((string)$order['id']);
 $returns = OrderRepository::returnsForOrder((string)$order['id']);
+
+// Printable invoice (?invoice=1). The order link always existed but the view
+// was missing, so the button did nothing.
+if (Request::str('invoice','',5) === '1') {
+    $storeName = (string)Helpers::setting('store_name', (string)\AllStore\Core\Config::get('app.name'));
+    $storeEmail = (string)Helpers::setting('contact_email','');
+    $storePhone = (string)Helpers::setting('contact_phone','');
+    $storeAddress = (string)Helpers::setting('store_address','');
+    $invNo = $invoice['invoice_number'] ?? ('INV-' . $number);
+    echo '<div class="invoice-actions no-print"><a class="btn btn-outline btn-sm" href="/account/orders/'.rawurlencode($number).'">'.icon('arrow-left',15).' Back to order</a><button type="button" class="btn btn-primary btn-sm" data-print-page>'.icon('file',15).' Print / Save as PDF</button></div>';
+    echo '<article class="invoice-doc"><header class="invoice-head"><div><div class="invoice-brand">'.Helpers::e($storeName).'</div>'
+        . ($storeAddress !== '' ? '<div class="invoice-muted">'.nl2br(Helpers::e($storeAddress)).'</div>' : '')
+        . ($storeEmail !== '' ? '<div class="invoice-muted">'.Helpers::e($storeEmail).'</div>' : '')
+        . ($storePhone !== '' ? '<div class="invoice-muted">'.Helpers::e($storePhone).'</div>' : '')
+        . '</div><div class="invoice-meta"><strong>INVOICE</strong><div>'.Helpers::e((string)$invNo).'</div><div class="invoice-muted">Order '.Helpers::e($number).'</div><div class="invoice-muted">'.Helpers::e((string)substr((string)$order['placed_at'],0,10)).'</div></div></header>';
+    echo '<div class="invoice-parties"><div><span>Billed to</span><strong>'.Helpers::e((string)($order['customer_name'] ?? '')).'</strong><div class="invoice-muted">'.Helpers::e((string)($order['customer_email'] ?? '')).'</div><div class="invoice-muted">'.Helpers::e((string)($order['customer_phone'] ?? '')).'</div><div class="invoice-muted">'.nl2br(Helpers::e(implode(", ", array_filter(array_map(static fn($k) => (string)(((array)Helpers::decode((string)$order['shipping_address'],[]))[$k] ?? ''), ['line1','line2','area','city','district','postal_code']))))).'</div></div>'
+        . '<div><span>Payment</span><strong>'.Helpers::e(strtoupper((string)($order['payment_method'] ?: 'COD'))).'</strong><div class="invoice-muted">Status: '.Helpers::e(ucfirst((string)$order['payment_status'])).'</div><div class="invoice-muted">Order: '.Helpers::e(ucwords(str_replace('_',' ',(string)$order['status']))).'</div></div></div>';
+    echo '<table class="invoice-table"><thead><tr><th>Item</th><th>Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead><tbody>';
+    foreach ($items as $it) {
+        echo '<tr><td><strong>'.Helpers::e((string)$it['name']).'</strong><div class="invoice-muted">'.Helpers::e((string)$it['sku']).'</div></td><td>'.(int)$it['quantity'].'</td><td class="num">'.Helpers::money((int)$it['unit_price_cents']).'</td><td class="num">'.Helpers::money((int)$it['total_cents']).'</td></tr>';
+    }
+    echo '</tbody></table>';
+    echo '<div class="invoice-totals">'
+        . '<div><span>Subtotal</span><strong>'.Helpers::money((int)$order['subtotal_cents']).'</strong></div>'
+        . '<div><span>Discount</span><strong>'.((int)$order['discount_cents'] > 0 ? '−' : '').Helpers::money((int)$order['discount_cents']).'</strong></div>'
+        . '<div><span>Delivery</span><strong>'.Helpers::money((int)$order['shipping_cents']).'</strong></div>'
+        . '<div><span>Tax</span><strong>'.Helpers::money((int)$order['tax_cents']).'</strong></div>'
+        . '<div class="grand"><span>Total paid</span><strong>'.Helpers::money((int)$order['total_cents']).'</strong></div></div>';
+    echo '<footer class="invoice-foot">Thank you for shopping with '.Helpers::e($storeName).'. Keep this invoice for warranty and returns.</footer></article>';
+    account_footer();
+    return;
+}
 echo '<div class="row-between wrap" style="margin-bottom:var(--sp-5)"><div class="row" style="gap:14px;align-items:center"><span class="text-subtle" style="font-size:12px">Status: '.status_badge((string)$order['status']).'</span><span class="text-subtle" style="font-size:12px">Payment: '.status_badge((string)$order['payment_status']).'</span></div><div class="row"><a class="btn btn-outline btn-sm" href="/account/tracking/'.rawurlencode($number).'">'.icon('truck',15).' Track order</a>'.($invoice?'<a class="btn btn-outline btn-sm" href="/account/orders/'.rawurlencode($number).'?invoice=1">'.icon('file',15).' Invoice</a>':'').'</div></div>';
 account_card_start('Items');
 foreach ($items as $it) {

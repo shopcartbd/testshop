@@ -62,11 +62,29 @@ $flashes = Session::flashes();
   <div class="toast <?= Helpers::e($f['type'] ?? 'info') ?>" data-server="1"><?= icon(($f['type'] ?? '') === 'success' ? 'check-circle' : 'info',18) ?><span><?= Helpers::e($f['message'] ?? '') ?></span></div>
   <?php endforeach; ?>
 </div>
+<div class="page-progress" id="pageProgress" aria-hidden="true"></div>
+<div class="mini-cart-scrim" data-mini-cart-close hidden></div>
+<aside class="mini-cart" id="miniCart" aria-label="Shopping cart preview" aria-hidden="true">
+  <div class="mini-cart-head">
+    <strong>Added to your cart</strong>
+    <button type="button" class="icon-btn icon-btn-sm" data-mini-cart-close aria-label="Close cart preview"><?= icon('x',18) ?></button>
+  </div>
+  <div class="mini-cart-body" data-mini-cart-body></div>
+  <div class="mini-cart-foot">
+    <div class="mini-cart-total"><span>Subtotal</span><strong data-mini-cart-total>—</strong></div>
+    <p class="mini-cart-note">Delivery is calculated at checkout.</p>
+    <div class="mini-cart-actions">
+      <a class="btn btn-outline" href="/cart">View cart</a>
+      <a class="btn btn-primary" href="/checkout">Checkout <?= icon('arrow-right',15) ?></a>
+    </div>
+  </div>
+</aside>
 <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
   <div class="modal"><h3 id="confirmTitle">Please confirm</h3><p data-modal-message>Are you sure?</p>
     <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div>
   </div>
 </div>
-<script src="/assets/js/app.js?v=20261202a" defer></script>
+<script src="/assets/js/app.js?v=20261202d" defer></script>
+<script src="/assets/js/ui-v2.js?v=20261202d" defer></script>
 <script src="/assets/js/shop.js" defer></script>
 </body></html>

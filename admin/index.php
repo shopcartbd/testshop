@@ -40,15 +40,37 @@ $windowViews = (int)$traffic['month_views'];
 $conversionBase = max($windowViews, (int)$traffic['month_visitors']);
 $conversionReady = $conversionBase >= 25;
 $conversion = $conversionReady ? round($windowOrders / $conversionBase * 100, 2) : 0.0;
-$kpi = static function(string $label,string $value,string $iconName,bool $accent=false,string $sub=''): string {
+$deltaDays = (int)$d['days'];
+$kpi = static function(string $label,string $value,string $iconName,bool $accent=false,string $sub='',?float $delta=null) use ($deltaDays): string {
+    $deltaHtml = '';
+    if ($delta === INF) {
+        $deltaHtml = '<span class="dash-delta up">▲ new<em>no sales in the previous '.max(1,$deltaDays).'d</em></span>';
+    } elseif ($delta !== null && is_finite($delta)) {
+        $up = $delta >= 0;
+        $deltaHtml = '<span class="dash-delta '.($up ? 'up' : 'down').'">'.($up ? '▲' : '▼').' '.number_format(abs($delta), 1).'%<em>vs previous '.max(1,$deltaDays).'d</em></span>';
+    }
     return '<div class="dash-kpi'.($accent?' accent':'').'"><div class="dash-kpi-top"><span>'.Helpers::e($label).'</span><span class="dash-icon">'.icon($iconName,18).'</span></div><strong>'.Helpers::e($value).'</strong>'
+        . $deltaHtml
         . ($sub !== '' ? '<span class="dash-kpi-sub">'.Helpers::e($sub).'</span>' : '') . '</div>';
 };
+// Percentage change against the previous window of the same length.
+$delta = static function (int|float $now, int|float $before): int|float|null {
+    if ($before <= 0) { return $now > 0 ? INF : null; }
+    return (($now - $before) / $before) * 100;
+};
+$revenueDelta = $delta((int)$m['window_revenue_cents'], (int)$m['prev_revenue_cents']);
+$ordersDelta = $delta((int)$m['window_orders'], (int)$m['prev_orders']);
 $attCount = (int)$m['pending_orders'] + (int)$m['out_of_stock'] + (int)$m['open_tickets'] + (int)$m['pending_reviews'] + (int)$m['open_returns'];
 admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashboard']);
 ?>
 <style>
   .dash-kpi-sub { display:block; margin-top:6px; font-size:11px; color:var(--c-muted); }
+  .dash-delta { display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:3px 8px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:.01em; }
+  .dash-delta.up { background:var(--c-success-soft); color:var(--c-success); }
+  .dash-delta.down { background:var(--c-danger-soft); color:var(--c-danger); }
+  .dash-delta em { font-style:normal; font-weight:500; color:var(--c-muted); }
+  .dash-kpi.accent .dash-delta { background:rgba(255,255,255,.16); color:#fff; }
+  .dash-kpi.accent .dash-delta em { color:#c8e8dc; }
   .dash-kpi.accent .dash-kpi-sub { color:#c8e8dc; }
   .dash-3 { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(260px,.85fr) minmax(260px,.85fr); gap:16px; margin-bottom:16px; align-items:start; }
   @media (max-width:1180px) { .dash-3 { grid-template-columns:1fr; } }
@@ -78,9 +100,9 @@ admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashb
   </form>
 </div>
 <div class="dash-kpi-grid">
-  <?= $kpi('Revenue',Helpers::money((int)$m['total_revenue_cents']),'chart',true,'Today '.Helpers::money((int)$m['today_sales_cents'])) ?>
+  <?= $kpi('Revenue',Helpers::money((int)$m['total_revenue_cents']),'chart',true,'Today '.Helpers::money((int)$m['today_sales_cents']),$revenueDelta) ?>
   <?= $kpi('Visitors today',number_format((int)$traffic['today_visitors']),'users',false,number_format((int)$traffic['online_now']).' online now') ?>
-  <?= $kpi('Orders',(string)(int)$m['total_orders'],'cart',false,(int)$m['pending_orders'].' to process') ?>
+  <?= $kpi('Orders',(string)(int)$m['total_orders'],'cart',false,(int)$m['pending_orders'].' to process',$ordersDelta) ?>
   <?= $conversionReady
       ? $kpi('Conversion',number_format((float)$conversion,2).'%','trending',false,number_format($windowOrders).' orders ÷ '.number_format($conversionBase).' visits (30d)')
       : $kpi('Conversion','—','trending',false,'Needs more traffic data (25+ visits)') ?>

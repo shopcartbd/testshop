@@ -42,6 +42,12 @@
       url.searchParams.set('page', String(page));
       url.searchParams.set('per_page', loadMore.dataset.perPage || '12');
       loadMore.disabled = true; loadMore.textContent = 'Loading…';
+      const skeletonCount = Math.min(4, Math.max(0, Number(loadMore.dataset.perPage || 12) - 0) || 4);
+      const skeletons = document.createElement('div');
+      skeletons.className = 'skeleton-row';
+      skeletons.setAttribute('aria-hidden', 'true');
+      skeletons.innerHTML = Array.from({ length: Math.min(4, skeletonCount) }, () => '<span class="skeleton-card"><span class="skeleton-media"></span><span class="skeleton-line"></span><span class="skeleton-line short"></span></span>').join('');
+      grid.after(skeletons);
       try {
         const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
         const json = await res.json();
@@ -51,7 +57,7 @@
         if (page >= (json.data.pages || 1)) { loadMore.remove(); }
         else { loadMore.dataset.page = String(page + 1); loadMore.textContent = 'Load more products'; }
       } catch (err) { AS?.toast?.('error', err.message || 'Could not load more products.'); loadMore.textContent = 'Load more products'; }
-      finally { loadMore.disabled = false; }
+      finally { skeletons.remove(); loadMore.disabled = false; }
     });
   }
 

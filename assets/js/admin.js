@@ -31,6 +31,76 @@
   });
   window.addEventListener('resize', () => { if (window.innerWidth > 860) setSidebar(false); });
 
+  /* ------------------------------------------------------ command palette */
+  const cmdk = qs('#cmdk');
+  const cmdkInput = qs('#cmdkInput');
+  const cmdkList = qs('#cmdkList');
+  const cmdkLinks = qsa('#cmdkIndex [data-cmdk-link]').map((a) => ({
+    label: a.textContent.trim(),
+    href: a.getAttribute('href'),
+    group: a.dataset.group || '',
+    keywords: (a.dataset.keywords || '').toLowerCase(),
+  }));
+  let cmdkActive = 0;
+  let cmdkResults = [];
+
+  const closeCmdk = () => {
+    if (!cmdk || cmdk.hidden) return;
+    cmdk.hidden = true;
+    document.documentElement.classList.remove('cmdk-open');
+    cmdkInput.value = '';
+  };
+  const openCmdk = () => {
+    if (!cmdk) return;
+    cmdk.hidden = false;
+    document.documentElement.classList.add('cmdk-open');
+    renderCmdk('');
+    setTimeout(() => cmdkInput.focus({ preventScroll: true }), 20);
+  };
+  const renderCmdk = (query) => {
+    const q = query.trim().toLowerCase();
+    const pages = cmdkLinks.filter((l) => !q || l.keywords.includes(q) || l.label.toLowerCase().includes(q)).slice(0, 7);
+    cmdkResults = [];
+    let html = '';
+    if (pages.length) {
+      html += '<div class="cmdk-group">Pages</div>';
+      pages.forEach((l) => {
+        cmdkResults.push({ href: l.href, label: l.label });
+        html += '<a class="cmdk-item" href="' + l.href + '" data-idx="' + (cmdkResults.length - 1) + '"><span>' + l.label + '</span><em>' + l.group + '</em></a>';
+      });
+    }
+    if (q.length >= 2) {
+      html += '<div class="cmdk-group">Search the store</div>';
+      [['Orders', '/admin/orders?q='], ['Products', '/admin/products?q='], ['Customers', '/admin/customers?q=']].forEach(([label, base]) => {
+        cmdkResults.push({ href: base + encodeURIComponent(query.trim()), label: label + ' matching “' + query.trim() + '”' });
+        html += '<a class="cmdk-item" href="' + base + encodeURIComponent(query.trim()) + '" data-idx="' + (cmdkResults.length - 1) + '"><span>' + label + ' matching “' + query.trim().replace(/[<>&]/g, '') + '”</span><em>search</em></a>';
+      });
+    }
+    if (!cmdkResults.length) html = '<p class="cmdk-empty">No matches. Try “orders”, “coupons” or an order number.</p>';
+    cmdkList.innerHTML = html;
+    cmdkActive = 0;
+    paintCmdk();
+  };
+  const paintCmdk = () => {
+    qsa('.cmdk-item', cmdkList).forEach((el, i) => el.classList.toggle('is-active', i === cmdkActive));
+    qsa('.cmdk-item', cmdkList)[cmdkActive]?.scrollIntoView({ block: 'nearest' });
+  };
+  if (cmdk && cmdkInput) {
+    qsa('[data-cmdk-open]').forEach((b) => b.addEventListener('click', openCmdk));
+    cmdk.addEventListener('click', (e) => { if (e.target === cmdk) closeCmdk(); });
+    cmdkInput.addEventListener('input', () => renderCmdk(cmdkInput.value));
+    cmdkInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); cmdkActive = Math.min(cmdkResults.length - 1, cmdkActive + 1); paintCmdk(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); cmdkActive = Math.max(0, cmdkActive - 1); paintCmdk(); }
+      if (e.key === 'Enter' && cmdkResults[cmdkActive]) { e.preventDefault(); window.location.href = cmdkResults[cmdkActive].href; }
+    });
+    document.addEventListener('keydown', (e) => {
+      const isK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey);
+      if (isK) { e.preventDefault(); cmdk.hidden ? openCmdk() : closeCmdk(); return; }
+      if (e.key === 'Escape' && !cmdk.hidden) { e.stopPropagation(); closeCmdk(); }
+    });
+  }
+
   /* ------------------------------------------------- copy shipping address */
   const fallbackCopy = (text) => {
     const ta = document.createElement('textarea');

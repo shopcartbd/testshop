@@ -26,7 +26,8 @@ function render_home_section(array $s): string
                 . '<a class="btn btn-outline btn-lg" href="/new-arrivals">New arrivals</a></div>'
                 . '<div class="row" style="margin-top:18px;gap:18px;font-size:12px;color:var(--c-muted)"><span>' . icon('shield',16) . ' Secure checkout</span><span>' . icon('rotate',16) . ' 30-day returns</span></div>'
                 . '</div><div class="hero-media"><img src="' . Helpers::e($b['image_url']) . '" alt="' . Helpers::e($b['title']) . '" fetchpriority="high"></div>'
-                . '<div class="hero-dots">' . implode('', array_map(static fn($i) => '<button type="button" class="' . ($i === 0 ? 'active' : '') . '" aria-label="Slide ' . ($i+1) . '"></button>', array_keys($banners))) . '</div></div>';
+                . (count($banners) > 1 ? '<div class="hero-dots">' . implode('', array_map(static fn($i) => '<button type="button" class="' . ($i === 0 ? 'active' : '') . '" aria-label="Slide ' . ($i+1) . '"></button>', array_keys($banners))) . '</div>' : '')
+                . '</div>';
             break;
         case 'categories':
         case 'featured_categories':

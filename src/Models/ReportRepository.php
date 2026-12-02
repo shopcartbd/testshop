@@ -45,6 +45,13 @@ final class ReportRepository
         ];
         $m['average_order_value_cents'] = $m['total_orders'] > 0 ? (int)round($m['total_revenue_cents'] / $m['total_orders']) : 0;
 
+        // Same-length previous window, so the dashboard can show honest deltas.
+        $prevSince = gmdate('Y-m-d\TH:i:s\Z', time() - 2 * $days * 86400);
+        $m['window_revenue_cents'] = (int)Database::value("SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE $paid AND placed_at >= :s", ['s'=>$since]);
+        $m['window_orders'] = (int)Database::value('SELECT COUNT(*) FROM orders WHERE placed_at >= :s', ['s'=>$since]);
+        $m['prev_revenue_cents'] = (int)Database::value("SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE $paid AND placed_at >= :a AND placed_at < :b", ['a'=>$prevSince,'b'=>$since]);
+        $m['prev_orders'] = (int)Database::value('SELECT COUNT(*) FROM orders WHERE placed_at >= :a AND placed_at < :b', ['a'=>$prevSince,'b'=>$since]);
+
         // Group in PHP: portable across PostgreSQL and SQLite (no date_trunc/strftime differences).
         $sales = []; $ordersChart = [];
         for ($i = $days - 1; $i >= 0; $i--) { $d = gmdate('Y-m-d', time() - $i * 86400); $sales[$d] = 0; $ordersChart[$d] = 0; }

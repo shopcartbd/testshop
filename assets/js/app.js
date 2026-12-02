@@ -165,6 +165,7 @@
         window.location.href = '/checkout';
         return;
       }
+      document.dispatchEvent(new CustomEvent('as:cart-added', { detail: { productId, quantity: qty } }));
       setTimeout(restore, 900);
     } catch (err) {
       if (progressToast) progressToast.remove();

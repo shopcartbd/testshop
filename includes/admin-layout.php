@@ -110,6 +110,7 @@ function admin_header(array $opts = []): void
         <div class="admin-title"><h1><?= Helpers::e($page['title']) ?></h1><?php if (!empty($page['subtitle'])): ?><span class="admin-title-sub"><?= Helpers::e((string)$page['subtitle']) ?></span><?php endif; ?></div>
       </div>
       <div class="right">
+        <button type="button" class="cmdk-trigger" data-cmdk-open aria-label="Quick find (Ctrl or Command + K)"><?= icon('search',15) ?><span>Quick find</span><kbd>⌘K</kbd></button>
         <form class="search" action="<?= Helpers::url('/admin/orders') ?>" method="get"><?= icon('search',16) ?><input type="search" name="q" placeholder="Search orders…" aria-label="Search orders"></form>
         <a class="icon-btn admin-guide-shortcut" href="/admin/setup-guide" aria-label="Setup guide" title="Setup guide"><?= icon('sparkles',19) ?></a>
         <a class="icon-btn" href="/admin/notifications" aria-label="Notifications"><?= icon('bell',19) ?></a>
@@ -117,6 +118,12 @@ function admin_header(array $opts = []): void
         <a class="icon-btn" href="/admin/logout" aria-label="Sign out" data-confirm="Sign out of the admin console?" ><?= icon('logout',19) ?></a>
       </div>
     </header>
+    <div id="cmdkIndex" hidden>
+      <?php foreach ($groups as $g => $links): foreach ($links as $l):
+          $label = (string)$l[0]; $href = (string)$l[1]; $keywords = strtolower($g . ' ' . $label . ' ' . str_replace(['/', '-'], ' ', $href)); ?>
+      <a data-cmdk-link href="<?= Helpers::url($href) ?>" data-keywords="<?= Helpers::e($keywords) ?>" data-group="<?= Helpers::e($g) ?>"><?= Helpers::e($label) ?></a>
+      <?php endforeach; endforeach; ?>
+    </div>
     <main class="admin-content">
 <?php
 }
@@ -126,13 +133,20 @@ function admin_footer(): void
     ?></main>
   </div>
 </div>
+<div class="cmdk" id="cmdk" hidden>
+  <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Quick find">
+    <div class="cmdk-search"><?= icon('search',18) ?><input type="search" id="cmdkInput" placeholder="Jump to a page, order or product…" autocomplete="off" aria-label="Search admin"><kbd>esc</kbd></div>
+    <div class="cmdk-list" id="cmdkList" role="listbox" aria-label="Results"></div>
+    <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>⌘</kbd><kbd>K</kbd> toggle</span></div>
+  </div>
+</div>
 <div class="toast-stack" id="toastStack" aria-live="polite">
   <?php foreach (Session::flashes() as $f): ?>
   <div class="toast <?= Helpers::e($f['type'] ?? 'info') ?>" data-server="1"><?= icon('info',18) ?><span><?= Helpers::e($f['message'] ?? '') ?></span></div>
   <?php endforeach; ?>
 </div>
 <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true"><div class="modal"><h3>Please confirm</h3><p data-modal-message>Are you sure?</p><div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div></div></div>
-<script src="/assets/js/app.js?v=20261202a" defer></script>
+<script src="/assets/js/app.js?v=20261202d" defer></script>
 <script src="/assets/js/admin.js" defer></script>
 </body></html>
 <?php

@@ -55,6 +55,7 @@ require APP_ROOT . '/includes/header.php';
       </div>
     </div>
     <?php if (!empty($p['video_url'])): ?><div style="margin-top:var(--sp-4)"><video controls style="width:100%;border-radius:var(--radius)" src="<?= Helpers::e($p['video_url']) ?>"></video></div><?php endif; ?>
+    <div class="gallery-hint">Tap the photo to zoom · swipe to browse</div>
   </div>
   <div class="pdp-summary">
     <div class="pdp-kicker"><span class="eyebrow"><?= Helpers::e($p['brand_name'] ?? 'AllStore') ?></span><?php if (!empty($p['category_name'])): ?><span class="badge badge-brand"><?= Helpers::e($p['category_name']) ?></span><?php endif; ?></div>
@@ -194,6 +195,20 @@ require APP_ROOT . '/includes/header.php';
 <div class="container" style="margin-top:var(--sp-9);margin-bottom:var(--sp-9)"><?= section_head('Recently viewed','Pick up where you left off') ?><?= product_grid($recent,'4',['wishlisted_ids'=>$wishIds]) ?></div>
 <?php endif; ?>
 </section>
+<div class="pdp-lightbox" id="pdpLightbox" role="dialog" aria-modal="true" aria-label="Product photo" hidden>
+  <button type="button" class="pdp-lightbox-close" data-lightbox-close aria-label="Close photo"><?= icon('x',22) ?></button>
+  <img src="<?= Helpers::e($images[0]['url']) ?>" alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" data-lightbox-image>
+</div>
+<div class="pdp-sticky" id="pdpSticky" aria-hidden="true">
+  <div class="container pdp-sticky-inner">
+    <img class="pdp-sticky-thumb" src="<?= Helpers::e($images[0]['url']) ?>" alt="" data-sticky-thumb>
+    <div class="pdp-sticky-copy">
+      <strong class="truncate"><?= Helpers::e($p['name']) ?></strong>
+      <span class="pdp-sticky-price"><span class="now"><?= Helpers::money((int)($p['sale_price_cents'] ?: $p['price_cents'])) ?></span><?php if ($off > 0): ?><span class="badge badge-sale">-<?= (int)$off ?>%</span><?php endif; ?></span>
+    </div>
+    <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= (int)$p['stock'] <= 0 ? 'disabled' : '' ?>><?= (int)$p['stock'] <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
+  </div>
+</div>
 <div id="compareBar" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:85;background:var(--c-ink);color:#fff;padding:12px 20px"><div class="container row-between"><span id="compareText">Compare products</span><a class="btn btn-sm btn-outline" style="border-color:#fff;color:#fff" href="/shop">Continue shopping</a></div></div>
 <script src="/assets/js/product-gallery.js" defer></script>
 <script src="/assets/js/pdp-options.js" defer></script>

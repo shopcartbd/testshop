@@ -514,15 +514,21 @@ check(
 
 # Storefront polish stays additive and never touches the homepage.
 polish = read("assets/css/polish.css")
+home_v2 = read("assets/css/home-v2.css")
 check(
-    "Storefront polish is scoped to inner pages only",
+    "Homepage and inner pages load separate design layers",
     "body:not(.page-home)" in polish
     and "prefers-reduced-motion" in polish
-    and "((string)($page['body_class'] ?? '') !== 'page-home')" in read("includes/header.php"),
+    and ".page-home" in home_v2
+    and "home-v2.css" in read("includes/header.php")
+    and "polish.css" in read("includes/header.php"),
 )
 check(
-    "Frozen homepage files are untouched by the polish layer",
-    "polish.css" not in read("assets/css/app.css") and "polish.css" not in read("assets/css/responsive.css"),
+    "Base stylesheets stay untouched by both design layers",
+    "polish.css" not in read("assets/css/app.css")
+    and "polish.css" not in read("assets/css/responsive.css")
+    and "home-v2.css" not in read("assets/css/app.css")
+    and "home-v2.css" not in read("assets/css/responsive.css"),
 )
 
 # Admin v2: sidebar drawer needs a scrim and a keyboard escape hatch.
@@ -585,6 +591,35 @@ check(
     "resetOverlays" in read("assets/js/app.js")
     and "pageshow" in read("assets/js/app.js")
     and 'data-close-drawer' in read("includes/header.php"),
+)
+
+# Storefront v2 behaviours must keep their safeguards.
+ui_js = read("assets/js/ui-v2.js")
+check(
+    "Mini cart, sticky buy bar and lightbox are wired with close paths",
+    "as:cart-added" in ui_js
+    and "miniCart" in ui_js
+    and "pdpSticky" in ui_js
+    and "pdpLightbox" in ui_js
+    and "Escape" in ui_js,
+)
+check(
+    "Scroll reveal cannot leave content hidden",
+    "js-reveal" in read("assets/css/ui-v2.css")
+    and "setTimeout" in ui_js
+    and "data-reveal" in ui_js,
+)
+check(
+    "Invoice view exists behind the order invoice link",
+    "invoice=1" in read("pages/account/order-details.php")
+    and "invoice-doc" in read("pages/account/order-details.php")
+    and "data-print-page" in ui_js,
+)
+check(
+    "Admin command palette is keyboard reachable",
+    "cmdk" in read("includes/admin-layout.php")
+    and "cmdk" in read("assets/js/admin.js")
+    and "ctrlKey" in read("assets/js/admin.js"),
 )
 
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
