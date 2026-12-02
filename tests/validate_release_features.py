@@ -668,6 +668,19 @@ check(
     and "as-cards" in read("assets/css/admin.css"),
 )
 
+check(
+    "Category banners honour a shipped asset without overriding admin uploads",
+    "function categoryBanner" in read("src/Core/Helpers.php")
+    and "categoryBanner(" in read("pages/category.php")
+    and "promo-wide" in read("src/Core/Helpers.php"),
+)
+check(
+    "WhatsApp contact is admin-managed and hidden until configured",
+    "whatsapp_number" in read("admin/settings.php")
+    and "wa.me/" in read("includes/footer.php")
+    and "'whatsapp_number'" in read("includes/footer.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

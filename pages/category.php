@@ -14,6 +14,6 @@ render_catalog_page([
     'title'=>$cat['seo_title'] ?: $cat['name'].' · AllStore',
     'description'=>$cat['seo_description'] ?: $cat['description'],
     'heading'=>$cat['name'], 'intro'=>$cat['description'],
-    'banner'=>$cat['banner_url'] ?: '', 'image'=>$cat['image_url'] ?: '/assets/img/hero-marketplace.jpg',
+    'banner'=>Helpers::categoryBanner((string)$cat['slug'], (string)($cat['banner_url'] ?: '')), 'image'=>$cat['image_url'] ?: '/assets/img/hero-marketplace.jpg',
     'crumbs'=>$crumbs, 'category_id'=>$cat['id'], 'filters'=>['category'=>$cat['id']],
 ]);

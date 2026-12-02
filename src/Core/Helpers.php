@@ -103,6 +103,22 @@ final class Helpers
     }
 
     /**
+     * Listing banner for a category: a banner shipped with the release wins
+     * only while the catalogue still points at the generic promo image, so an
+     * admin-uploaded banner is never overridden.
+     */
+    public static function categoryBanner(string $slug, string $banner): string
+    {
+        $slug = preg_replace('/[^a-z0-9\-]/', '', strtolower($slug)) ?? '';
+        if ($slug === '') { return $banner; }
+        $current = trim($banner);
+        $isGeneric = $current === '' || str_contains($current, 'promo-wide');
+        if (!$isGeneric) { return $current; }
+        $rel = '/assets/img/category-' . $slug . '.jpg';
+        return is_file(APP_ROOT . $rel) ? $rel : $current;
+    }
+
+    /**
      * True when the URL is a Cloudinary delivery URL that supports on-the-fly
      * transformations (f_auto/q_auto/w_*). Anything else is served as-is.
      */
