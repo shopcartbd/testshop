@@ -49,9 +49,9 @@ require APP_ROOT . '/includes/header.php';
 <div class="container"><div class="pdp-shell"><div class="pdp-layout">
   <div class="pdp-gallery-wrap">
     <div class="gallery">
-      <div class="gallery-main" data-pdp-main><span class="pdp-gallery-badge"><?= icon('check-circle',13) ?> Quality checked</span><img src="<?= Helpers::e($images[0]['url']) ?>" alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" itemprop="image" id="pdpMainImage"></div>
+      <div class="gallery-main" data-pdp-main><span class="pdp-gallery-badge"><?= icon('check-circle',13) ?> Quality checked</span><img <?= Helpers::imgAttrs($images[0]['url'], '(max-width: 900px) 100vw, 620px', [480, 720, 960, 1280], true) ?> alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" itemprop="image" id="pdpMainImage"></div>
       <div class="gallery-thumbs" data-pdp-thumbs role="group" aria-label="Product images">
-        <?php foreach ($images as $i=>$im): ?><button type="button" data-pdp-thumb="<?= Helpers::e($im['url']) ?>" data-pdp-alt="<?= Helpers::e($im['alt'] ?? $p['name']) ?>" class="<?= $i===0?'active':'' ?>" aria-label="View image <?= $i+1 ?>" aria-pressed="<?= $i===0?'true':'false' ?>"><img src="<?= Helpers::e($im['url']) ?>" alt="" loading="lazy"></button><?php endforeach; ?>
+        <?php foreach ($images as $i=>$im): ?><button type="button" data-pdp-thumb="<?= Helpers::e($im['url']) ?>" data-pdp-alt="<?= Helpers::e($im['alt'] ?? $p['name']) ?>" class="<?= $i===0?'active':'' ?>" aria-label="View image <?= $i+1 ?>" aria-pressed="<?= $i===0?'true':'false' ?>"><img <?= Helpers::imgAttrs($im['url'], '88px', [120, 200]) ?> alt=""></button><?php endforeach; ?>
       </div>
     </div>
     <?php if (!empty($p['video_url'])): ?><div style="margin-top:var(--sp-4)"><video controls style="width:100%;border-radius:var(--radius)" src="<?= Helpers::e($p['video_url']) ?>"></video></div><?php endif; ?>
@@ -197,11 +197,11 @@ require APP_ROOT . '/includes/header.php';
 </section>
 <div class="pdp-lightbox" id="pdpLightbox" role="dialog" aria-modal="true" aria-label="Product photo" hidden>
   <button type="button" class="pdp-lightbox-close" data-lightbox-close aria-label="Close photo"><?= icon('x',22) ?></button>
-  <img src="<?= Helpers::e($images[0]['url']) ?>" alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" data-lightbox-image>
+  <img <?= Helpers::imgAttrs($images[0]['url'], '92vw', [960, 1280, 1600]) ?> alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" data-lightbox-image>
 </div>
 <div class="pdp-sticky" id="pdpSticky" aria-hidden="true">
   <div class="container pdp-sticky-inner">
-    <img class="pdp-sticky-thumb" src="<?= Helpers::e($images[0]['url']) ?>" alt="" data-sticky-thumb>
+    <img class="pdp-sticky-thumb" <?= Helpers::imgAttrs($images[0]['url'], '44px', [88, 132]) ?> alt="" data-sticky-thumb>
     <div class="pdp-sticky-copy">
       <strong class="truncate"><?= Helpers::e($p['name']) ?></strong>
       <span class="pdp-sticky-price"><span class="now"><?= Helpers::money((int)($p['sale_price_cents'] ?: $p['price_cents'])) ?></span><?php if ($off > 0): ?><span class="badge badge-sale">-<?= (int)$off ?>%</span><?php endif; ?></span>

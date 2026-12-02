@@ -31,10 +31,11 @@ function product_card(array $p, array $opts = []): string
     $stock = isset($p['stock']) && (int)$p['stock'] <= 0 ? '<div class="product-stock text-danger">Out of stock</div>' : '';
     return '<article class="product-card" itemscope itemtype="https://schema.org/Product">'
         . '<div class="product-media">'
-        . '<a href="' . Helpers::e($href) . '" itemprop="url"><img src="' . Helpers::e($img) . '" alt="' . Helpers::e($p['name']) . '" loading="lazy" itemprop="image"></a>'
+        . '<a href="' . Helpers::e($href) . '" itemprop="url"><img ' . Helpers::imgAttrs($img, '(max-width: 560px) 46vw, (max-width: 960px) 30vw, 300px') . ' alt="' . Helpers::e($p['name']) . '" itemprop="image"></a>'
         . '<div class="badges">' . $badges . '</div>'
         . '<div class="product-quick">'
         . '<button type="button" data-wishlist="' . Helpers::e($id) . '" class="' . ($wishlisted ? 'active' : '') . '" aria-label="Add ' . Helpers::e($p['name']) . ' to wishlist">' . icon('heart',17) . '</button>'
+        . '<button type="button" data-quick-view="' . Helpers::e((string)$p['slug']) . '" aria-label="Quick view ' . Helpers::e($p['name']) . '" title="Quick view">' . icon('eye',17) . '</button>'
         . '</div>'
         . '<div class="product-add"><button type="button" class="btn btn-dark btn-sm btn-block" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1"' . (isset($p['stock']) && (int)$p['stock'] <= 0 ? ' disabled' : '') . '>Add to cart</button></div>'
         . '</div>'

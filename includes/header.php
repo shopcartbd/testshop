@@ -70,9 +70,13 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 <link rel="stylesheet" href="/assets/css/responsive.css">
-<link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261202d">
-<link rel="stylesheet" href="/assets/css/ui-v2.css?v=20261202d">
-<?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/css/home-v2.css?v=20261202d"><?php else: ?><link rel="stylesheet" href="/assets/css/polish.css?v=20261202d"><?php endif; ?>
+<link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261202e">
+<link rel="stylesheet" href="/assets/css/ui-v2.css?v=20261202e">
+<link rel="dns-prefetch" href="//res.cloudinary.com">
+<link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+<link rel="stylesheet" href="/assets/css/theme-dark.css?v=20261202e">
+<script src="/assets/js/theme-boot.js?v=20261202e"></script>
+<?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/css/home-v2.css?v=20261202e"><?php else: ?><link rel="stylesheet" href="/assets/css/polish.css?v=20261202e"><?php endif; ?>
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
 </head>
 <body class="<?= Helpers::e((string)$page['body_class']) ?>" data-csrf="<?= Helpers::e(Session::csrfToken()) ?>" data-logged-in="<?= Auth::check() ? '1' : '0' ?>" data-currency-symbol="<?= Helpers::e(Helpers::currencySymbol()) ?>">
@@ -104,7 +108,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
       <div class="search-suggest" id="searchSuggest" hidden aria-live="polite"></div>
     </div>
     <div class="header-actions">
-      <a class="header-action" href="<?= Auth::check() ? '/account' : '/login' ?>" aria-label="My account"><?= icon('user',21) ?><span class="label"><?= Auth::check() ? Helpers::e(Helpers::truncate((string)(Auth::user()['full_name'] ?? 'Account'), 14)) : 'Account' ?></span></a>
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch between light and dark theme" title="Light / dark theme"><span class="theme-icon-dark"><?= icon('moon',19) ?></span><span class="theme-icon-light"><?= icon('sun',19) ?></span></button><a class="header-action" href="<?= Auth::check() ? '/account' : '/login' ?>" aria-label="My account"><?= icon('user',21) ?><span class="label"><?= Auth::check() ? Helpers::e(Helpers::truncate((string)(Auth::user()['full_name'] ?? 'Account'), 14)) : 'Account' ?></span></a>
       <a class="header-action" href="/account/wishlist" aria-label="Wishlist"><?= icon('heart',21) ?><span class="label">Wishlist</span><span class="count" data-wishlist-count data-zero="<?= $wishCount > 0 ? '0' : '1' ?>"><?= $wishCount ?></span></a>
       <a class="header-action" href="/cart" aria-label="Cart"><?= icon('cart',21) ?><span class="label">Cart</span><span class="count" data-cart-count data-zero="<?= $cartCount > 0 ? '0' : '1' ?>"><?= $cartCount ?></span></a>
     </div>

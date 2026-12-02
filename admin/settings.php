@@ -21,6 +21,7 @@ $fields=[
  'contact_email'=>['Contact email','email','hello@example.com'],
  'contact_phone'=>['Contact phone','text',''],
  'store_address'=>['Store address','textarea',''],
+ 'whatsapp_number'=>['WhatsApp number (digits with country code, e.g. 8801XXXXXXXXX)','text',''],
  'default_country'=>['Legacy default country (2 letters)','text','BD'],
  'checkout_default_country'=>['Checkout default country (2 letters)','text','BD'],
  'default_shipping_cents'=>['Fallback shipping cost (cents)','number','799'],
@@ -54,6 +55,7 @@ if (Request::isPost()) {
             if($type==='email' && $v!=='' && !filter_var($v,FILTER_VALIDATE_EMAIL)) throw new AppException('Enter a valid contact email.',422);
             if($type==='url' && $v!=='' && $v!=='#' && !preg_match('#^https://[a-z0-9.\-]+#i',$v)) throw new AppException('Social links must be HTTPS URLs or #.',422);
             if($type==='number' && (!is_numeric($v) || (int)$v<0)) throw new AppException($label.' must be a non-negative number.',422);
+            if($key==='whatsapp_number') { $v=preg_replace('/[^0-9]/','',$v); if($v!=='' && !preg_match('/^[0-9]{8,15}$/',$v)) throw new AppException('WhatsApp number must be 8-15 digits with country code, no plus sign needed.',422); }
             if($key==='default_country' || $key==='checkout_default_country') $v=strtoupper(substr(preg_replace('/[^A-Za-z]/','',$v) ?: 'BD',0,2));
             Helpers::setSetting($key,$v,'general');
         }

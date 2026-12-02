@@ -102,6 +102,78 @@ final class Helpers
         return $url;
     }
 
+    /**
+     * True when the URL is a Cloudinary delivery URL that supports on-the-fly
+     * transformations (f_auto/q_auto/w_*). Anything else is served as-is.
+     */
+    public static function isCloudinary(?string $url): bool
+    {
+        $url = (string)$url;
+        if (!str_contains($url, '/image/upload/')) { return false; }
+        $host = strtolower((string)parse_url($url, PHP_URL_HOST));
+        return $host !== '' && (str_ends_with($host, 'cloudinary.com') || str_ends_with($host, 'res.cloudinary.com'));
+    }
+
+    /**
+     * Insert a Cloudinary transformation segment into a delivery URL.
+     * Non-Cloudinary (local / seed) images are returned unchanged so callers can
+     * use one code path for both.
+     */
+    public static function imageUrl(string $url, array $transform = []): string
+    {
+        if (!self::isCloudinary($url)) { return $url; }
+        $parts = [];
+        $format = (string)($transform['f'] ?? 'auto');
+        $quality = (string)($transform['q'] ?? 'auto');
+        if ($format !== '') { $parts[] = 'f_' . preg_replace('/[^a-z0-9_]/', '', strtolower($format)); }
+        if ($quality !== '') { $parts[] = 'q_' . preg_replace('/[^a-z0-9_]/', '', strtolower($quality)); }
+        if (!empty($transform['w'])) { $parts[] = 'w_' . (int)$transform['w']; }
+        if (!empty($transform['h'])) { $parts[] = 'h_' . (int)$transform['h']; }
+        if (!empty($transform['ar'])) { $parts[] = 'ar_' . preg_replace('/[^0-9:_]/', '', (string)$transform['ar']); }
+        $crop = (string)($transform['c'] ?? 'limit');
+        if (!empty($transform['w']) && $crop !== '') { $parts[] = 'c_' . preg_replace('/[^a-z_]/', '', $crop); }
+        if (empty($transform['w']) && $crop !== '' && !empty($transform['h'])) { $parts[] = 'c_' . preg_replace('/[^a-z_]/', '', $crop); }
+        $segment = implode(',', array_filter($parts));
+        if ($segment === '') { return $url; }
+        return str_replace('/image/upload/', '/image/upload/' . $segment . '/', $url);
+    }
+
+    /**
+     * Responsive width descriptors for a Cloudinary image ("url 400w, …").
+     * Returns '' for local images — a single src is used instead of fake
+     * descriptors that would point at non-existent files.
+     */
+    public static function imageSrcSet(string $url, array $widths = [400, 640, 960, 1280]): string
+    {
+        if (!self::isCloudinary($url)) { return ''; }
+        $out = [];
+        foreach ($widths as $w) {
+            $w = (int)$w;
+            if ($w <= 0) { continue; }
+            $out[] = self::imageUrl($url, ['w' => $w]) . ' ' . $w . 'w';
+        }
+        return implode(', ', $out);
+    }
+
+    /**
+     * Full set of <img> attributes for a product/banner image:
+     * src, srcset (Cloudinary only), sizes, loading and decoding hints.
+     * Always escaped — safe to echo directly inside an <img> tag.
+     */
+    public static function imgAttrs(string $url, string $sizes = '(max-width: 720px) 100vw, 320px', array $widths = [400, 640, 960, 1280], bool $eager = false): string
+    {
+        $url = self::safeMediaUrl($url) ?: $url;
+        $attrs = 'src="' . self::e(self::imageUrl($url)) . '"';
+        $srcset = self::imageSrcSet($url, $widths);
+        if ($srcset !== '') {
+            $attrs .= ' srcset="' . self::e($srcset) . '"';
+            if ($sizes !== '') { $attrs .= ' sizes="' . self::e($sizes) . '"'; }
+        }
+        $attrs .= $eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
+        $attrs .= ' decoding="async"';
+        return $attrs;
+    }
+
     /** Snapshot details stored with an order/cart item: options, bundle and delivery file. */
     public static function orderItemDetails(array $options, ?string $skipVariant = null): array
     {

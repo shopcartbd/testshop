@@ -622,6 +622,52 @@ check(
     and "ctrlKey" in read("assets/js/admin.js"),
 )
 
+check(
+    "Quick view modal is rendered, styled and closes on every exit path",
+    "quickView" in read("includes/footer.php")
+    and "data-quick-view" in read("includes/components.php")
+    and "data-quick-view" in read("assets/js/shop.js")
+    and "quickView" in ui_js
+    and "as:cart-added" in ui_js
+    and ".qv-panel" in read("assets/css/theme-dark.css"),
+)
+check(
+    "Quick view requires an option before adding a multi-variant product",
+    "qvNeedsOption" in ui_js and "Choose an option first." in ui_js,
+)
+check(
+    "Dark theme is opt-in, persisted and rendered before first paint",
+    "theme-boot.js" in read("includes/header.php")
+    and "theme-dark.css" in read("includes/header.php")
+    and "data-theme-toggle" in read("includes/header.php")
+    and 'html[data-theme="dark"]' in read("assets/css/theme-dark.css")
+    and "as:theme" in read("assets/js/theme-boot.js")
+    and "as:theme" in ui_js,
+)
+check(
+    "Base stylesheets are still untouched by the theme layer",
+    "theme-dark.css" not in read("assets/css/app.css")
+    and "data-theme" not in read("assets/css/responsive.css"),
+)
+check(
+    "Cloudinary images expose responsive srcset with automatic format",
+    "function imgAttrs" in read("src/Core/Helpers.php")
+    and "f_auto" in read("src/Core/Helpers.php")
+    and "Helpers::imgAttrs(" in read("includes/components.php")
+    and "Helpers::imgAttrs(" in read("pages/product.php"),
+)
+check(
+    "Local seed images degrade to a single src (no fake descriptors)",
+    "return '';" in read("src/Core/Helpers.php")
+    and "imageSrcSet" in read("src/Core/Helpers.php"),
+)
+check(
+    "Admin data tables fold into cards on phones",
+    "cardifyTables" in read("assets/js/admin.js")
+    and "data-label" in read("assets/js/admin.js")
+    and "as-cards" in read("assets/css/admin.css"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

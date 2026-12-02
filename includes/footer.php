@@ -41,7 +41,7 @@ $flashes = Session::flashes();
     <div class="footer-col"><h4>Shop</h4><a href="/shop">All products</a><a href="/new-arrivals">New arrivals</a><a href="/best-sellers">Best sellers</a><a href="/deals">Deals &amp; offers</a><a href="/flash-sale">Flash sale</a><a href="/brands">Brands</a></div>
     <div class="footer-col"><h4>Support</h4><a href="/contact">Contact us</a><a href="/faq">FAQ</a><a href="/shipping-policy">Shipping policy</a><a href="/return-refund-policy">Returns &amp; refunds</a><a href="/account/orders">Track an order</a><a href="/account/tickets">Support tickets</a></div>
     <div class="footer-col"><h4>Company</h4><a href="/about">About us</a><a href="/blog">Journal</a><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a></div>
-    <div class="footer-col"><h4>Get in touch</h4><p><?= Helpers::e(Helpers::setting('store_address','')) ?></p><a href="mailto:<?= Helpers::e(Helpers::setting('contact_email','hello@example.com')) ?>"><?= Helpers::e(Helpers::setting('contact_email','hello@example.com')) ?></a><a href="tel:<?= Helpers::e(preg_replace('/\s+/','',Helpers::setting('contact_phone',''))) ?>"><?= Helpers::e(Helpers::setting('contact_phone','')) ?></a></div>
+    <div class="footer-col"><h4>Get in touch</h4><p><?= Helpers::e(Helpers::setting('store_address','')) ?></p><a href="mailto:<?= Helpers::e(Helpers::setting('contact_email','hello@example.com')) ?>"><?= Helpers::e(Helpers::setting('contact_email','hello@example.com')) ?></a><a href="tel:<?= Helpers::e(preg_replace('/\s+/','',Helpers::setting('contact_phone',''))) ?>"><?= Helpers::e(Helpers::setting('contact_phone','')) ?></a><?php $wa = preg_replace('/[^0-9]/','',(string)Helpers::setting('whatsapp_number','')); if ($wa !== ''): ?><a class="footer-wa" href="https://wa.me/<?= Helpers::e($wa) ?>" target="_blank" rel="noopener noreferrer"><?= icon('message',15) ?> Chat on WhatsApp</a><?php endif; ?></div>
   </div>
   <div class="container footer-bottom">
     <span>© <?= gmdate('Y') ?> <?= Helpers::e($appName) ?>. All rights reserved.</span>
@@ -63,6 +63,26 @@ $flashes = Session::flashes();
   <?php endforeach; ?>
 </div>
 <div class="page-progress" id="pageProgress" aria-hidden="true"></div>
+<div class="qv" id="quickView" hidden>
+  <div class="qv-panel" role="dialog" aria-modal="true" aria-label="Quick view">
+    <button type="button" class="qv-close" data-qv-close aria-label="Close quick view"><?= icon('x',20) ?></button>
+    <div class="qv-grid">
+      <div class="qv-media"><img src="/assets/img/products/headphones.jpg" alt="" data-qv-image></div>
+      <div class="qv-body">
+        <span class="qv-brand" data-qv-brand></span>
+        <h3 data-qv-name>Loading…</h3>
+        <div class="qv-price" data-qv-price></div>
+        <p class="qv-desc" data-qv-desc></p>
+        <div class="qv-options" data-qv-options hidden></div>
+        <p class="qv-hint" data-qv-hint></p>
+        <div class="qv-actions">
+          <button type="button" class="btn btn-primary" data-qv-add><?= icon('cart',17) ?> Add to cart</button>
+          <a class="btn btn-outline" href="/shop" data-qv-link>Full details</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="mini-cart-scrim" data-mini-cart-close hidden></div>
 <aside class="mini-cart" id="miniCart" aria-label="Shopping cart preview" aria-hidden="true">
   <div class="mini-cart-head">
@@ -84,7 +104,7 @@ $flashes = Session::flashes();
     <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div>
   </div>
 </div>
-<script src="/assets/js/app.js?v=20261202d" defer></script>
-<script src="/assets/js/ui-v2.js?v=20261202d" defer></script>
+<script src="/assets/js/app.js?v=20261202e" defer></script>
+<script src="/assets/js/ui-v2.js?v=20261202e" defer></script>
 <script src="/assets/js/shop.js" defer></script>
 </body></html>

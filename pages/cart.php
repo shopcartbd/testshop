@@ -18,7 +18,7 @@ if ($items === []) {
 } else {
 echo '<div class="cart-layout"><div><div class="card card-pad">';
 foreach ($items as $it) {
-    echo '<div class="cart-item"><a href="'.Helpers::url('/product/'.$it['slug']).'"><img src="'.Helpers::e($it['image_url']).'" alt="'.Helpers::e($it['name']).'" loading="lazy"></a>';
+    echo '<div class="cart-item"><a href="'.Helpers::url('/product/'.$it['slug']).'"><img '.Helpers::imgAttrs($it['image_url'], '96px', [120, 200]).' alt="'.Helpers::e($it['name']).'"></a>';
     echo '<div><a class="row-title" style="font-weight:600" href="'.Helpers::url('/product/'.$it['slug']).'">'.Helpers::e($it['name']).'</a>';
     echo '<div class="text-muted" style="font-size:12px;margin-top:4px">'.Helpers::e($it['sku']).($it['variant_name'] ? ' · '.Helpers::e($it['variant_name']) : '').'</div>';
     $cartDetails = Helpers::orderItemDetails((array)($it['options'] ?? []), (string)($it['variant_name'] ?? ''));

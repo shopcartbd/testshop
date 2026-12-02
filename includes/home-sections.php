@@ -25,7 +25,7 @@ function render_home_section(array $s): string
                 . '<div class="hero-actions"><a class="btn btn-primary btn-lg" href="' . Helpers::e(Helpers::url($b['link_url'] ?: '/shop')) . '">Shop the collection ' . icon('arrow-right',17) . '</a>'
                 . '<a class="btn btn-outline btn-lg" href="/new-arrivals">New arrivals</a></div>'
                 . '<div class="row" style="margin-top:18px;gap:18px;font-size:12px;color:var(--c-muted)"><span>' . icon('shield',16) . ' Secure checkout</span><span>' . icon('rotate',16) . ' 30-day returns</span></div>'
-                . '</div><div class="hero-media"><img src="' . Helpers::e($b['image_url']) . '" alt="' . Helpers::e($b['title']) . '" fetchpriority="high"></div>'
+                . '</div><div class="hero-media"><img ' . Helpers::imgAttrs($b['image_url'], '(max-width: 900px) 100vw, 56vw', [640, 960, 1280, 1600], true) . ' alt="' . Helpers::e($b['title']) . '"></div>'
                 . (count($banners) > 1 ? '<div class="hero-dots">' . implode('', array_map(static fn($i) => '<button type="button" class="' . ($i === 0 ? 'active' : '') . '" aria-label="Slide ' . ($i+1) . '"></button>', array_keys($banners))) . '</div>' : '')
                 . '</div>';
             break;
@@ -47,7 +47,7 @@ function render_home_section(array $s): string
             if ($banners === []) { return ''; }
             $out .= '<div class="promo-grid">';
             foreach ($banners as $i => $b) {
-                $out .= '<a class="promo-card" href="' . Helpers::e(Helpers::url($b['link_url'] ?: '/deals')) . '"><img src="' . Helpers::e($b['image_url']) . '" alt="' . Helpers::e($b['title']) . '" loading="lazy"><span class="overlay"></span>'
+                $out .= '<a class="promo-card" href="' . Helpers::e(Helpers::url($b['link_url'] ?: '/deals')) . '"><img ' . Helpers::imgAttrs($b['image_url'], '(max-width: 900px) 100vw, 50vw', [640, 960, 1280]) . ' alt="' . Helpers::e($b['title']) . '"><span class="overlay"></span>'
                     . '<div class="content"><span class="eyebrow" style="color:#cfe6dc">' . Helpers::e($b['subtitle'] ?? '') . '</span><h3>' . Helpers::e($b['title']) . '</h3><p>' . Helpers::e($b['subtitle'] ?? '') . '</p><span class="btn btn-outline" style="border-color:#fff;color:#fff">Discover more</span></div></a>';
             }
             $out .= '</div>';

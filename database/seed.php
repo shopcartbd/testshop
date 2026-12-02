@@ -81,12 +81,14 @@ $categories = [
     'Toys & Games'=>['icon'=>'game','children'=>[]],
     'Other'=>['icon'=>'grid','children'=>[]],
 ];
+// Per-category listing banners (fall back to the generic promo image).
+$catBanners = ['Electronics' => '/assets/img/category-electronics.jpg'];
 $catIds = []; $sort = 0;
 foreach ($categories as $name => $meta) {
     $id = allstore_seed_uuid(); $catIds[$name] = $id;
     allstore_seed_row('categories', ['id'=>$id,'parent_id'=>null,'name'=>$name,'slug'=>Helpers::slugify($name),
         'description'=>'Explore our curated ' . strtolower($name) . ' collection.',
-        'image_url'=>'/assets/img/products/laptop.jpg','icon'=>$meta['icon'],'banner_url'=>'/assets/img/promo-wide.jpg',
+        'image_url'=>'/assets/img/products/laptop.jpg','icon'=>$meta['icon'],'banner_url'=>$catBanners[$name] ?? '/assets/img/promo-wide.jpg',
         'seo_title'=>$name.' | AllStore','seo_description'=>'Shop '.$name.' at AllStore.',
         'sort_order'=>$sort++,'is_active'=>1,'is_featured'=>$sort <= 8 ? 1 : 0,'created_at'=>$now,'updated_at'=>$now]);
     foreach ($meta['children'] as $child) {

@@ -71,7 +71,7 @@ function render_catalog_page(array $o): void
             <li><?= icon('shield', 15) ?><span>Secure checkout</span></li>
           </ul>
         </div>
-        <?php if (!empty($o['banner'])): ?><img class="hero-banner" src="<?= Helpers::e($o['banner']) ?>" alt=""><?php endif; ?>
+        <?php if (!empty($o['banner'])): ?><img class="hero-banner" <?= Helpers::imgAttrs($o['banner'], '(max-width: 900px) 100vw, 1100px', [640, 960, 1280], true) ?> alt=""><?php endif; ?>
       </div>
     </div></section>
     <section class="section" style="padding-top:var(--sp-6)"><div class="container">

@@ -17,7 +17,7 @@ $page = ['title'=>'Contact us · AllStore','description'=>'Get in touch with the
 require APP_ROOT . '/includes/header.php';
 echo breadcrumbs([['name'=>'Contact us']]);
 echo '<section class="page-hero"><div class="container"><span class="eyebrow">We are here to help</span><h1>Contact us</h1><p>Questions about an order, a product or a return? Send us a note and we will get back to you.</p></div></section>';
-echo '<section class="section"><div class="container"><div class="checkout-layout" style="grid-template-columns:1fr 340px"><div class="card card-pad">';
+echo '<section class="section"><div class="container"><div class="checkout-layout contact-layout"><div class="card card-pad">';
 if ($sent) { echo alert_box('success','Thank you — your message has been received. We will reply by email shortly.'); }
 elseif ($error !== '') { echo alert_box('error',$error); }
 echo '<h3 style="margin-bottom:var(--sp-5)">Send a message</h3><form method="post">'.Session::csrfField().'<div class="form-grid">';

@@ -329,6 +329,36 @@
     syncKind();
   }
 
+
+  /* --------------------------------------------- mobile tables -> cards
+     Wide data tables are unusable on a phone. Each <td> gets its column
+     header as a data-label so CSS can fold the row into a stacked card.
+     Purely progressive: desktop rendering is untouched. */
+  const cardifyTables = (root = document) => {
+    qsa('.admin-table', root).forEach(table => {
+      if (table.dataset.cards === '1') return;
+      const heads = qsa('thead th', table).map(th => (th.textContent || '').trim());
+      if (!heads.length) return;
+      qsa('tbody tr', table).forEach(tr => {
+        qsa('td', tr).forEach((td, i) => {
+          if (td.hasAttribute('colspan')) return;
+          const label = heads[i] || '';
+          if (label) {
+            td.setAttribute('data-label', label);
+          } else if (td.querySelector('input[type="checkbox"]') && td.textContent.trim() === '') {
+            td.classList.add('cell-check');
+            tr.classList.add('has-check');
+          }
+        });
+      });
+      table.classList.add('as-cards');
+      table.dataset.cards = '1';
+    });
+  };
+  cardifyTables();
+  // Tables injected later (filters, loaders) are picked up on demand.
+  document.addEventListener('as:table-refresh', () => cardifyTables());
+
   /* ------------------------------------------------- payment gateway fields */
   const gatewaySelect = qs('[data-gateway-provider]');
   if (gatewaySelect) {

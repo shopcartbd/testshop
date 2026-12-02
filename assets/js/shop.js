@@ -7,6 +7,12 @@
   const qs = (s, r = document) => r.querySelector(s);
   const qsa = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  /* Cloudinary auto format/quality (mirrors Helpers::imageUrl) */
+  const cvUrl = (url, w) => {
+    const u = String(url || '');
+    if (!u.includes('/image/upload/')) return u;
+    return u.replace('/image/upload/', '/image/upload/f_auto,q_auto' + (w ? ',w_' + w + ',c_limit' : '') + '/');
+  };
   const money = c => (document.body.dataset.currencySymbol || '$') + (Number(c || 0) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
   /* --------------------------------------------------------- filter form */
@@ -62,13 +68,14 @@
   }
 
   function productCard(p) {
-    const image = esc(p.image_url || '/assets/img/products/headphones.jpg');
+    const image = esc(cvUrl(p.image_url || '/assets/img/products/headphones.jpg', 480));
     const href = '/product/' + encodeURIComponent(p.slug);
     const off = p.compare_cents > p.price_cents ? Math.round((p.compare_cents - p.price_cents) / p.compare_cents * 100) : 0;
     return '<article class="product-card">' +
-      '<div class="product-media"><a href="' + href + '"><img src="' + image + '" alt="' + esc(p.name) + '" loading="lazy"></a>' +
+      '<div class="product-media"><a href="' + href + '"><img src="' + image + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async"></a>' +
       '<div class="badges">' + (off ? '<span class="badge badge-sale">-' + off + '%</span>' : '') + '</div>' +
-      '<div class="product-quick"><button type="button" data-wishlist="' + esc(p.id) + '" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button></div>' +
+      '<div class="product-quick"><button type="button" data-wishlist="' + esc(p.id) + '" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>' +
+      '<button type="button" data-quick-view="' + esc(p.slug) + '" aria-label="Quick view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
       '<div class="product-add"><button class="btn btn-dark btn-sm btn-block" data-add-to-cart="' + esc(p.id) + '" data-qty="1">Add to cart</button></div></div>' +
       '<div class="product-body"><span class="product-brand">' + esc(p.brand_name || '') + '</span>' +
       '<a class="product-name" href="' + href + '">' + esc(p.name) + '</a>' +
