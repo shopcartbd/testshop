@@ -549,6 +549,28 @@ check(
     and "$m['total_orders'] / max(1, (int)$traffic['month_views'])" not in dash,
 )
 
+# Abuse control: every public POST API handler must be rate limited, except the
+# payment webhook which is authenticated by its signature instead.
+handlers = sorted((ROOT / "api" / "handlers").glob("*.php"))
+unlimited = [
+    h.name for h in handlers
+    if "api_method('POST')" in h.read_text(encoding="utf-8")
+    and "api_rate(" not in h.read_text(encoding="utf-8")
+    and h.name != "_common.php"
+    and (h.name != "webhook-stripe.php" or "HTTP_STRIPE_SIGNATURE" not in h.read_text(encoding="utf-8"))
+]
+check("Every public POST endpoint is rate limited", unlimited == [], ", ".join(unlimited))
+
+# Security headers must have one owner per header so the wire never shows
+# duplicates such as "X-Frame-Options: DENY, DENY".
+security_src = read("src/Core/Security.php")
+check(
+    "Security headers are emitted once (edge headers skipped on Vercel)",
+    "getenv('VERCEL')" in security_src
+    and "headers_list()" in security_src
+    and "function headers(" not in security_src,
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)
