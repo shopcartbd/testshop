@@ -322,6 +322,28 @@
     syncScrollLock();
     if (drawer && drawer.contains(document.activeElement)) { document.querySelector('[data-open-menu]')?.focus(); }
   };
+  // Safety net: a drawer must never survive a page load or a back/forward
+  // restore (some WebViews keep the old DOM with .open still set), and a tap
+  // outside an open layer must always dismiss it, even if the backdrop layer
+  // is not where the browser thinks it is.
+  const resetOverlays = () => {
+    document.querySelectorAll('.drawer.open, .drawer-backdrop.open, .as-drawer, .mega-menu.open')
+      .forEach(el => {
+        el.classList.remove('open');
+        if (el.classList.contains('as-drawer') && el.id === 'filterSidebar') { el.classList.remove('as-drawer'); }
+      });
+    document.documentElement.classList.remove('no-scroll');
+    document.body.classList.remove('no-scroll');
+  };
+  resetOverlays();
+  window.addEventListener('pageshow', resetOverlays);
+  document.addEventListener('pointerdown', (e) => {
+    if (!openState()) { return; }
+    if (e.target.closest('#mobileDrawer, #filterSidebar, .mega-menu, .drawer-backdrop')) { return; }
+    if (e.target.closest('[data-open-menu], [data-open-filters], [data-mega-toggle]')) { return; }
+    closeDrawers();
+  }, true);
+
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-open-menu]')) {
       drawer?.classList.add('open'); drawerBackdrop?.classList.add('open');

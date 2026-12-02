@@ -571,6 +571,22 @@ check(
     and "function headers(" not in security_src,
 )
 
+# Overlays must be genuinely hidden when closed, not merely translated away.
+safety = read("assets/css/overlay-safety.css")
+check(
+    "Closed overlays are hidden and inert (not only translated off-screen)",
+    "visibility: hidden" in safety
+    and "pointer-events: none" in safety
+    and ".drawer.open" in safety
+    and "overlay-safety.css" in read("includes/header.php"),
+)
+check(
+    "Drawers reset on every page load and on back/forward restore",
+    "resetOverlays" in read("assets/js/app.js")
+    and "pageshow" in read("assets/js/app.js")
+    and 'data-close-drawer' in read("includes/header.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

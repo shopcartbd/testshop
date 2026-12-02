@@ -132,7 +132,7 @@ function admin_footer(): void
   <?php endforeach; ?>
 </div>
 <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true"><div class="modal"><h3>Please confirm</h3><p data-modal-message>Are you sure?</p><div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div></div></div>
-<script src="/assets/js/app.js" defer></script>
+<script src="/assets/js/app.js?v=20261202a" defer></script>
 <script src="/assets/js/admin.js" defer></script>
 </body></html>
 <?php

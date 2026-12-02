@@ -1,0 +1,54 @@
+/* =====================================================================
+   Overlay safety net
+   ---------------------------------------------------------------------
+   Loaded on every page (including the homepage) and changes no design.
+
+   Why this file exists: the mobile navigation drawer was hidden only by an
+   off-canvas transform (translateX(-102%)). A few Android WebViews / in-app
+   browsers keep painting such fixed layers on screen, so the drawer appeared
+   to be stuck on top of every page and the close (X) button looked broken —
+   removing the .open class had no visible effect.
+
+   These rules make "closed" unambiguous: a closed overlay is invisible and
+   cannot receive taps, whatever the browser does with transforms.
+   ===================================================================== */
+
+.drawer {
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 240ms ease, visibility 0s linear 240ms;
+}
+.drawer.open {
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 240ms ease, visibility 0s linear 0s;
+}
+
+/* The backdrop stays clickable only while it is actually shown. */
+.drawer-backdrop { pointer-events: none; }
+.drawer-backdrop.open { pointer-events: auto; }
+
+/* The mega menu keeps its own display toggle; make the closed state inert. */
+.mega-menu { pointer-events: none; }
+.mega-menu.open { pointer-events: auto; }
+
+/* The desktop header never uses the mobile drawer — do not keep a full-height
+   fixed layer hanging around in the layout. */
+@media (min-width: 961px) {
+  .drawer { display: none; }
+}
+
+/* The close control must stay on screen while the (long) category list
+   scrolls, otherwise there is no visible way out of the drawer. */
+.drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fff;
+}
+.drawer-foot {
+  padding: 12px var(--sp-5) 18px;
+  border-top: 1px solid var(--c-border);
+  background: #fff;
+}
+.drawer-foot .btn { width: 100%; }

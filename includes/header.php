@@ -70,6 +70,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 <link rel="stylesheet" href="/assets/css/responsive.css">
+<link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261202a">
 <?php if ((string)($page['body_class'] ?? '') !== 'page-home'): ?><link rel="stylesheet" href="/assets/css/polish.css"><?php endif; ?>
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
 </head>
@@ -165,5 +166,6 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
     <a class="drawer-cat" style="display:block;padding:11px 0;border-bottom:1px solid var(--c-border);font-size:14px" href="<?= Helpers::url($href) ?>"><?= Helpers::e($label) ?></a>
     <?php endforeach; ?>
   </div>
+  <div class="drawer-foot"><button type="button" class="btn btn-outline" data-close-drawer><?= icon('x',16) ?> Close menu</button></div>
 </aside>
 <main id="main">
