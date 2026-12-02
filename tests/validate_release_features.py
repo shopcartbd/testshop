@@ -512,6 +512,19 @@ check(
     and "Quick actions" in read("admin/index.php"),
 )
 
+# Storefront polish stays additive and never touches the homepage.
+polish = read("assets/css/polish.css")
+check(
+    "Storefront polish is scoped to inner pages only",
+    "body:not(.page-home)" in polish
+    and "prefers-reduced-motion" in polish
+    and "((string)($page['body_class'] ?? '') !== 'page-home')" in read("includes/header.php"),
+)
+check(
+    "Frozen homepage files are untouched by the polish layer",
+    "polish.css" not in read("assets/css/app.css") and "polish.css" not in read("assets/css/responsive.css"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

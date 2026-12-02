@@ -1,0 +1,126 @@
+/* =====================================================================
+   AllStore :: storefront polish layer
+   ---------------------------------------------------------------------
+   Additive refinements for the inner pages only. The homepage is excluded
+   on purpose (body.page-home never receives these rules) and neither
+   app.css nor responsive.css is modified: this file only layers small,
+   reversible improvements on top of them.
+
+   Contents: keyboard focus, button and card micro-interactions, form
+   fields, cart/checkout tables, long-form policy pages, empty states.
+   ===================================================================== */
+
+:root {
+  --polish-ease: cubic-bezier(.22, .61, .36, 1);
+  --polish-ring: 0 0 0 3px rgba(20, 98, 79, .22);
+}
+
+/* ---------------------------------------------------------------- focus */
+body:not(.page-home) :focus-visible {
+  outline: 2px solid var(--c-brand, #14624f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+body:not(.page-home) .btn:focus-visible,
+body:not(.page-home) .chip:focus-visible,
+body:not(.page-home) .option-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--polish-ring);
+}
+
+/* --------------------------------------------------------------- buttons */
+body:not(.page-home) .btn {
+  transition: transform .16s var(--polish-ease), box-shadow .16s var(--polish-ease),
+              background-color .16s var(--polish-ease), border-color .16s var(--polish-ease), color .16s var(--polish-ease);
+}
+body:not(.page-home) .btn:hover { transform: translateY(-1px); }
+body:not(.page-home) .btn:active { transform: translateY(0); }
+body:not(.page-home) .btn-primary:hover { box-shadow: 0 8px 20px -10px rgba(20, 98, 79, .55); }
+body:not(.page-home) .btn-outline:hover { background: var(--c-surface-2, #f3f5f4); border-color: var(--c-brand, #14624f); }
+body:not(.page-home) .btn[disabled],
+body:not(.page-home) .btn[aria-disabled="true"] { transform: none; opacity: .6; cursor: not-allowed; box-shadow: none; }
+
+/* ---------------------------------------------------------------- fields */
+body:not(.page-home) .input,
+body:not(.page-home) .select,
+body:not(.page-home) .textarea {
+  transition: border-color .16s var(--polish-ease), box-shadow .16s var(--polish-ease), background-color .16s var(--polish-ease);
+}
+body:not(.page-home) .input:focus,
+body:not(.page-home) .select:focus,
+body:not(.page-home) .textarea:focus {
+  border-color: var(--c-brand, #14624f);
+  box-shadow: var(--polish-ring);
+  outline: none;
+}
+body:not(.page-home) .field > label { letter-spacing: .01em; }
+body:not(.page-home) .field-hint { line-height: 1.5; }
+
+/* ----------------------------------------------------------------- cards */
+body:not(.page-home) .card { transition: box-shadow .2s var(--polish-ease), transform .2s var(--polish-ease); }
+body:not(.page-home) .product-card { transition: box-shadow .22s var(--polish-ease), transform .22s var(--polish-ease); }
+body:not(.page-home) .product-card:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -22px rgba(15, 33, 28, .45); }
+body:not(.page-home) .product-card:focus-within { box-shadow: 0 0 0 3px rgba(20, 98, 79, .18); }
+
+/* ------------------------------------------------------------ long-form */
+body:not(.page-home) .prose,
+body.page-content .card-pad > p,
+body.page-content .card-pad > ul,
+body.page-content .card-pad > ol { line-height: 1.72; }
+body:not(.page-home) .prose h2,
+body:not(.page-home) .prose h3 { letter-spacing: -.02em; margin-top: 1.6em; }
+body:not(.page-home) .prose ul,
+body:not(.page-home) .prose ol { padding-left: 1.15rem; }
+body:not(.page-home) .prose li { margin-bottom: .45rem; }
+body:not(.page-home) .prose a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* --------------------------------------------------------------- tables */
+body:not(.page-home) .table tbody tr,
+body:not(.page-home) table.table tbody tr { transition: background-color .14s var(--polish-ease); }
+body:not(.page-home) .table tbody tr:hover { background: var(--c-surface-2, #f6f8f7); }
+
+/* ----------------------------------------------------------- PDP rhythm */
+body.page-product .pdp-buy,
+body.page-product .pdp-summary { scroll-margin-top: 90px; }
+body.page-product .pdp-title { letter-spacing: -.03em; }
+body.page-product .option-chip,
+body.page-product [data-option-chip] {
+  transition: border-color .15s var(--polish-ease), background-color .15s var(--polish-ease), color .15s var(--polish-ease), box-shadow .15s var(--polish-ease);
+}
+body.page-product .option-chip:hover,
+body.page-product [data-option-chip]:hover { border-color: var(--c-brand, #14624f); }
+
+/* ---------------------------------------------------- cart / checkout */
+body.page-cart .cart-line,
+body.page-checkout .checkout-line { transition: background-color .14s var(--polish-ease); }
+body.page-cart .qty-input { text-align: center; font-variant-numeric: tabular-nums; }
+body.page-checkout .checkout-summary { position: sticky; top: 88px; }
+@media (max-width: 900px) { body.page-checkout .checkout-summary { position: static; } }
+
+/* -------------------------------------------------------------- states */
+body:not(.page-home) .empty-state,
+body:not(.page-home) .dash-empty { line-height: 1.6; }
+body:not(.page-home) .badge { letter-spacing: .01em; }
+
+/* --------------------------------------------------- progressive touch */
+@media (hover: none) {
+  body:not(.page-home) .btn:hover,
+  body:not(.page-home) .product-card:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.page-home) *,
+  body:not(.page-home) *::before,
+  body:not(.page-home) *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  body:not(.page-home) .site-header,
+  body:not(.page-home) .site-footer,
+  body:not(.page-home) .toast-stack { display: none !important; }
+}
