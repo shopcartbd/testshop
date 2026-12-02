@@ -54,8 +54,11 @@ $check(str_contains($read('router.php'), 'css|js|img|fonts') && str_contains($ca
 // vercel.json platform config.
 $check(is_array($vercel) && ($vercel['version'] ?? null) === 2, 'vercel.json is valid version 2');
 $check(!str_contains($vercelRaw, 'functions') && !str_contains($vercelRaw, 'runtime'), 'No archived community PHP runtime is active');
-$check(!str_contains($vercelRaw, 'immutable'), 'Unversioned assets are not cached as immutable');
-$check(str_contains($vercelRaw, 'max-age=3600, must-revalidate'), 'Assets use revalidatable caching');
+// Cache-busted CSS/JS may be immutable (they carry ?v=<release>); images keep a
+// short, revalidating lifetime because an admin can replace a picture in place.
+$check(str_contains($vercelRaw, '/assets/(css|js)/(.*)') && str_contains($vercelRaw, 'max-age=31536000, immutable'), 'Versioned CSS/JS are cached as immutable');
+$check(str_contains($vercelRaw, '/assets/img/(.*)') && str_contains($vercelRaw, 'max-age=604800, stale-while-revalidate'), 'Images use a short revalidating lifetime');
+$check(str_contains($vercelRaw, 'private, no-store'), 'Admin and account pages are never cached at the edge');
 $check(str_contains($vercelRaw, '/api/(.*)') && str_contains($vercelRaw, 'no-store'), 'API responses are explicitly no-store');
 $check(str_contains($vercelRaw, 'Strict-Transport-Security'), 'HSTS header is configured at the edge');
 

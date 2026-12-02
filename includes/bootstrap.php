@@ -52,6 +52,9 @@ set_error_handler(static function (int $severity, string $message, string $file,
 });
 
 Security::sendHeaders();
+// Cheap emergency brake: keep crawlers/scrapers from holding a billed instance
+// awake. Loopback and private clients are exempt, so tests are unaffected.
+Security::throttleTraffic();
 // /api/health must be able to report database/schema problems without first
 // requiring a sessions table. All other routes keep DB-backed sessions.
 $isHealthCheck = PHP_SAPI !== 'cli' && str_starts_with(Request::path(), '/api/health');

@@ -15,6 +15,20 @@ final class Request
         $ip = $fwd !== '' ? trim(explode(',', $fwd)[0]) : ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
         return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
     }
+    /**
+     * Loopback / RFC1918 / link-local addresses. Used to exempt local tooling
+     * (test suites, health probes on the same box) from traffic throttles.
+     */
+    public static function isPrivateIp(?string $ip = null): bool
+    {
+        $ip = $ip ?? self::ip();
+        if ($ip === '' || $ip === '0.0.0.0') { return true; }
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return true; // private, reserved or unparsable → never a public client
+        }
+        return false;
+    }
+
     public static function ua(): string { return mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250); }
     public static function isHttps(): bool
     {

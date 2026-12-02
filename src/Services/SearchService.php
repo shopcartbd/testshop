@@ -6,6 +6,7 @@ use AllStore\Core\Database;
 use AllStore\Core\Helpers;
 use AllStore\Core\Auth;
 use AllStore\Core\Request;
+use AllStore\Core\Config;
 use AllStore\Core\Security;
 use AllStore\Models\CatalogRepository;
 
@@ -70,7 +71,7 @@ final class SearchService
     {
         $q = trim(mb_substr($q, 0, 60));
         if ($q === '') { return ['products'=>[],'categories'=>[],'brands'=>[],'popular'=>self::popular(6),'recent'=>self::recent()]; }
-        if (!Security::rateLimit('suggest:' . Request::ip(), 90, 60)) { return ['products'=>[],'categories'=>[],'brands'=>[],'popular'=>[],'recent'=>[]]; }
+        if (!Security::rateLimit('suggest:' . Request::ip(), (int)Config::get('security.suggest_burst'), 60)) { return ['products'=>[],'categories'=>[],'brands'=>[],'popular'=>[],'recent'=>[]]; }
         $like = '%' . mb_strtolower($q) . '%';
         $products = Database::all("SELECT p.id,p.name,p.slug,p.price_cents,p.compare_cents,
             (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url

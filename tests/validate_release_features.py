@@ -681,6 +681,40 @@ check(
     and "'whatsapp_number'" in read("includes/footer.php"),
 )
 
+check(
+    "Caddy answers scanner probes before PHP boots",
+    "attackPath" in read("Caddyfile")
+    and "attackBot" in read("Caddyfile")
+    and "request_body" in read("Caddyfile")
+    and "respond @attackPath 403" in read("Caddyfile"),
+)
+check(
+    "Storefront traffic throttle is wired in and spares local tooling",
+    "throttleTraffic" in read("src/Core/Security.php")
+    and "Security::throttleTraffic();" in read("includes/bootstrap.php")
+    and "isPrivateIp" in read("src/Core/Request.php")
+    and "Retry-After" in read("src/Core/Security.php"),
+)
+check(
+    "Throttle budgets come from configuration, not hard-coded literals",
+    "traffic_max" in read("src/Core/Config.php")
+    and "traffic_admin_max" in read("src/Core/Config.php")
+    and "TRAFFIC_LIMIT_MAX" in read("src/Core/Config.php"),
+)
+check(
+    "Hardened response headers cover cross-origin and caching",
+    "Cross-Origin-Resource-Policy" in read("src/Core/Security.php")
+    and "X-DNS-Prefetch-Control" in read("src/Core/Security.php")
+    and "upgrade-insecure-requests" in read("src/Core/Security.php")
+    and "private, no-store" in read("src/Core/Security.php"),
+)
+check(
+    "Crawlers are steered away from faceted and account URLs",
+    "Crawl-delay" in read("pages/robots.php")
+    and "Disallow: /*?sort=" in read("pages/robots.php")
+    and "Disallow: /search" in read("pages/robots.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

@@ -52,6 +52,14 @@ final class Config
                 'login_window' => max(60, Env::int('RATE_LIMIT_LOGIN_WINDOW', 900)),
                 'login_account_max' => max(3, Env::int('RATE_LIMIT_LOGIN_ACCOUNT_MAX', 20)),
                 'admin_idle' => max(900, Env::int('ADMIN_IDLE_TIMEOUT', 7200)),
+                // Cheap, always-on guard rails. These exist to keep bots and
+                // scrapers from keeping a billed instance awake, not to limit
+                // real shoppers (an ordinary visit is ~25 requests).
+                'traffic_limit' => Env::bool('TRAFFIC_LIMIT_ENABLED', true),
+                'traffic_max' => max(60, Env::int('TRAFFIC_LIMIT_MAX', 1200)),
+                'traffic_window' => max(60, Env::int('TRAFFIC_LIMIT_WINDOW', 300)),
+                'traffic_admin_max' => max(30, Env::int('TRAFFIC_LIMIT_ADMIN_MAX', 300)),
+                'suggest_burst' => max(20, Env::int('RATE_LIMIT_SUGGEST_MAX', 90)),
             ],
             'db' => [
                 'driver' => $driver,

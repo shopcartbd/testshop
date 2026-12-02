@@ -32,10 +32,13 @@ final class Security
             $emit('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self), usb=()');
         }
         $emit('Cross-Origin-Opener-Policy: same-origin');
+        $emit('Cross-Origin-Resource-Policy: same-site');
         $emit('X-Permitted-Cross-Domain-Policies: none');
+        $emit('X-DNS-Prefetch-Control: off');
         // Admin and account screens must never be indexed or cached by a proxy.
         if (preg_match('#^/(?:admin|account)(?:/|$)#', Request::path()) === 1) {
             header('X-Robots-Tag: noindex, nofollow, noarchive');
+            $emit('Cache-Control: private, no-store, max-age=0');
         }
         if ($prod && Request::isHttps() && !$edgeHeaders) {
             $emit('Strict-Transport-Security: max-age=31536000; includeSubDomains');
@@ -50,6 +53,9 @@ final class Security
             "style-src 'self' 'unsafe-inline'", "script-src 'self'",
             "connect-src 'self'", "worker-src 'none'", "manifest-src 'self'",
         ]);
+        // Force HTTPS for subresources only when the request itself arrived over
+        // TLS — adding it on plain HTTP would break local development.
+        if (Request::isHttps()) { $csp .= "; upgrade-insecure-requests"; }
         header('Content-Security-Policy: ' . $csp);
     }
 
@@ -91,6 +97,45 @@ final class Security
             Logger::log('error', 'rate.limit.backend_failure', ['bucket'=>$bucket]);
             return false;
         }
+    }
+
+    /**
+     * Always-on traffic guard for public clients.
+     *
+     * Why: this app runs as a container on a free tier where every moment an
+     * instance is awake is billed as provisioned memory. A crawler or scraper
+     * hitting a few hundred URLs keeps that instance awake all day. The limits
+     * here are deliberately generous for humans (a full visit is ~25 requests)
+     * and are skipped entirely for loopback/private clients so local tests and
+     * health probes are never affected.
+     *
+     * Returns without touching the response when the client is inside its
+     * budget; otherwise emits a tiny 429 and ends the request before any page
+     * is rendered (no session write, no template, no queries beyond the
+     * limiter itself).
+     */
+    public static function throttleTraffic(): void
+    {
+        if (PHP_SAPI === 'cli' || !Config::get('security.traffic_limit')) { return; }
+        $ip = Request::ip();
+        if (Request::isPrivateIp($ip)) { return; }
+        $path = Request::path();
+        if (str_starts_with($path, '/api/')) { return; } // API routes carry their own limits
+        $isAdmin = preg_match('#^/(?:admin|account)(?:/|$)#', $path) === 1;
+        $max = $isAdmin
+            ? (int)Config::get('security.traffic_admin_max')
+            : (int)Config::get('security.traffic_max');
+        $window = (int)Config::get('security.traffic_window');
+        $bucket = ($isAdmin ? 'traffic.admin:' : 'traffic.site:') . $ip;
+        if (self::rateLimit($bucket, $max, $window)) { return; }
+        if (!headers_sent()) {
+            http_response_code(429);
+            header('Retry-After: ' . $window);
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: no-store');
+        }
+        echo "Too many requests. Please wait a few minutes and try again.\n";
+        exit;
     }
 
     /** Validate an uploaded file. Returns [safeRelativeName, mime] or throws. */
