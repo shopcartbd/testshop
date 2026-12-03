@@ -44,7 +44,7 @@ $page = [
     'description'=>$p['seo_description'] ?: Helpers::truncate((string)$p['short_description'], 160),
     'og_image'=>$p['image_url'] ?: '/assets/img/hero-marketplace.jpg',
     'body_class'=>'page-product',
-    'extra_css'=>['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261203g'],
+    'extra_css'=>['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261203h'],
 ];
 require APP_ROOT . '/includes/header.php';
 ?>
