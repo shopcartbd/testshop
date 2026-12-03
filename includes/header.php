@@ -70,13 +70,13 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 <link rel="stylesheet" href="/assets/css/responsive.css">
-<link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261203a">
-<link rel="stylesheet" href="/assets/css/ui-v2.css?v=20261203a">
+<link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261203b">
+<link rel="stylesheet" href="/assets/css/ui-v2.css?v=20261203b">
 <link rel="dns-prefetch" href="//res.cloudinary.com">
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
-<link rel="stylesheet" href="/assets/css/theme-dark.css?v=20261203a">
-<script src="/assets/js/theme-boot.js?v=20261203a"></script>
-<?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/css/home-v2.css?v=20261203a"><?php else: ?><link rel="stylesheet" href="/assets/css/polish.css?v=20261203a"><?php endif; ?>
+<link rel="stylesheet" href="/assets/css/theme-dark.css?v=20261203b">
+<script src="/assets/js/theme-boot.js?v=20261203b"></script>
+<?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/css/home-v2.css?v=20261203b"><?php else: ?><link rel="stylesheet" href="/assets/css/polish.css?v=20261203b"><?php endif; ?>
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
 </head>
 <body class="<?= Helpers::e((string)$page['body_class']) ?>" data-csrf="<?= Helpers::e(Session::csrfToken()) ?>" data-logged-in="<?= Auth::check() ? '1' : '0' ?>" data-currency-symbol="<?= Helpers::e(Helpers::currencySymbol()) ?>">

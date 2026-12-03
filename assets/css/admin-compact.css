@@ -1,0 +1,146 @@
+/* ------------------------------------------------------------------
+   Admin density pass (additive, loaded after admin.css).
+
+   Why: on Orders and Products every table row carried a 40px thumbnail,
+   two text lines and 12px padding, so only ~12 rows fit on a 1000px
+   screen. The action cell was also a <td class="row"> — a flex box
+   instead of a table cell — which drew a stray divider line under the
+   buttons. Both made the panel look broken/oversized.
+   ------------------------------------------------------------------ */
+
+/* 1. Actions cells are real table cells again, so the row divider is one
+      continuous line. Buttons keep sitting next to each other. */
+.admin-table td.row {
+  display: table-cell;
+  white-space: nowrap;
+}
+.admin-table td.row > .btn,
+.admin-table td.row > form,
+.admin-table td.row > a {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.admin-table td.row > * + * {
+  margin-left: 5px;
+}
+
+/* 2. Denser rows: ~46px instead of ~61px, so 30% more rows per screen. */
+.admin-table th {
+  padding: 9px 12px;
+}
+.admin-table td {
+  padding: 8px 12px;
+}
+.admin-table .thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.admin-table td img {
+  width: 32px !important;
+  height: 32px !important;
+}
+.admin-table .btn-sm {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.admin-table .btn-danger {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.admin-table .badge {
+  font-size: 10px;
+  padding: 2px 8px;
+}
+.admin-table .text-subtle,
+.admin-table .row-sub {
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+/* 3. Filter/toolbar row: the search box used to clip its own placeholder
+      ("Order number, customer or ϵ"). It now takes the free space and the
+      date pickers keep a usable width. */
+.admin-toolbar {
+  gap: 8px;
+}
+.admin-toolbar .input[type="search"],
+.admin-toolbar input[name="q"] {
+  flex: 1 1 280px;
+  min-width: 240px;
+}
+.admin-toolbar .input[type="date"] {
+  flex: 0 0 auto;
+  min-width: 150px;
+}
+.admin-toolbar .select {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 720px) {
+  .admin-table td {
+    padding: 8px 10px;
+  }
+  .admin-toolbar .input[type="search"],
+  .admin-toolbar input[name="q"] {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+/* 4. Action columns stay on one line. Customers (status select + Update +
+      delete) used to wrap the delete button onto a second line, which made
+      every row look broken and twice as tall. */
+.admin-table td:last-child {
+  white-space: nowrap;
+}
+.admin-table td:last-child form,
+.admin-table td:last-child > .row,
+.admin-table td:last-child .row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.admin-table td:last-child .select {
+  width: auto;
+  min-width: 96px;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* 5. Stat strips (order detail, dashboard) were mostly empty space. */
+.stat-grid {
+  gap: 12px;
+}
+.stat-card {
+  padding: 13px 16px;
+}
+.stat-card .stat-label {
+  font-size: 10px;
+  letter-spacing: .07em;
+}
+.stat-card .stat-value {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* 6. Detail-page headings sit a touch smaller so the order number does not
+      dominate the screen. */
+.admin-content h2 {
+  font-size: 23px;
+  letter-spacing: -.012em;
+}
+
+/* 7. Two-column detail pages: cards keep their natural height instead of
+      stretching to the taller column and leaving a large blank area. */
+.admin-grid-2 {
+  align-items: start;
+}

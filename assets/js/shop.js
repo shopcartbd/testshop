@@ -150,30 +150,3 @@
     } catch (err) { AS.toast('error', err.message); }
   });
 })();
-
-/* ------------------------------------------------------------- compare bar */
-(() => {
-  const bar = document.getElementById('compareBar');
-  const text = document.getElementById('compareText');
-  if (!bar || !text) return;
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem('as_compare') || '[]'); } catch (_) { list = []; }
-  const render = () => {
-    bar.style.display = list.length ? 'block' : 'none';
-    text.textContent = 'Compare: ' + list.map(x => x.name).join(' · ') + (list.length > 1 ? '  (' + list.length + ' selected)' : '');
-    localStorage.setItem('as_compare', JSON.stringify(list));
-  };
-  document.addEventListener('click', e => {
-    const btn = e.target.closest('[data-compare]');
-    if (!btn) return;
-    e.preventDefault();
-    const id = btn.dataset.compare;
-    const i = list.findIndex(x => x.id === id);
-    if (i >= 0) list.splice(i, 1); else list.push({ id, name: btn.dataset.compareName || 'Product' });
-    list = list.slice(-4);
-    btn.classList.toggle('active', list.some(x => x.id === id));
-    render();
-    window.AllStore?.toast?.('info', list.some(x => x.id === id) ? 'Added to compare.' : 'Removed from compare.');
-  });
-  render();
-})();
