@@ -138,8 +138,23 @@ require APP_ROOT . '/includes/header.php';
     </div>
     <button type="button" class="btn btn-dark btn-lg pdp-buynow" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= $effStock <= 0 ? 'disabled' : '' ?>>Buy now</button>
     <ul class="pdp-trust">
-      <?php if ($delivery['enabled']): ?>
-      <li><?= icon('truck',18) ?><span><strong>Delivery</strong>From <?= Helpers::money((int)$delivery['minimum_charge_cents']) ?><?= (int)$delivery['free_over_cents'] > 0 ? ' · free over '.$delivery['free_over_label'] : '' ?></span></li>
+      <?php if ($delivery['enabled']):
+        // Real, per-area charges — a bare "from" figure left shoppers guessing which
+        // area it belonged to, so each configured zone is named here.
+        $zoneShort = ['dhaka_city' => 'Dhaka', 'dhaka_sub_area' => 'Sub-area', 'outside_dhaka' => 'Outside'];
+        $symbol = Helpers::currencySymbol();
+        $shortMoney = static function (int $cents) use ($symbol): string {
+            $amount = rtrim(rtrim(number_format($cents / 100, 2, '.', ''), '0'), '.');
+            return $symbol . $amount;
+        };
+        $zoneBits = [];
+        foreach (($delivery['zones'] ?? []) as $zone) {
+            $charge = (int)($zone['charge_cents'] ?? 0);
+            $zoneBits[] = ($zoneShort[$zone['key']] ?? $zone['label']) . ' ' . ($charge > 0 ? $shortMoney($charge) : 'free');
+        }
+        $freeNote = (int)$delivery['free_over_cents'] > 0 ? '· Free over ' . $delivery['free_over_label'] : '';
+      ?>
+      <li><?= icon('truck',18) ?><span><strong>Delivery</strong><?= Helpers::e(implode(' · ', $zoneBits)) ?><?= $freeNote !== '' ? ' ' . Helpers::e($freeNote) : '' ?></span></li>
       <?php endif; ?>
       <?php if ((int)$p['return_eligible'] === 1 && (int)$p['return_days'] > 0): ?>
       <li><?= icon('rotate',18) ?><span><strong>Returns</strong><?= (int)$p['return_days'] ?>-day easy return</span></li>
