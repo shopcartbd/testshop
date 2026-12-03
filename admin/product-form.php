@@ -103,7 +103,9 @@ $money = static function(string $k, string $col) use ($p): string { return Helpe
 $chk = static function(string $k, int $d=0) use ($p): string { return (Request::isPost()?Request::bool($k):(int)($p[$k] ?? $d)) ? 'checked' : ''; };
 $sel = static function(string $k, string $val) use ($p): string { return (string)Request::input($k,(string)($p[$k] ?? ''))===$val ? 'selected' : ''; };
 admin_header(['title'=>$id!==''?'Edit product':'New product','subtitle'=>'Complete product record, media and merchandising flags','active'=>'products']);
-echo '<form method="post" enctype="multipart/form-data">'.Session::csrfField().'<div class="admin-grid-2"><div class="card card-pad"><h3 style="margin-bottom:16px">Basics</h3><div class="form-grid">';
+// Stacked cards: the old 1.6fr/1fr split left a ~680px empty hole under the
+// short "Basics" column while the pricing/media column ran long.
+echo '<form method="post" enctype="multipart/form-data">'.Session::csrfField().'<div class="admin-form-stack"><div class="card card-pad"><h3 style="margin-bottom:16px">Basics</h3><div class="form-grid">';
 echo '<div class="field span-2"><label for="name">Product name *</label><input class="input" id="name" name="name" required maxlength="180" value="'.$v('name').'"></div>';
 echo '<div class="field"><label for="slug">URL slug</label><input class="input" id="slug" name="slug" maxlength="180" value="'.$v('slug').'"><span class="field-hint">Leave blank to generate from the name.</span></div>';
 echo '<div class="field"><label for="sku">SKU</label><input class="input" id="sku" name="sku" maxlength="64" value="'.$v('sku').'"></div>';
@@ -119,13 +121,13 @@ foreach (['draft'=>'Draft','active'=>'Active','inactive'=>'Inactive','archived'=
 echo '</select></div>';
 echo '<div class="field span-2"><label for="short_description">Short description</label><textarea class="textarea" id="short_description" name="short_description" maxlength="500">'.$v('short_description').'</textarea></div>';
 echo '<div class="field span-2"><label for="full_description">Full description</label><textarea class="textarea" id="full_description" name="full_description" style="min-height:150px">'.$v('full_description','',20000).'</textarea></div>';
-echo '</div></div><div class="card card-pad"><h3 style="margin-bottom:16px">Pricing, stock & media</h3><div class="form-grid">';
+echo '</div></div><div class="card card-pad" style="margin-top:16px"><h3 style="margin-bottom:16px">Pricing, stock &amp; media</h3><div class="form-grid">';
 echo '<div class="field"><label for="price">Price *</label><input class="input" type="number" step="0.01" min="0" id="price" name="price" value="'.$money('price','price_cents').'" required></div>';
 echo '<div class="field"><label for="compare_price">Compare-at price</label><input class="input" type="number" step="0.01" min="0" id="compare_price" name="compare_price" value="'.$money('compare_price','compare_cents').'"></div>';
 echo '<div class="field"><label for="cost">Unit cost</label><input class="input" type="number" step="0.01" min="0" id="cost" name="cost" value="'.$money('cost','cost_cents').'"></div>';
 echo '<div class="field"><label for="tax_rate">Tax rate %</label><input class="input" type="number" step="0.001" min="0" max="100" id="tax_rate" name="tax_rate" value="'.$v('tax_rate','0').'"></div>';
 echo '<div class="field"><label for="stock">Stock</label><input class="input" type="number" step="1" min="0" id="stock" name="stock" value="'.$v('stock','0').'">'
-    . '<span class="field-hint">For a single-size product this is the stock. If the product has sizes (Sizes / options below), each size keeps its own stock: raising this number also re-stocks any size that is still 0.</span></div>';
+    . '<span class="field-hint">Single size: this is the stock. With sizes, each size keeps its own — raising this re-stocks any size left at 0.</span></div>';
 echo '<div class="field"><label for="low_stock_threshold">Low-stock threshold</label><input class="input" type="number" step="1" min="0" id="low_stock_threshold" name="low_stock_threshold" value="'.$v('low_stock_threshold','5').'"></div>';
 echo '<div class="field"><label for="weight_grams">Weight (g)</label><input class="input" type="number" step="1" min="0" id="weight_grams" name="weight_grams" value="'.$v('weight_grams','0').'"></div>';
 echo '<div class="field"><label for="return_days">Return window (days)</label><input class="input" type="number" step="1" min="0" id="return_days" name="return_days" value="'.$v('return_days','14').'"></div>';
@@ -137,10 +139,9 @@ echo '<div class="field span-2"><label for="gallery_urls">Gallery URLs (optional
 $sizesValue = $id !== '' ? CatalogRepository::sizeFieldValue($id) : '';
 echo '<div class="field span-2"><label for="sizes">Sizes / options (optional)</label>'
     . '<input class="input" id="sizes" name="sizes" value="' . Helpers::e($sizesValue) . '" placeholder="S, M, L, XL" maxlength="400">'
-    . '<span class="field-hint">Clothing, shoes and any product with choices: type the sizes separated by commas. '
-    . 'Each size becomes a real option on the product page — the customer must pick one before adding to cart, and the order keeps the chosen size. '
-    . 'You can also give a stock per size: <code>34:10, 35:6, 36</code> — a size with no number gets the Stock value above. '
-    . 'Leave empty for a single-size product. (Per-size price and photo: <a href="' . Helpers::url('/admin/products/' . ($id !== '' ? rawurlencode($id) : '') . '/variants') . '">Variants</a>.)</span>';
+    . '<span class="field-hint">Comma separated, e.g. <code>34, 35, 36</code> — each one becomes a real option the customer must pick. '
+    . 'Add stock per size with <code>34:10, 35:6</code>; a size without a number uses the Stock above. '
+    . 'Empty = single-size product. Per-size price/photo: <a href="' . Helpers::url('/admin/products/' . ($id !== '' ? rawurlencode($id) : '') . '/variants') . '">Variants</a>.</span>';
 $sizeStockList = '';
 if ($id !== '') {
     $pieces = [];
@@ -174,7 +175,7 @@ if ($gallery !== []) {
 }
 echo '<div class="field span-2"><label for="seo_title">SEO title</label><input class="input" id="seo_title" name="seo_title" value="'.$v('seo_title').'"></div>';
 echo '<div class="field span-2"><label for="seo_description">SEO description</label><textarea class="textarea" id="seo_description" name="seo_description">'.$v('seo_description').'</textarea></div>';
-echo '</div></div></div>';
+echo '</div></div>';
 echo '<div class="card card-pad" style="margin-top:16px"><h3 style="margin-bottom:12px">All product types & order details</h3><div class="form-grid">';
 echo '<div class="field span-2"><label for="product_kind">What are you selling? *</label><select class="select" id="product_kind" name="product_kind">';
 foreach ([
@@ -207,7 +208,8 @@ foreach ($specDefs as $a) {
     echo '</div>';
 }
 if ($specDefs === []) { echo '<div class="field span-2"><span class="field-hint">Create reusable specifications in <a class="text-brand" href="/admin/attributes">Attributes</a>.</span></div>'; }
-echo '<div class="card card-pad" style="margin-top:16px"><h3 style="margin-bottom:12px">Merchandising</h3><div class="row wrap" style="gap:24px">';
+echo '</div></div>';
+echo '<div class="card card-pad"><h3 style="margin-bottom:12px">Merchandising</h3><div class="row wrap" style="gap:24px">';
 foreach (['is_featured'=>'Featured','is_best_seller'=>'Best seller','is_new_arrival'=>'New arrival','is_trending'=>'Trending','return_eligible'=>'Return eligible'] as $k=>$label) { echo '<label class="checkbox"><input type="checkbox" name="'.$k.'" value="1" '.$chk($k,$k==='return_eligible'?1:0).'><span>'.$label.'</span></label>'; }
-echo '</div></div><div class="row" style="margin-top:16px"><button class="btn btn-primary btn-lg" type="submit">'.icon('check',16).'Save product</button><a class="btn btn-outline btn-lg" href="/admin/products">Cancel</a>'.($id!==''?'<a class="btn btn-outline btn-lg" href="/admin/products/'.Helpers::e($id).'/variants">'.icon('sliders',16).'Manage variants</a>':'').'</div></form>';
+echo '</div></div><div class="admin-form-actions"><button class="btn btn-primary btn-lg" type="submit">'.icon('check',16).'Save product</button><a class="btn btn-outline btn-lg" href="/admin/products">Cancel</a>'.($id!==''?'<a class="btn btn-outline btn-lg" href="/admin/products/'.Helpers::e($id).'/variants">'.icon('sliders',16).'Manage variants</a>':'').'</div></div></form>';
 admin_footer();
