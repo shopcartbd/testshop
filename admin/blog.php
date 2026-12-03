@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'cms.manage','table'=>'blogs','title'=>'Journal','subtitle'=>'Editorial posts with SEO and scheduling','active'=>'blog','singular'=>'article','plural'=>'articles',
+ 'permission'=>'cms.manage','table'=>'blogs','title'=>'Journal','subtitle'=>'Blog posts for your store','active'=>'blog','singular'=>'article','plural'=>'articles',
  'toggle_column'=>'is_published','deletable'=>true,'slug_field'=>'slug','search_columns'=>['slug','title','excerpt','body'],'order'=>'COALESCE(published_at, created_at) DESC',
  'fields'=>[
   'slug'=>['label'=>'Slug','type'=>'slug','required'=>true,'max'=>100],

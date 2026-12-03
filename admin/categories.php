@@ -41,7 +41,7 @@ if (Request::isPost()) {
 $cats = CatalogRepository::allCategories(); $attrs = CatalogRepository::allAttributes();
 $selected = $cat ? array_column(Database::all('SELECT attribute_id FROM category_attributes WHERE category_id=:c',['c'=>$cat['id']]),'attribute_id') : [];
 $v = static fn(string $k,string $d='') => Helpers::e((string)($cat[$k] ?? $d));
-admin_header(['title'=>'Categories','subtitle'=>'Nested taxonomy with category-specific filter attributes','active'=>'categories']);
+admin_header(['title'=>'Categories','subtitle'=>'Categories and the filters shown in them','active'=>'categories']);
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($cat?'Edit':'Add').' category</h3><form method="post" enctype="multipart/form-data">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($id).'"><input type="hidden" name="op" value="save"><div class="form-grid">';
 echo '<div class="field span-2"><label for="name">Name *</label><input class="input" id="name" name="name" required value="'.$v('name').'"></div>';
 echo '<div class="field"><label for="slug">Slug</label><input class="input" id="slug" name="slug" value="'.$v('slug').'"></div>';

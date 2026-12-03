@@ -44,7 +44,8 @@ $deltaDays = (int)$d['days'];
 $kpi = static function(string $label,string $value,string $iconName,bool $accent=false,string $sub='',?float $delta=null) use ($deltaDays): string {
     $deltaHtml = '';
     if ($delta === INF) {
-        $deltaHtml = '<span class="dash-delta up">▲ new<em>none in the previous '.max(1,$deltaDays).' days</em></span>';
+        // No baseline yet: a "new" chip explained nothing, so stay quiet.
+        $deltaHtml = '';
     } elseif ($delta !== null && is_finite($delta)) {
         $up = $delta >= 0;
         $deltaHtml = '<span class="dash-delta '.($up ? 'up' : 'down').'">'.($up ? '▲' : '▼').' '.number_format(abs($delta), 1).'%<em>vs previous '.max(1,$deltaDays).'d</em></span>';
@@ -61,7 +62,7 @@ $delta = static function (int|float $now, int|float $before): int|float|null {
 $revenueDelta = $delta((int)$m['window_revenue_cents'], (int)$m['prev_revenue_cents']);
 $ordersDelta = $delta((int)$m['window_orders'], (int)$m['prev_orders']);
 $attCount = (int)$m['pending_orders'] + (int)$m['out_of_stock'] + (int)$m['open_tickets'] + (int)$m['pending_reviews'] + (int)$m['open_returns'];
-admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashboard']);
+admin_header(['title'=>'Dashboard','subtitle'=>'Today at a glance','active'=>'dashboard']);
 ?>
 <style>
   .dash-kpi-sub { display:block; margin-top:6px; font-size:11px; color:var(--c-muted); }
@@ -104,7 +105,7 @@ admin_header(['title'=>'Dashboard','subtitle'=>'Store overview','active'=>'dashb
   <?= $kpi('Visitors today',number_format((int)$traffic['today_visitors']),'users',false,number_format((int)$traffic['online_now']).' online now') ?>
   <?= $kpi('Orders',(string)(int)$m['total_orders'],'cart',false,(int)$m['pending_orders'].' to process',$ordersDelta) ?>
   <?= $conversionReady
-      ? $kpi('Conversion',number_format((float)$conversion,2).'%','trending',false,number_format($windowOrders).' orders ÷ '.number_format($conversionBase).' visits (30d)')
+      ? $kpi('Conversion',number_format((float)$conversion,2).'%','trending',false,number_format($windowOrders).' orders ÷ '.number_format($conversionBase).' visits in 30 days')
       : $kpi('Conversion','—','trending',false,'Needs more traffic data (25+ visits)') ?>
   <?= $kpi('Average order',Helpers::money((int)$m['average_order_value_cents']),'banknote') ?>
   <?= $kpi('Customers',(string)(int)$m['total_customers'],'users') ?>

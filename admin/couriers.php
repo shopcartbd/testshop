@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'settings.manage','table'=>'couriers','title'=>'Couriers','subtitle'=>'Tracking URL templates and optional API endpoints','active'=>'couriers','singular'=>'courier','plural'=>'couriers',
+ 'permission'=>'settings.manage','table'=>'couriers','title'=>'Couriers','subtitle'=>'Courier companies and tracking links','active'=>'couriers','singular'=>'courier','plural'=>'couriers',
  'toggle_column'=>'is_active','deletable'=>true,'search_columns'=>['name','code'],'order'=>'name ASC',
  'fields'=>[
   'name'=>['label'=>'Name','type'=>'text','required'=>true,'max'=>120],

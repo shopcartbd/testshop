@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'orders.manage','table'=>'return_requests','title'=>'Return requests','subtitle'=>'Customer return and exchange workflow','active'=>'returns','singular'=>'return request','plural'=>'return requests',
+ 'permission'=>'orders.manage','table'=>'return_requests','title'=>'Return requests','subtitle'=>'Returns and exchange requests','active'=>'returns','singular'=>'return request','plural'=>'return requests',
  'deletable'=>false,'search_columns'=>['reason','status','request_type'],'order'=>'created_at DESC',
  'sql'=>'SELECT rr.*, o.order_number, oi.name AS product_name FROM return_requests rr LEFT JOIN orders o ON o.id=rr.order_id LEFT JOIN order_items oi ON oi.id=rr.order_item_id',
  'fields'=>[

@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'cms.manage','table'=>'banners','title'=>'Banners','subtitle'=>'Scheduled promotional placements with image uploads','active'=>'banners','singular'=>'banner','plural'=>'banners',
+ 'permission'=>'cms.manage','table'=>'banners','title'=>'Banners','subtitle'=>'Homepage banners and their schedule','active'=>'banners','singular'=>'banner','plural'=>'banners',
  'toggle_column'=>'is_active','deletable'=>true,'search_columns'=>['title','placement'],'order'=>'sort_order ASC, created_at DESC',
  'fields'=>[
   'title'=>['label'=>'Title','type'=>'text','required'=>true,'max'=>160],

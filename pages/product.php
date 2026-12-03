@@ -44,7 +44,7 @@ $page = [
     'description'=>$p['seo_description'] ?: Helpers::truncate((string)$p['short_description'], 160),
     'og_image'=>$p['image_url'] ?: '/assets/img/hero-marketplace.jpg',
     'body_class'=>'page-product',
-    'extra_css'=>['/assets/css/product.css'],
+    'extra_css'=>['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261203g'],
 ];
 require APP_ROOT . '/includes/header.php';
 ?>
@@ -54,30 +54,37 @@ require APP_ROOT . '/includes/header.php';
 <div class="container"><div class="pdp-shell"><div class="pdp-layout">
   <div class="pdp-gallery-wrap">
     <div class="gallery">
-      <div class="gallery-main" data-pdp-main><span class="pdp-gallery-badge"><?= icon('check-circle',13) ?> Quality checked</span><img <?= Helpers::imgAttrs($images[0]['url'], '(max-width: 900px) 100vw, 620px', [480, 720, 960, 1280], true) ?> alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" itemprop="image" id="pdpMainImage"></div>
+      <div class="gallery-main" data-pdp-main><span class="pdp-img-count" data-pdp-counter>1 / <?= count($images) ?></span><img <?= Helpers::imgAttrs($images[0]['url'], '(max-width: 900px) 100vw, 620px', [480, 720, 960, 1280], true) ?> alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" itemprop="image" id="pdpMainImage"></div>
       <div class="gallery-thumbs" data-pdp-thumbs role="group" aria-label="Product images">
-        <?php foreach ($images as $i=>$im): ?><button type="button" data-pdp-thumb="<?= Helpers::e($im['url']) ?>" data-pdp-alt="<?= Helpers::e($im['alt'] ?? $p['name']) ?>" class="<?= $i===0?'active':'' ?>" aria-label="View image <?= $i+1 ?>" aria-pressed="<?= $i===0?'true':'false' ?>"><img <?= Helpers::imgAttrs($im['url'], '88px', [120, 200]) ?> alt=""></button><?php endforeach; ?>
+        <?php foreach ($images as $i=>$im): ?><button type="button" data-pdp-thumb="<?= Helpers::e($im['url']) ?>" data-pdp-srcset="<?= Helpers::e(Helpers::imageSrcSet($im['url'], [480, 720, 960, 1280])) ?>" data-pdp-sizes="(max-width: 900px) 100vw, 620px" data-pdp-alt="<?= Helpers::e($im['alt'] ?? $p['name']) ?>" class="<?= $i===0?'active':'' ?>" aria-label="View image <?= $i+1 ?>" aria-pressed="<?= $i===0?'true':'false' ?>"><img <?= Helpers::imgAttrs($im['url'], '88px', [120, 200]) ?> alt=""></button><?php endforeach; ?>
       </div>
     </div>
     <?php if (!empty($p['video_url'])): ?><div style="margin-top:var(--sp-4)"><video controls style="width:100%;border-radius:var(--radius)" src="<?= Helpers::e($p['video_url']) ?>"></video></div><?php endif; ?>
   </div>
   <div class="pdp-summary">
-    <div class="pdp-kicker"><span class="eyebrow"><?= Helpers::e($p['brand_name'] ?? 'AllStore') ?></span><?php if (!empty($p['category_name'])): ?><span class="badge badge-brand"><?= Helpers::e($p['category_name']) ?></span><?php endif; ?></div>
-    <h1 itemprop="name" style="margin-top:8px"><?= Helpers::e($p['name']) ?></h1>
-    <div class="pdp-meta" style="margin-top:12px">
-      <span><?= stars((float)$p['rating_avg']) ?> <a href="#reviews" class="text-brand"><?= (int)$p['rating_count'] ?> reviews</a></span>
-      <span>SKU: <strong data-pdp-sku><?= Helpers::e($p['sku']) ?></strong></span>
-      <?php if ($p['category_name']): ?><span><a class="text-brand" href="<?= Helpers::url('/category/'.$p['category_slug']) ?>"><?= Helpers::e($p['category_name']) ?></a></span><?php endif; ?>
+    <div class="pdp-head">
+      <div class="pdp-kicker"><span class="pdp-brand-chip"><?= Helpers::e($p['brand_name'] ?? 'AllStore') ?></span><?php if (!empty($p['category_name'])): ?><a class="pdp-cat-chip" href="<?= Helpers::url('/category/'.$p['category_slug']) ?>"><?= Helpers::e($p['category_name']) ?></a><?php endif; ?></div>
+      <h1 itemprop="name"><?= Helpers::e($p['name']) ?></h1>
+      <div class="pdp-social">
+        <?php if ((int)$p['rating_count'] > 0): ?><a class="pdp-rate" href="#reviews"><?= stars((float)$p['rating_avg']) ?><strong><?= number_format((float)$p['rating_avg'],1) ?></strong><span>(<?= (int)$p['rating_count'] ?>)</span></a><?php else: ?><span class="pdp-rate is-empty"><?= icon('star',13) ?> No reviews yet</span><?php endif; ?>
+        <?php if ((int)$p['sold_count'] > 0): ?><span class="pdp-social-dot" aria-hidden="true"></span><span class="pdp-sold"><?= (int)$p['sold_count'] ?> sold</span><?php endif; ?>
+        <span class="pdp-social-dot" aria-hidden="true"></span><span class="pdp-sku-line">SKU <strong data-pdp-sku><?= Helpers::e($p['sku']) ?></strong></span>
+      </div>
     </div>
+    <div class="pdp-buybox">
     <div class="pdp-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
       <meta itemprop="priceCurrency" content="<?= Helpers::e((string)Config::get('app.currency')) ?>">
-      <span class="now" data-pdp-price itemprop="price" content="<?= number_format($p['price_cents']/100,2,'.','') ?>"><?= Helpers::money((int)$p['price_cents']) ?></span>
-      <?php if ($off > 0): ?><span class="was" data-pdp-compare><?= Helpers::money((int)$p['compare_cents']) ?></span><span class="badge badge-danger">-<?= $off ?>%</span><?php endif; ?>
+      <div class="pdp-price-main">
+        <span class="now" data-pdp-price itemprop="price" content="<?= number_format($p['price_cents']/100,2,'.','') ?>"><?= Helpers::money((int)$p['price_cents']) ?></span>
+        <?php if ($off > 0): ?><span class="was" data-pdp-compare><?= Helpers::money((int)$p['compare_cents']) ?></span><span class="pdp-off">-<?= $off ?>%</span><?php endif; ?>
+      </div>
+      <?php if ($off > 0): ?><div class="pdp-save-line"><?= icon('tag',13) ?> You save <?= Helpers::money((int)$p['compare_cents'] - (int)$p['price_cents']) ?> (<?= $off ?>% off)</div><?php endif; ?>
       <link itemprop="availability" href="<?= $effStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' ?>">
     </div>
-    <?php if (trim((string)($p['short_description'] ?? '')) !== ''): ?><p class="pdp-short text-muted"><?= Helpers::e($p['short_description']) ?></p><?php endif; ?>
-    <div class="pdp-block">
-      <div class="pdp-stock-card"><strong data-pdp-stock class="<?= $effStock > 0 ? 'text-success' : 'text-danger' ?>"><?= (int)$p['is_digital'] === 1 ? 'Digital delivery — unlimited availability' : ($effStock > 0 ? 'In stock ('.$effStock.' available'.($variantStockTotal !== null ? ' across '.count($variants).($variantIsSize ? ' size' : '').' option'.(count($variants) === 1 ? '' : 's') : '').')' : 'Out of stock') ?></strong></div>
+    <?php if (trim((string)($p['short_description'] ?? '')) !== ''): ?><p class="pdp-short"><?= Helpers::e($p['short_description']) ?></p><?php endif; ?>
+    <div class="pdp-stock-row <?= $effStock > 0 ? 'is-in' : 'is-out' ?>">
+      <span class="pdp-stock-dot" aria-hidden="true"></span>
+      <strong data-pdp-stock><?= (int)$p['is_digital'] === 1 ? 'Digital delivery — unlimited availability' : ($effStock > 0 ? 'In stock'.($variantStockTotal !== null ? ' · '.$effStock.' pcs across '.count($variants).($variantIsSize ? ' sizes' : ' options') : ' · '.$effStock.' pcs') : 'Out of stock') ?></strong>
     </div>
     <?php if ($variants !== []): ?>
     <div class="pdp-block pdp-options" data-option-group="variant" data-option-label="<?= Helpers::e($variantLabel) ?>" data-option-required="1">
@@ -121,20 +128,25 @@ require APP_ROOT . '/includes/header.php';
       <?php endforeach; ?>
     </div>
     <?php endif; ?>
-    <div class="pdp-block"><h4>Quantity</h4>
+    <div class="pdp-qty-row">
+      <span class="pdp-qty-label">Quantity</span>
       <div class="qty-control"><button type="button" data-cart-step="-1" aria-label="Decrease quantity"><?= icon('minus',16) ?></button><input type="number" value="1" min="1" max="99" data-pdp-qty aria-label="Quantity"><button type="button" data-cart-step="1" aria-label="Increase quantity"><?= icon('plus',16) ?></button></div>
     </div>
     <div class="pdp-actions">
       <button type="button" class="btn btn-primary btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= icon('cart',18) ?> Add to cart</button>
-      <button type="button" class="btn btn-dark btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= $effStock <= 0 ? 'disabled' : '' ?>>Buy now</button>
-      <button type="button" class="btn btn-outline btn-lg" data-wishlist="<?= Helpers::e($p['id']) ?>" aria-label="Save to wishlist" style="flex:0 0 50px;padding:0" ><?= icon('heart',18) ?></button>
+      <button type="button" class="btn btn-outline btn-lg pdp-wish" data-wishlist="<?= Helpers::e($p['id']) ?>" aria-label="Save to wishlist"><?= icon('heart',18) ?></button>
     </div>
-    <?php if ($delivery['enabled']): ?>
-    <div class="pdp-delivery-card">
-      <?= icon('truck',20) ?>
-      <div><strong>Delivery</strong><span>Calculated at checkout</span></div>
+    <button type="button" class="btn btn-dark btn-lg pdp-buynow" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= $effStock <= 0 ? 'disabled' : '' ?>>Buy now</button>
+    <ul class="pdp-trust">
+      <?php if ($delivery['enabled']): ?>
+      <li><?= icon('truck',18) ?><span><strong>Delivery</strong>From <?= Helpers::money((int)$delivery['minimum_charge_cents']) ?><?= (int)$delivery['free_over_cents'] > 0 ? ' · free over '.$delivery['free_over_label'] : '' ?></span></li>
+      <?php endif; ?>
+      <?php if ((int)$p['return_eligible'] === 1 && (int)$p['return_days'] > 0): ?>
+      <li><?= icon('rotate',18) ?><span><strong>Returns</strong><?= (int)$p['return_days'] ?>-day easy return</span></li>
+      <?php endif; ?>
+      <li><?= icon('shield',18) ?><span><strong>Safe payment</strong>Cash on delivery &amp; online</span></li>
+    </ul>
     </div>
-    <?php endif; ?>
   </div>
 </div></div></div>
 <div class="container" style="margin-top:var(--sp-10)">
@@ -212,6 +224,6 @@ require APP_ROOT . '/includes/header.php';
     <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= $effStock <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
   </div>
 </div>
-<script src="/assets/js/product-gallery.js" defer></script>
-<script src="/assets/js/pdp-options.js" defer></script>
+<script src="/assets/js/product-gallery.js?v=20261203g" defer></script>
+<script src="/assets/js/pdp-options.js?v=20261203g" defer></script>
 <?php require APP_ROOT . '/includes/footer.php';

@@ -55,7 +55,7 @@ if ($q!=='') { $where[]='(LOWER(p.name) LIKE :q OR LOWER(p.sku) LIKE :q)'; $para
 if (in_array($status,['draft','active','inactive','archived'],true)) { $where[]='p.status=:st'; $params['st']=$status; }
 $rows=Database::all("SELECT p.*, c.name AS category_name, b.name AS brand_name, (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url FROM products p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id WHERE ".implode(' AND ',$where)." ORDER BY p.created_at DESC LIMIT $per OFFSET $off",$params);
 $categories=Database::all('SELECT id,name FROM categories WHERE deleted_at IS NULL ORDER BY name');
-admin_header(['title'=>'Products','subtitle'=>'Catalogue, pricing, inventory flags and bulk tools','active'=>'products']);
+admin_header(['title'=>'Products','subtitle'=>'Your products, prices and stock','active'=>'products']);
 echo '<div class="admin-page-head"><div class="row"><a class="btn btn-outline btn-sm" href="?export=csv">'.icon('download',15).'Export CSV</a><a class="btn btn-primary" href="/admin/products/new">'.icon('plus',16).'Add product</a></div></div>';
 echo '<div class="card card-pad" style="margin-bottom:16px"><form class="admin-toolbar" method="get"><input class="input" type="search" name="q" value="'.Helpers::e($q).'" placeholder="Search name or SKU…"><select class="select" name="status"><option value="">All statuses</option>';
 foreach (['draft','active','inactive','archived'] as $s) { echo '<option value="'.$s.'" '.($status===$s?'selected':'').'>'.ucfirst($s).'</option>'; }

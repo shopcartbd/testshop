@@ -22,7 +22,7 @@ $checks = [
     ['Supabase Storage', UploadService::configured() ? 'configured' : 'not configured; local uploads fallback', true],
     ['Application environment', (string)Config::get('app.env'), true],
 ];
-admin_header(['title'=>'System health','subtitle'=>'Runtime and integration status, with no secrets displayed','active'=>'dashboard']);
+admin_header(['title'=>'System health','subtitle'=>'Server, database and mail status','active'=>'dashboard']);
 echo '<div class="card card-pad"><h3 style="margin-bottom:16px">Checks</h3>';
 foreach ($checks as [$label,$value,$ok]) { echo '<div class="order-row"><div class="grow"><strong style="font-size:13px">'.Helpers::e($label).'</strong><div class="text-subtle" style="font-size:11px">'.Helpers::e($value).'</div></div><span class="badge '.($ok?'badge-success':'badge-danger').'">'.($ok?'OK':'Check').'</span></div>'; }
 admin_footer();

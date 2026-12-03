@@ -13,7 +13,7 @@ if (Request::str('export','',10) === 'csv') {
     $h=fopen('php://output','w'); fputcsv($h,['date','sales_cents','orders']);
     foreach ($d['sales_chart'] as $day=>$v) { fputcsv($h,[$day,$v,$d['orders_chart'][$day] ?? 0]); } fclose($h); exit;
 }
-admin_header(['title'=>'Reports','subtitle'=>'Sales, catalogue and search analytics','active'=>'reports']);
+admin_header(['title'=>'Reports','subtitle'=>'Sales and product reports','active'=>'reports']);
 echo '<div class="row-between wrap" style="margin-bottom:16px"><div><h2>Analytics</h2><p class="text-muted" style="font-size:13px">Aggregated from orders, products and search logs.</p></div><div class="row"><form method="get"><select class="select" name="days" aria-label="Report period"><option value="7"'.($d['days']===7?' selected':'').'>7 days</option><option value="30"'.($d['days']===30?' selected':'').'>30 days</option><option value="90"'.($d['days']===90?' selected':'').'>90 days</option></select><button class="btn btn-outline btn-sm" type="submit">Apply</button></form><a class="btn btn-outline btn-sm" href="?days='.$d['days'].'&export=csv">'.icon('download',15).'Export CSV</a></div></div>';
 echo '<div class="stat-grid">';
 foreach (['Today sales'=>'today_sales_cents','Week sales'=>'week_sales_cents','Month sales'=>'month_sales_cents','Average order'=>'average_order_value_cents','Completed orders'=>'completed_orders','Cancelled orders'=>'cancelled_orders','Out of stock'=>'out_of_stock','Open returns'=>'open_returns'] as $label=>$key) {

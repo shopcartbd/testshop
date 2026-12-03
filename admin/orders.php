@@ -37,7 +37,7 @@ if (Request::isPost()) {
 }
 $f=['q'=>Request::str('q','',80),'status'=>Request::str('status','',30),'payment_method'=>Request::str('payment_method','',30),'from'=>Request::str('from','',30),'to'=>Request::str('to','',30),'page'=>Request::int('page',1,1,10000)];
 $res=OrderRepository::allForAdmin($f);
-admin_header(['title'=>'Orders','subtitle'=>'Payment, fulfilment and auditable status history','active'=>'orders']);
+admin_header(['title'=>'Orders','subtitle'=>'Orders, payment and delivery status','active'=>'orders']);
 echo '<div class="admin-page-head"><a class="btn btn-outline btn-sm" href="?export=csv&q='.rawurlencode($f['q']).'&status='.rawurlencode($f['status']).'">'.icon('download',15).'Export CSV</a></div>';
 echo '<form class="admin-toolbar" method="get" style="flex-wrap:wrap"><input class="input" type="search" name="q" value="'.Helpers::e($f['q']).'" placeholder="Order number, customer or email…"><select class="select" name="status"><option value="">All statuses</option>';
 foreach (OrderRepository::STATUSES as $s) echo '<option value="'.$s.'" '.($f['status']===$s?'selected':'').'>'.Helpers::e(ucwords(str_replace('_',' ',$s))).'</option>';

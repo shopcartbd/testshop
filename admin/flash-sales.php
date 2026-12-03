@@ -46,7 +46,7 @@ if (Request::isPost()) {
 $sales=Database::all('SELECT * FROM flash_sales ORDER BY created_at DESC');
 $products=Database::all("SELECT id,name,price_cents FROM products WHERE deleted_at IS NULL AND status='active' ORDER BY name LIMIT 500");
 $editId=Request::str('edit','',80); $edit=null; foreach($sales as $s) if($s['id']===$editId) $edit=$s;
-admin_header(['title'=>'Flash sales','subtitle'=>'Scheduled campaigns with real database sale prices','active'=>'flash']);
+admin_header(['title'=>'Flash sales','subtitle'=>'Timed sales with real discounted prices','active'=>'flash']);
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($edit?'Edit':'Create').' flash sale</h3><form method="post">'.Session::csrfField().'<input type="hidden" name="action" value="save_sale"><input type="hidden" name="sale_id" value="'.Helpers::e((string)($edit['id'] ?? '')).'"><div class="form-grid">';
 echo '<div class="field span-2"><label for="name">Campaign name *</label><input class="input" id="name" name="name" required value="'.Helpers::e($edit['name'] ?? '').'" maxlength="120"></div>';
 echo '<div class="field"><label for="starts_at">Starts at</label><input class="input" type="datetime-local" id="starts_at" name="starts_at" value="'.Helpers::e(substr((string)($edit['starts_at'] ?? ''),0,16)).'"></div>';

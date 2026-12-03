@@ -4,7 +4,7 @@ if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 use AllStore\Core\Helpers;
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'reviews.moderate','table'=>'reviews','title'=>'Reviews','subtitle'=>'Moderation and store replies','active'=>'reviews','singular'=>'review','plural'=>'reviews',
+ 'permission'=>'reviews.moderate','table'=>'reviews','title'=>'Reviews','subtitle'=>'Approve reviews and reply to them','active'=>'reviews','singular'=>'review','plural'=>'reviews',
  'deletable'=>true,'search_columns'=>['title','body','status'],'order'=>'created_at DESC',
  'sql'=>'SELECT r.*, p.name AS product_name, u.full_name AS customer_name FROM reviews r LEFT JOIN products p ON p.id=r.product_id LEFT JOIN profiles u ON u.id=r.user_id',
  'fields'=>[

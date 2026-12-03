@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'cms.manage','table'=>'pages','title'=>'Pages','subtitle'=>'About, policies, legal and footer content','active'=>'pages','singular'=>'page','plural'=>'pages',
+ 'permission'=>'cms.manage','table'=>'pages','title'=>'Pages','subtitle'=>'About, policy and legal pages','active'=>'pages','singular'=>'page','plural'=>'pages',
  'toggle_column'=>'is_published','deletable'=>true,'slug_field'=>'slug','search_columns'=>['slug','title','body'],'order'=>'title ASC',
  'fields'=>[
   'slug'=>['label'=>'Slug','type'=>'slug','required'=>true,'max'=>80],

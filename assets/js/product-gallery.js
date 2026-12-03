@@ -20,7 +20,19 @@
   const show = (btn) => {
     const url = btn.getAttribute('data-pdp-thumb');
     if (!url) return;
+    // A srcset left in place would keep painting the first photo.
+    const set = btn.getAttribute('data-pdp-srcset') || '';
+    if (set) {
+      img.setAttribute('srcset', set);
+      const sizes = btn.getAttribute('data-pdp-sizes');
+      if (sizes) img.setAttribute('sizes', sizes); else img.removeAttribute('sizes');
+    } else {
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+    }
     img.src = url;
+    const counter = main.querySelector('[data-pdp-counter]');
+    if (counter) counter.textContent = (thumbs.indexOf(btn) + 1) + ' / ' + thumbs.length;
     img.alt = btn.getAttribute('data-pdp-alt') || img.alt;
     main.classList.remove('zoomed');
     setActive(btn);

@@ -31,7 +31,7 @@ if (Request::isPost()) {
 }
 $attrs = CatalogRepository::allAttributes();
 $v = static fn(string $k,string $d='') => Helpers::e((string)($row[$k] ?? $d));
-admin_header(['title'=>'Attributes','subtitle'=>'Dynamic product specifications and filter values','active'=>'attributes']);
+admin_header(['title'=>'Attributes','subtitle'=>'Product specifications and filter options','active'=>'attributes']);
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($row?'Edit':'Add').' attribute</h3><form method="post">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($id).'"><input type="hidden" name="op" value="save"><div class="form-grid">';
 echo '<div class="field"><label for="name">Name *</label><input class="input" id="name" name="name" required value="'.$v('name').'"></div>';
 echo '<div class="field"><label for="slug">Slug</label><input class="input" id="slug" name="slug" value="'.$v('slug').'"></div>';

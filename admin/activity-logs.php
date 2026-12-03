@@ -34,7 +34,7 @@ $q=Request::str('q','',80); $severity=Request::str('severity','',20); $where=['1
 if($q!=='') { $where[]='(LOWER(action) LIKE :q OR LOWER(COALESCE(entity,\'\')) LIKE :q2)'; $p['q']='%'.mb_strtolower($q).'%'; $p['q2']='%'.mb_strtolower($q).'%'; }
 if(in_array($severity,['info','warning','error','critical'],true)) { $where[]='severity=:s'; $p['s']=$severity; }
 $logs=Database::all('SELECT id,actor_email,action,entity,entity_id,severity,ip_address,created_at FROM audit_logs WHERE '.implode(' AND ',$where).' ORDER BY created_at DESC LIMIT 150',$p);
-admin_header(['title'=>'Activity logs','subtitle'=>'Append-only administrative and security audit trail','active'=>'activity']);
+admin_header(['title'=>'Activity logs','subtitle'=>'Everything that happened in the panel','active'=>'activity']);
 echo '<form class="admin-toolbar" method="get"><input class="input" type="search" name="q" value="'.Helpers::e($q).'" placeholder="Action or entity…"><select class="select" name="severity"><option value="">All severities</option>';
 foreach(['info','warning','error','critical'] as $s) echo '<option value="'.$s.'" '.($severity===$s?'selected':'').'>'.ucfirst($s).'</option>';
 echo '</select><button class="btn btn-outline" type="submit">'.icon('search',15).'Filter</button></form>';

@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'promotions.manage','table'=>'promotions','title'=>'Promotions','subtitle'=>'Configurable campaign rules and scheduling','active'=>'promotions','singular'=>'promotion','plural'=>'promotions',
+ 'permission'=>'promotions.manage','table'=>'promotions','title'=>'Promotions','subtitle'=>'Discount rules and their schedule','active'=>'promotions','singular'=>'promotion','plural'=>'promotions',
  'toggle_column'=>'is_active','deletable'=>true,'search_columns'=>['name','type'],'order'=>'created_at DESC',
  'fields'=>[
   'name'=>['label'=>'Name','type'=>'text','required'=>true,'max'=>120],

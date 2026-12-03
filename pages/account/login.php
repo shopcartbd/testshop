@@ -31,5 +31,5 @@ echo '<div class="field"><label for="email">Email address</label><input class="i
 echo '<div class="field"><label for="password">Password</label><input class="input" type="password" id="password" name="password" required autocomplete="current-password"></div>';
 echo '<div class="row-between" style="margin-bottom:var(--sp-5)"><label class="checkbox"><input type="checkbox" name="remember" value="1"><span>Keep me signed in</span></label><a class="text-brand" style="font-size:12px" href="/forgot-password">Forgot password?</a></div>';
 echo '<button class="btn btn-primary btn-block btn-lg" type="submit">Sign in '.icon('arrow-right',16).'</button></form>';
-echo '<p class="field-hint text-center" style="margin-top:var(--sp-5)">Protected by rate limiting and secure, hashed passwords.</p></div></div></div></section>';
+echo '</div></div></div></section>';
 require APP_ROOT . '/includes/footer.php';

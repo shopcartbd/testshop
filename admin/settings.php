@@ -69,7 +69,7 @@ if (Request::isPost()) {
       catch(\Throwable $e) { Logger::exception($e); Session::flash('error','Settings could not be saved.'); }
     Response::redirect('/admin/settings');
 }
-admin_header(['title'=>'Settings','subtitle'=>'Storefront identity, contact details and checkout defaults','active'=>'settings']);
+admin_header(['title'=>'Settings','subtitle'=>'Store name, contact details and checkout','active'=>'settings']);
 echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap"><strong>Delivery &amp; checkout</strong><a class="btn btn-outline btn-sm" href="/admin/delivery-charges">Manage '.icon('banknote',14).'</a></div></div>';
 echo '<div class="card card-pad"><h3 style="margin-bottom:16px">General settings</h3><form method="post">'.Session::csrfField().'<div class="form-grid">';
 foreach($fields as $key=>[$label,$type,$default]) {
@@ -84,7 +84,7 @@ echo '</div><button class="btn btn-primary btn-lg" type="submit" style="margin-t
 $mail = MailService::status();
 echo '<div class="card card-pad" style="margin-top:16px"><div class="row-between wrap" style="margin-bottom:12px"><h3 style="margin:0">Email delivery</h3>'
     . '<span class="badge ' . ($mail['configured'] ? 'badge-success' : 'badge-warning') . '">' . ($mail['configured'] ? 'Ready' : 'Not configured') . '</span></div>'
-    . '<p class="text-muted" style="font-size:13px;margin-bottom:14px">Password-reset links and order receipts are sent by the server over an HTTPS API — no SMTP port needed. Provider and keys live in the hosting environment variables, never in this page.</p>'
+    . '<p class="text-muted" style="font-size:13px;margin-bottom:14px">Password-reset links and order emails are sent through your mail provider. The provider and its key are set in your hosting environment, not on this page.</p>'
     . '<div class="table-wrap"><table class="table"><tbody>'
     . '<tr><th style="width:200px">Provider</th><td>' . Helpers::e($mail['provider']) . '</td></tr>'
     . '<tr><th>From address</th><td>' . ($mail['from'] !== '' ? Helpers::e($mail['from']) : '<span class="text-muted">not set</span>') . '</td></tr>'

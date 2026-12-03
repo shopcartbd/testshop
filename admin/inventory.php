@@ -28,7 +28,7 @@ if (Request::isPost()) {
 $rows = InventoryRepository::rows(['q'=>Request::str('q','',80),'stock'=>Request::str('stock','',10),'page'=>Request::int('page',1,1,10000)]);
 $movements = InventoryRepository::movements('',30);
 $products = Database::all("SELECT id,name,sku FROM products WHERE deleted_at IS NULL ORDER BY name LIMIT 500");
-admin_header(['title'=>'Inventory','subtitle'=>'Atomic stock adjustments and a complete movement audit trail','active'=>'inventory']);
+admin_header(['title'=>'Inventory','subtitle'=>'Stock changes with a full history','active'=>'inventory']);
 echo '<div class="card card-pad" style="margin-bottom:16px"><h3 style="margin-bottom:14px">Adjust stock</h3><form method="post">'.Session::csrfField().'<div class="form-grid">';
 echo '<div class="field span-2"><label for="product_id">Product *</label><select class="select" id="product_id" name="product_id" required><option value="">Choose a product</option>';
 foreach ($products as $p) echo '<option value="'.Helpers::e($p['id']).'">'.Helpers::e($p['name']).' ('.Helpers::e($p['sku']).')</option>';

@@ -4,7 +4,7 @@ if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 use AllStore\Core\Helpers;
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'brands.manage','table'=>'brands','title'=>'Brands','subtitle'=>'Dynamic brand pages, logos and merchandising','active'=>'brands','singular'=>'brand','plural'=>'brands',
+ 'permission'=>'brands.manage','table'=>'brands','title'=>'Brands','subtitle'=>'Brands, logos and their pages','active'=>'brands','singular'=>'brand','plural'=>'brands',
  'slug_field'=>'slug','toggle_column'=>'is_active','deletable'=>true,'soft_delete'=>false,
  'search_columns'=>['name','slug','description'],'order'=>'sort_order ASC, name ASC',
  'fields'=>[

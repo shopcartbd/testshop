@@ -45,7 +45,7 @@ if (Request::isPost()) {
 }
 $sections=CmsRepository::sections(false);
 $edit=null; $eid=Request::str('edit','',80); foreach($sections as $s) if($s['id']===$eid) $edit=$s;
-admin_header(['title'=>'Homepage builder','subtitle'=>'Reorder, schedule and configure storefront sections','active'=>'homepage']);
+admin_header(['title'=>'Homepage builder','subtitle'=>'Choose what the home page shows','active'=>'homepage']);
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($edit?'Edit':'Add').' section</h3><form method="post">'.Session::csrfField().'<input type="hidden" name="action" value="save"><input type="hidden" name="section_id" value="'.Helpers::e((string)($edit['id'] ?? '')).'"><div class="form-grid">';
 echo '<div class="field"><label>Section type</label><select class="select" name="section_key">';
 foreach($keys as $k=>$label) echo '<option value="'.$k.'" '.(($edit['section_key'] ?? '')===$k?'selected':'').'>'.Helpers::e($label).'</option>';

@@ -41,7 +41,7 @@ if (Request::isPost()) {
 $roles=Database::all("SELECT id,name,slug FROM roles WHERE slug IN ('super_admin','admin','staff') ORDER BY name");
 $users=Database::all("SELECT p.id,p.email,p.full_name,p.phone,p.status,p.last_login_at,r.name AS role_name,r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE r.slug IN ('super_admin','admin','staff') AND p.deleted_at IS NULL ORDER BY p.created_at DESC");
 $edit=null; $eid=Request::str('edit','',80); foreach($users as $u) if($u['id']===$eid) $edit=$u;
-admin_header(['title'=>'Admin users','subtitle'=>'Role-based administrator accounts — no default password','active'=>'admin-users']);
+admin_header(['title'=>'Admin users','subtitle'=>'Staff accounts and their roles','active'=>'admin-users']);
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($edit?'Edit':'Invite').' administrator</h3><form method="post">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e((string)($edit['id'] ?? '')).'"><div class="form-grid">';
 echo '<div class="field span-2"><label>Full name *</label><input class="input" name="full_name" required value="'.Helpers::e($edit['full_name'] ?? '').'" maxlength="120"></div>';
 echo '<div class="field span-2"><label>Email *</label><input class="input" type="email" name="email" required value="'.Helpers::e($edit['email'] ?? '').'" maxlength="254"></div>';

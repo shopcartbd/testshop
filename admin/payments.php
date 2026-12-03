@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'orders.manage','table'=>'payments','title'=>'Payments','subtitle'=>'Provider records — success is only confirmed by verified webhooks or admin action','active'=>'payments','singular'=>'payment','plural'=>'payments',
+ 'permission'=>'orders.manage','table'=>'payments','title'=>'Payments','subtitle'=>'Payment records for each order','active'=>'payments','singular'=>'payment','plural'=>'payments',
  'deletable'=>false,'search_columns'=>['provider','method','status','transaction_ref'],'order'=>'created_at DESC',
  'sql'=>'SELECT p.*, o.order_number FROM payments p LEFT JOIN orders o ON o.id=p.order_id',
  'where'=>\AllStore\Core\Request::str('cod','',3) === '1' ? '' : "p.provider <> 'cod'",

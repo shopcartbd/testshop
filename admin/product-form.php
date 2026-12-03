@@ -102,7 +102,7 @@ $v = static function(string $k, string $d='', int $max=2000) use ($p): string { 
 $money = static function(string $k, string $col) use ($p): string { return Helpers::e(Request::str($k, number_format(((int)($p[$col] ?? 0))/100,2,'.',''))); };
 $chk = static function(string $k, int $d=0) use ($p): string { return (Request::isPost()?Request::bool($k):(int)($p[$k] ?? $d)) ? 'checked' : ''; };
 $sel = static function(string $k, string $val) use ($p): string { return (string)Request::input($k,(string)($p[$k] ?? ''))===$val ? 'selected' : ''; };
-admin_header(['title'=>$id!==''?'Edit product':'New product','subtitle'=>'Complete product record, media and merchandising flags','active'=>'products']);
+admin_header(['title'=>$id!==''?'Edit product':'New product','subtitle'=>'Photos, price, stock and details','active'=>'products']);
 // Stacked cards: the old 1.6fr/1fr split left a ~680px empty hole under the
 // short "Basics" column while the pricing/media column ran long.
 echo '<form method="post" enctype="multipart/form-data">'.Session::csrfField().'<div class="admin-form-stack"><div class="card card-pad"><h3 style="margin-bottom:16px">Basics</h3><div class="form-grid">';

@@ -39,7 +39,7 @@ $csrf = Session::csrfField();
 $liveProvider = PaymentGatewayService::activeProvider();
 $baseUrl = rtrim((string)Config::get('app.url'), '/');
 
-admin_header(['title' => 'Payment settings', 'subtitle' => 'Cash on Delivery and online payment gateways', 'active' => 'payment-gateway']);
+admin_header(['title' => 'Payment settings', 'subtitle' => 'Cash on delivery and online payments', 'active' => 'payment-gateway']);
 
 echo '<div class="alert alert-info" style="margin-bottom:16px">' . icon('info', 16) . ' '
     . ($liveProvider === ''

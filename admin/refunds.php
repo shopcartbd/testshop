@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'orders.manage','table'=>'refunds','title'=>'Refunds','subtitle'=>'Refund records linked to orders and returns','active'=>'refunds','singular'=>'refund','plural'=>'refunds',
+ 'permission'=>'orders.manage','table'=>'refunds','title'=>'Refunds','subtitle'=>'Refunds for orders and returns','active'=>'refunds','singular'=>'refund','plural'=>'refunds',
  'deletable'=>false,'search_columns'=>['status','provider_ref','note'],'order'=>'created_at DESC',
  'fields'=>[
   'order_id'=>['label'=>'Order','type'=>'reference','choices_sql'=>'SELECT id,order_number AS name FROM orders ORDER BY placed_at DESC LIMIT 300','empty_label'=>'Choose an order'],

@@ -11,6 +11,24 @@
  * thumbnails. */
 (() => {
   'use strict';
+  /* A <img> with srcset keeps painting the old candidate when only .src changes,
+   * so every switch also swaps (or clears) the srcset/sizes pair. */
+  const paintImage = (img, source) => {
+    if (!img || !source) return;
+    const url = source.getAttribute('data-pdp-thumb');
+    if (!url) return;
+    const set = source.getAttribute('data-pdp-srcset') || '';
+    if (set) {
+      img.setAttribute('srcset', set);
+      const sizes = source.getAttribute('data-pdp-sizes');
+      if (sizes) img.setAttribute('sizes', sizes); else img.removeAttribute('sizes');
+    } else {
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+    }
+    img.src = url;
+  };
+  window.AllStorePaint = paintImage;
   const mainWrap = document.querySelector('[data-pdp-main]');
   const mainImg = mainWrap ? mainWrap.querySelector('img') : null;
   const thumbs = Array.from(document.querySelectorAll('[data-pdp-thumb]'));
@@ -19,7 +37,7 @@
       const thumb = thumbs[(index + thumbs.length) % thumbs.length];
       const url = thumb.getAttribute('data-pdp-thumb');
       if (!url) return;
-      mainImg.src = url;
+      paintImage(mainImg, thumb);
       const alt = thumb.getAttribute('data-pdp-alt');
       if (alt) mainImg.alt = alt;
       mainWrap.classList.remove('zoomed');
@@ -65,8 +83,11 @@
   const activateThumbFor = (url) => {
     if (!url) return;
     const img = mainImage();
-    if (img) img.src = url;
     const match = thumbs().find((t) => t.getAttribute('data-pdp-thumb') === url);
+    if (img) {
+      const paint = window.AllStorePaint;
+      if (match && typeof paint === 'function') paint(img, match); else img.src = url;
+    }
     if (!match) return;
     thumbs().forEach((t) => {
       t.classList.toggle('active', t === match);

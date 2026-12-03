@@ -4,7 +4,7 @@ if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 use AllStore\Core\Helpers;
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'coupons.manage','table'=>'coupons','title'=>'Coupons','subtitle'=>'Server-validated discounts with usage limits and date windows','active'=>'coupons','singular'=>'coupon','plural'=>'coupons',
+ 'permission'=>'coupons.manage','table'=>'coupons','title'=>'Coupons','subtitle'=>'Discount codes, limits and expiry','active'=>'coupons','singular'=>'coupon','plural'=>'coupons',
  'toggle_column'=>'is_active','deletable'=>true,'search_columns'=>['code'],'order'=>'created_at DESC',
  'before_save'=>static function(array $d): array { if (isset($d['code'])) { $d['code'] = strtoupper((string)$d['code']); } return $d; },
  'fields'=>[

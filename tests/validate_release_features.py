@@ -122,7 +122,7 @@ check("Admin copy handler and address styles exist", "data-copy-address" in read
 check("Checkout has professional styling and auto-zone notice", all(s in checkout for s in ["checkout.css", "checkout-hero", "checkout-summary", 'id="checkoutDeliveryZone"', "delivery-zone-note"]) and "zone" in read("api/handlers/checkout-rates.php") and "showZone" in checkout_js)
 order_views = [read("pages/cart.php"), read("pages/order-confirmation.php"), read("pages/account/order-details.php"), order_admin]
 check("Zero discount is not shown as a negative amount", "discount_cents'] ?? 0) > 0 ? '−' : ''" in read("api/handlers/_common.php") and "discount_cents'] > 0 ? '−' : ''" in checkout and all("> 0 ? '−' : ''" in v for v in order_views) and "−'.Helpers::money($totals['discount_cents'])" not in checkout)
-check("Product view has professional styling and delivery summary", all(s in product_page for s in ["product.css", "pdp-shell", "pdp-delivery-card", "DeliveryZoneService::publicSummary"]) and (ROOT / "assets/css/product.css").is_file() and (ROOT / "assets/css/checkout.css").is_file())
+check("Product view has professional styling and delivery summary", all(s in product_page for s in ["product.css", "pdp-shell", "pdp-trust", "DeliveryZoneService::publicSummary"]) and (ROOT / "assets/css/product.css").is_file() and (ROOT / "assets/css/checkout.css").is_file())
 check("Home grids are compact and the PDP purchase panel is enlarged", "grid-template-columns: repeat(4, minmax(0,1fr))" in read("assets/css/app.css") and "minmax(420px, .98fr)" in read("assets/css/product.css") and "min-height: 58px" in read("assets/css/product.css") and "Ships from our main warehouse" not in product_page)
 
 simple_checkout = read("pages/checkout-simple-bd.php")

@@ -52,22 +52,22 @@ $adminCount=(int)Database::value("SELECT COUNT(*) FROM profiles p JOIN roles r O
 $sessions=(int)Database::value('SELECT COUNT(*) FROM sessions WHERE expires_at > :n',['n'=>Helpers::now()]);
 $logs=Database::all('SELECT action,entity,created_at,severity FROM audit_logs ORDER BY created_at DESC LIMIT 12');
 $checks=[
- ['Password hashing','PHP password_hash() / password_verify() with automatic rehash',true],
- ['Session storage','Database-backed sessions with regeneration and idle timeout',true],
- ['CSRF protection','SameSite cookies, per-session token and header verification',true],
- ['RBAC','Deny-by-default permissions and ownership checks on customer data',true],
- ['Rate limiting','DB-backed fixed-window limiter for login, checkout, coupon and forms',true],
- ['Transport headers','CSP, nosniff, frame denial, referrer and permissions policy',true],
- ['Production debug',Config::get('app.debug') ? 'Enabled — set APP_DEBUG=false in production' : 'Disabled',!Config::get('app.debug')],
- ['HTTPS detected',Request::isHttps()?'Yes':'No — Vercel provides HTTPS at the edge',true],
+ ['Passwords','Stored hashed — nobody can read them',true],
+ ['Sign-in sessions','Expire when idle and renew on sign-in',true],
+ ['Form protection','Every form and checkout request is verified',true],
+ ['Staff permissions','Each role sees only its own pages',true],
+ ['Attempt limits','Repeated login, coupon and form attempts are blocked',true],
+ ['Browser headers','The browser is told to block framing and sniffing',true],
+ ['Debug messages',Config::get('app.debug') ? 'On — switch off before going live (APP_DEBUG=false)' : 'Off',!Config::get('app.debug')],
+ ['HTTPS',Request::isHttps()?'On':'Handled by Vercel at the edge',true],
  ['Environment',(string)Config::get('app.env'),true],
- ['Two-factor authentication',$twoFaEnabled ? 'On for your account — a password alone is not enough' : 'Off — strongly recommended for administrators',$twoFaEnabled],
+ ['Two-factor sign-in',$twoFaEnabled ? 'On for your account' : 'Off — recommended for administrators',$twoFaEnabled],
 ];
-admin_header(['title'=>'Security','subtitle'=>'Controls, administrator password and recent audit activity','active'=>'security']);
+admin_header(['title'=>'Security','subtitle'=>'Password, sign-in and safety controls','active'=>'security']);
 echo '<div class="admin-grid-2"><div class="card card-pad"><h3 style="margin-bottom:14px">Security posture</h3>';
 foreach($checks as [$label,$value,$ok]) echo '<div class="order-row"><div class="grow"><strong style="font-size:13px">'.Helpers::e($label).'</strong><div class="text-subtle" style="font-size:11px">'.Helpers::e($value).'</div></div><span class="badge '.($ok?'badge-success':'badge-warning').'">'.($ok?'OK':'Review').'</span></div>';
 echo '<div class="stat-grid" style="margin-top:14px"><div class="stat-card"><div class="stat-label">Administrators</div><div class="stat-value">'.$adminCount.'</div></div><div class="stat-card"><div class="stat-label">Active sessions</div><div class="stat-value">'.$sessions.'</div></div></div></div>';
-echo '<div class="card card-pad"><h3 style="margin-bottom:14px">Change your password</h3><form method="post">'.Session::csrfField().'<div class="field"><label for="current_password">Current password</label><input class="input" type="password" id="current_password" name="current_password" required autocomplete="current-password"></div><div class="field"><label for="new_password">New password</label><input class="input" type="password" id="new_password" name="new_password" required minlength="10" autocomplete="new-password"></div><button class="btn btn-primary" type="submit">Update password</button></form><p class="field-hint" style="margin-top:12px">Minimum 10 characters with a letter and a number. No password is ever stored in plaintext.</p></div></div>';
+echo '<div class="card card-pad"><h3 style="margin-bottom:14px">Change your password</h3><form method="post">'.Session::csrfField().'<div class="field"><label for="current_password">Current password</label><input class="input" type="password" id="current_password" name="current_password" required autocomplete="current-password"></div><div class="field"><label for="new_password">New password</label><input class="input" type="password" id="new_password" name="new_password" required minlength="10" autocomplete="new-password"></div><button class="btn btn-primary" type="submit">Update password</button></form><p class="field-hint" style="margin-top:12px">At least 10 characters with a letter and a number.</p></div></div>';
 // ------------------------------------------------------- two-factor card
 $tfStatus = TwoFactorService::status((string)Auth::id());
 $showRecovery = (array)Session::pull('twofa_show_recovery', []);

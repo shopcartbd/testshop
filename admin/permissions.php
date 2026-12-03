@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
 require_once APP_ROOT . '/includes/admin-crud.php';
 admin_crud_page([
- 'permission'=>'users.manage','table'=>'permissions','title'=>'Permissions','subtitle'=>'Deny-by-default capability slugs used by RBAC','active'=>'permissions','singular'=>'permission','plural'=>'permissions',
+ 'permission'=>'users.manage','table'=>'permissions','title'=>'Permissions','subtitle'=>'Every permission an admin role can have','active'=>'permissions','singular'=>'permission','plural'=>'permissions',
  'deletable'=>false,'search_columns'=>['name','slug','module'],'order'=>'module ASC, slug ASC',
  'fields'=>[
   'name'=>['label'=>'Name','type'=>'text','required'=>true,'max'=>100],
