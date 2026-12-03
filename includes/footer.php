@@ -104,7 +104,7 @@ $flashes = Session::flashes();
     <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div>
   </div>
 </div>
-<script src="/assets/js/app.js?v=20261202e" defer></script>
-<script src="/assets/js/ui-v2.js?v=20261202e" defer></script>
+<script src="/assets/js/app.js?v=20261203a" defer></script>
+<script src="/assets/js/ui-v2.js?v=20261203a" defer></script>
 <script src="/assets/js/shop.js" defer></script>
 </body></html>

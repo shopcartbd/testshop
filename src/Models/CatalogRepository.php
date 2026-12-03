@@ -509,14 +509,38 @@ final class CatalogRepository
     }
 
     /** Normalise a free-text size list ("S, M, L, XL") into clean labels. */
-    public static function parseSizeLabels(string $raw): array
+    /**
+     * "34, 35:10, 36 = 4" → label plus an optional per-size stock. A label
+     * without a number keeps the product-level stock, exactly as before.
+     *
+     * @return array<int,array{label:string,stock:?int}>
+     */
+    public static function parseSizeEntries(string $raw): array
+    {
+        $out = [];
+        foreach (self::parseSizeLabels($raw, true) as $label) {
+            $stock = null;
+            if (preg_match('#^(.*?)\s*[:=]\s*(\d{1,7})$#u', $label, $m) === 1) {
+                $label = trim($m[1]);
+                $stock = max(0, (int)$m[2]);
+            }
+            $label = trim($label);
+            if ($label === '') { continue; }
+            $key = mb_strtolower($label);
+            if (isset($out[$key])) { continue; }   // "34:10, 34" must not create two rows
+            $out[$key] = ['label' => $label, 'stock' => $stock];
+        }
+        return array_values($out);
+    }
+
+    public static function parseSizeLabels(string $raw, bool $allowStockSuffix = false): array
     {
         $parts = preg_split('#[,;\r\n|/]+#', $raw) ?: [];
         $out = [];
         foreach ($parts as $part) {
             $label = trim(preg_replace('/\s+/', ' ', (string)$part) ?? '');
             $label = trim($label, " -–—");
-            if ($label === '' || mb_strlen($label) > 24) { continue; }
+            if ($label === '' || mb_strlen($label) > 32) { continue; }
             $label = preg_replace('/[\x00-\x1F]/u', '', $label) ?? $label;
             if ($label === '') { continue; }
             $key = mb_strtolower($label);
@@ -551,7 +575,10 @@ final class CatalogRepository
      */
     public static function syncSizeVariants(string $productId, string $raw): array
     {
-        $labels = self::parseSizeLabels($raw);
+        $entries = self::parseSizeEntries($raw);
+        $labels = array_map(static fn(array $e): string => $e['label'], $entries);
+        $entryStock = [];
+        foreach ($entries as $e) { $entryStock[mb_strtolower($e['label'])] = $e['stock']; }
         $product = Database::first('SELECT id, sku, name, price_cents, compare_cents, stock FROM products WHERE id=:i', ['i'=>$productId]);
         if (!$product) { return ['created'=>0,'kept'=>0,'removed'=>0,'labels'=>[]]; }
         $existing = self::sizeVariants($productId);
@@ -568,30 +595,37 @@ final class CatalogRepository
             if ($row) {
                 $keep[] = (string)$row['id'];
                 // Keep the merchant's order and label casing in step with the field.
-                Database::update('product_variants', [
+                $update = [
                     'name'=>$label,
                     'options'=>Helpers::json(['Size'=>$label, '__managed'=>'size', '__order'=>$index]),
                     'updated_at'=>Helpers::now(),
-                ], 'id=:i', ['i'=>$row['id']]);
+                ];
+                $wanted = $entryStock[$key] ?? null;
+                if ($wanted !== null) {
+                    $update['stock'] = $wanted;
+                    self::writeVariantInventory((string)$row['id'], $productId, $wanted);
+                }
+                Database::update('product_variants', $update, 'id=:i', ['i'=>$row['id']]);
                 $kept++;
                 continue;
             }
             $sku = self::uniqueVariantSku((string)$product['sku'], $label);
             $id = Helpers::uuid();
+            $rowStock = $entryStock[$key] ?? (int)$product['stock'];
             Database::insert('product_variants', [
                 'id'=>$id, 'product_id'=>$productId, 'sku'=>$sku, 'barcode'=>'',
                 'name'=>$label,
                 'options'=>Helpers::json(['Size'=>$label, '__managed'=>'size', '__order'=>$index]),
                 'price_cents'=>(int)$product['price_cents'],
                 'compare_cents'=>(int)$product['compare_cents'],
-                'stock'=>(int)$product['stock'],
+                'stock'=>$rowStock,
                 'image_url'=>'', 'is_active'=>1,
                 'created_at'=>Helpers::now(), 'updated_at'=>Helpers::now(),
             ]);
             $wh = Database::first('SELECT id FROM warehouses WHERE is_default=1') ?: Database::first('SELECT id FROM warehouses LIMIT 1');
             if ($wh) {
                 Database::insert('inventory', ['id'=>Helpers::uuid(),'product_id'=>$productId,'variant_id'=>$id,
-                    'warehouse_id'=>$wh['id'],'quantity'=>(int)$product['stock'],'available'=>(int)$product['stock'],
+                    'warehouse_id'=>$wh['id'],'quantity'=>$rowStock,'available'=>$rowStock,
                     'updated_at'=>Helpers::now()]);
             }
             $keep[] = $id;
@@ -613,6 +647,52 @@ final class CatalogRepository
             Database::update('products', ['product_type'=>'simple','updated_at'=>Helpers::now()], 'id=:i', ['i'=>$productId]);
         }
         return ['created'=>$created,'kept'=>$kept,'removed'=>$removed,'labels'=>$labels];
+    }
+
+    /** Keep the warehouse row in step with a variant's stock. */
+    private static function writeVariantInventory(string $variantId, string $productId, int $stock): void
+    {
+        $row = Database::first('SELECT id FROM inventory WHERE variant_id=:v LIMIT 1', ['v'=>$variantId]);
+        if ($row) {
+            Database::update('inventory', ['quantity'=>$stock,'available'=>$stock,'updated_at'=>Helpers::now()], 'id=:i', ['i'=>$row['id']]);
+            return;
+        }
+        $wh = Database::first('SELECT id FROM warehouses WHERE is_default=1') ?: Database::first('SELECT id FROM warehouses LIMIT 1');
+        if (!$wh) { return; }
+        Database::insert('inventory', ['id'=>Helpers::uuid(),'product_id'=>$productId,'variant_id'=>$variantId,
+            'warehouse_id'=>$wh['id'],'quantity'=>$stock,'available'=>$stock,'updated_at'=>Helpers::now()]);
+    }
+
+    /**
+     * Sizes created while the product had no stock stay at 0 forever, which made
+     * the product page say "In stock (N)" above a row of sold-out sizes. When the
+     * merchant raises the product-level stock, every size that is still at 0 is
+     * re-stocked to the new figure. A size the merchant deliberately set to 0 is
+     * only touched when the product stock value itself changes.
+     */
+    public static function restockEmptySizes(string $productId, int $stock): int
+    {
+        if ($stock < 1) { return 0; }
+        $rows = Database::all("SELECT id, options FROM product_variants WHERE product_id=:p AND stock<=0", ['p'=>$productId]);
+        $changed = 0;
+        foreach ($rows as $row) {
+            $opts = (array)Helpers::decode((string)($row['options'] ?? '{}'), []);
+            if ((string)($opts['__managed'] ?? '') !== 'size') { continue; }
+            Database::update('product_variants', ['stock'=>$stock,'updated_at'=>Helpers::now()], 'id=:i', ['i'=>$row['id']]);
+            self::writeVariantInventory((string)$row['id'], $productId, $stock);
+            $changed++;
+        }
+        return $changed;
+    }
+
+    /** Total units available across the active variants (null when there are none). */
+    public static function variantStockTotal(string $productId): ?int
+    {
+        $rows = Database::all('SELECT stock FROM product_variants WHERE product_id=:p AND is_active=1', ['p'=>$productId]);
+        if ($rows === []) { return null; }
+        $total = 0;
+        foreach ($rows as $row) { $total += max(0, (int)$row['stock']); }
+        return $total;
     }
 
     /** SKU for a size variant, e.g. TS-1001-M, kept unique across the catalog. */
@@ -715,6 +795,7 @@ final class CatalogRepository
         elseif ($kind === 'variable') { $type = 'variable'; }
         else { $type = 'simple'; }
         $stock = max(0, (int)($in['stock'] ?? 0));
+        $previousStock = $id ? (int)Database::value('SELECT stock FROM products WHERE id=:i', ['i'=>$id]) : null;
         $weight = max(0, (int)($in['weight_grams'] ?? 0));
         if ($type === 'digital') { $stock = $stock > 0 ? $stock : 999999; $weight = 0; }
         $slug = Helpers::slugify((string)($in['slug'] ?? $name));
@@ -783,7 +864,13 @@ final class CatalogRepository
         if (array_key_exists('spec', $in)) { self::saveProductSpecs($id, $in['spec']); }
         // Simple "S, M, L, XL" sizes become real variant rows, so the storefront
         // can show a size chooser and the order keeps the chosen size.
-        if (array_key_exists('sizes', $in)) { self::syncSizeVariants($id, (string)$in['sizes']); }
+        if (array_key_exists('sizes', $in)) {
+            self::syncSizeVariants($id, (string)$in['sizes']);
+            // Raising the product stock now also re-stocks sizes that were left at 0.
+            if ($previousStock !== null && $stock > 0 && $stock !== $previousStock && self::sizeVariants($id) !== []) {
+                self::restockEmptySizes($id, $stock);
+            }
+        }
         return $id;
     }
     public static function duplicateProduct(string $id): string

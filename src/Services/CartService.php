@@ -165,6 +165,11 @@ final class CartService
         $stock = (int)$p['stock'];
         $price = (int)$p['price_cents'];
         $baseVariant = null;
+        // A product with sizes/options must never enter the cart without a choice,
+        // otherwise the order arrives with no size and the stock check is wrong.
+        if ($variantId === '' && (int)Database::value('SELECT COUNT(*) FROM product_variants WHERE product_id=:p AND is_active=1', ['p'=>$productId]) > 0) {
+            throw new AppException('Please choose an option before adding this item to the cart.', 422);
+        }
         if ($variantId !== '') {
             $v = Database::first('SELECT * FROM product_variants WHERE id=:i AND product_id=:p AND is_active=1', ['i'=>$variantId,'p'=>$productId]);
             if (!$v) { throw new AppException('The selected variant is not available.', 404); }

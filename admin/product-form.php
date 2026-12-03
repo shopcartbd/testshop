@@ -124,7 +124,8 @@ echo '<div class="field"><label for="price">Price *</label><input class="input" 
 echo '<div class="field"><label for="compare_price">Compare-at price</label><input class="input" type="number" step="0.01" min="0" id="compare_price" name="compare_price" value="'.$money('compare_price','compare_cents').'"></div>';
 echo '<div class="field"><label for="cost">Unit cost</label><input class="input" type="number" step="0.01" min="0" id="cost" name="cost" value="'.$money('cost','cost_cents').'"></div>';
 echo '<div class="field"><label for="tax_rate">Tax rate %</label><input class="input" type="number" step="0.001" min="0" max="100" id="tax_rate" name="tax_rate" value="'.$v('tax_rate','0').'"></div>';
-echo '<div class="field"><label for="stock">Stock</label><input class="input" type="number" step="1" min="0" id="stock" name="stock" value="'.$v('stock','0').'"></div>';
+echo '<div class="field"><label for="stock">Stock</label><input class="input" type="number" step="1" min="0" id="stock" name="stock" value="'.$v('stock','0').'">'
+    . '<span class="field-hint">For a single-size product this is the stock. If the product has sizes (Sizes / options below), each size keeps its own stock: raising this number also re-stocks any size that is still 0.</span></div>';
 echo '<div class="field"><label for="low_stock_threshold">Low-stock threshold</label><input class="input" type="number" step="1" min="0" id="low_stock_threshold" name="low_stock_threshold" value="'.$v('low_stock_threshold','5').'"></div>';
 echo '<div class="field"><label for="weight_grams">Weight (g)</label><input class="input" type="number" step="1" min="0" id="weight_grams" name="weight_grams" value="'.$v('weight_grams','0').'"></div>';
 echo '<div class="field"><label for="return_days">Return window (days)</label><input class="input" type="number" step="1" min="0" id="return_days" name="return_days" value="'.$v('return_days','14').'"></div>';
@@ -138,7 +139,22 @@ echo '<div class="field span-2"><label for="sizes">Sizes / options (optional)</l
     . '<input class="input" id="sizes" name="sizes" value="' . Helpers::e($sizesValue) . '" placeholder="S, M, L, XL" maxlength="400">'
     . '<span class="field-hint">Clothing, shoes and any product with choices: type the sizes separated by commas. '
     . 'Each size becomes a real option on the product page — the customer must pick one before adding to cart, and the order keeps the chosen size. '
-    . 'Leave empty for a single-size product. (Per-size price, stock and photo: <a href="' . Helpers::url('/admin/products/' . ($id !== '' ? rawurlencode($id) : '') . '/variants') . '">Variants</a>.)</span></div>';
+    . 'You can also give a stock per size: <code>34:10, 35:6, 36</code> — a size with no number gets the Stock value above. '
+    . 'Leave empty for a single-size product. (Per-size price and photo: <a href="' . Helpers::url('/admin/products/' . ($id !== '' ? rawurlencode($id) : '') . '/variants') . '">Variants</a>.)</span>';
+$sizeStockList = '';
+if ($id !== '') {
+    $pieces = [];
+    foreach (CatalogRepository::sizeVariants($id) as $sv) {
+        $svOpts = (array)Helpers::decode((string)($sv['options'] ?? '{}'), []);
+        $svLabel = (string)($svOpts['Size'] ?? $sv['name']);
+        $svStock = (int)$sv['stock'];
+        $pieces[] = '<span class="badge ' . ($svStock > 0 ? 'badge-success' : 'badge-danger') . '">' . Helpers::e($svLabel) . ' · ' . ($svStock > 0 ? $svStock . ' pcs' : 'out of stock') . '</span>';
+    }
+    if ($pieces !== []) {
+        $sizeStockList = '<div class="row wrap" style="gap:6px;margin-top:8px">' . implode('', $pieces) . '</div>';
+    }
+}
+echo $sizeStockList . '</div>';
 $mediaStatus = UploadService::status();
 $mediaHint = $mediaStatus['provider'] === 'cloudinary'
     ? 'Uploads pass through the server API to Cloudinary (' . $mediaStatus['cloudinary']['cloud_name'] . ' · /' . $mediaStatus['cloudinary']['folder'] . '). Only the secure URL is saved in the database.'

@@ -69,7 +69,16 @@ $edit = null; $eid = Request::str('edit','',80);
 if ($eid !== '') { foreach ($variants as $v) { if ($v['id']===$eid) $edit=$v; } }
 $fv = static fn(string $k,string $d='') => Helpers::e((string)($edit[$k] ?? $d));
 admin_header(['title'=>'Product variants','subtitle'=>Helpers::e($product['name']),'active'=>'products']);
+$totalStock = 0; $zero = 0;
+foreach ($variants as $v) { $totalStock += max(0,(int)$v['stock']); if ((int)$v['stock'] <= 0) { $zero++; } }
 echo '<div class="admin-page-head"><a class="btn btn-outline" href="/admin/products/'.Helpers::e($productId).'">← Back to product</a></div>';
+if ($variants !== []) {
+    echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row wrap" style="gap:10px;align-items:center">'
+        . '<strong>Total stock across '.count($variants).' options: '.$totalStock.' pcs</strong>'
+        . ($zero > 0 ? '<span class="text-danger">· '.$zero.' option'.($zero === 1 ? '' : 's').' out of stock</span>' : '<span class="text-success">· every option is in stock</span>')
+        . '<span class="text-subtle" style="font-size:12px">The product page shows this total, not the single “Stock” field, so a size at 0 always reads “out of stock” on the storefront.</span>'
+        . '</div></div>';
+}
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($edit?'Edit':'Add').' variant</h3><form method="post" enctype="multipart/form-data">'.Session::csrfField().'<input type="hidden" name="variant_id" value="'.Helpers::e((string)($edit['id'] ?? '')).'"><input type="hidden" name="op" value="save"><div class="form-grid">';
 echo '<div class="field"><label for="name">Option name *</label><input class="input" id="name" name="name" required value="'.$fv('name').'" placeholder="Graphite / 256 GB"></div>';
 echo '<div class="field"><label for="sku">SKU *</label><input class="input" id="sku" name="sku" required value="'.$fv('sku').'"></div>';

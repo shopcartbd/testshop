@@ -69,11 +69,18 @@ require APP_ROOT . '/includes/header.php';
       <meta itemprop="priceCurrency" content="<?= Helpers::e((string)Config::get('app.currency')) ?>">
       <span class="now" data-pdp-price itemprop="price" content="<?= number_format($p['price_cents']/100,2,'.','') ?>"><?= Helpers::money((int)$p['price_cents']) ?></span>
       <?php if ($off > 0): ?><span class="was" data-pdp-compare><?= Helpers::money((int)$p['compare_cents']) ?></span><span class="badge badge-danger">-<?= $off ?>%</span><?php endif; ?>
-      <link itemprop="availability" href="<?= (int)$p['stock'] > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' ?>">
+      <link itemprop="availability" href="<?= $effStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' ?>">
     </div>
+    <?php
+    // A product with sizes is only as available as its sizes: show the sum of the
+    // size stock instead of the product-level figure, so the page never says
+    // "In stock (127)" above a row of sold-out sizes.
+    $variantStockTotal = $variants !== [] ? CatalogRepository::variantStockTotal((string)$p['id']) : null;
+    $effStock = $variantStockTotal !== null ? $variantStockTotal : (int)$p['stock'];
+    ?>
     <?php if (trim((string)($p['short_description'] ?? '')) !== ''): ?><p class="pdp-short text-muted"><?= Helpers::e($p['short_description']) ?></p><?php endif; ?>
     <div class="pdp-block">
-      <div class="pdp-stock-card"><strong data-pdp-stock class="<?= (int)$p['stock'] > 0 ? 'text-success' : 'text-danger' ?>"><?= (int)$p['is_digital'] === 1 ? 'Digital delivery — unlimited availability' : ((int)$p['stock'] > 0 ? 'In stock ('.(int)$p['stock'].' available)' : 'Out of stock') ?></strong></div>
+      <div class="pdp-stock-card"><strong data-pdp-stock class="<?= $effStock > 0 ? 'text-success' : 'text-danger' ?>"><?= (int)$p['is_digital'] === 1 ? 'Digital delivery — unlimited availability' : ($effStock > 0 ? 'In stock ('.$effStock.' available'.($variantStockTotal !== null ? ' across '.count($variants).' '.mb_strtolower($variantLabel).' options' : '').')' : 'Out of stock') ?></strong></div>
     </div>
     <?php if ($variants !== []): ?>
     <div class="pdp-block pdp-options" data-option-group="variant" data-option-label="<?= Helpers::e($variantLabel) ?>" data-option-required="1">
@@ -121,8 +128,8 @@ require APP_ROOT . '/includes/header.php';
       <div class="qty-control"><button type="button" data-cart-step="-1" aria-label="Decrease quantity"><?= icon('minus',16) ?></button><input type="number" value="1" min="1" max="99" data-pdp-qty aria-label="Quantity"><button type="button" data-cart-step="1" aria-label="Increase quantity"><?= icon('plus',16) ?></button></div>
     </div>
     <div class="pdp-actions">
-      <button type="button" class="btn btn-primary btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= (int)$p['stock'] <= 0 ? 'disabled' : '' ?>><?= icon('cart',18) ?> Add to cart</button>
-      <button type="button" class="btn btn-dark btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= (int)$p['stock'] <= 0 ? 'disabled' : '' ?>>Buy now</button>
+      <button type="button" class="btn btn-primary btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= icon('cart',18) ?> Add to cart</button>
+      <button type="button" class="btn btn-dark btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= $effStock <= 0 ? 'disabled' : '' ?>>Buy now</button>
       <button type="button" class="btn btn-outline btn-lg" data-wishlist="<?= Helpers::e($p['id']) ?>" aria-label="Save to wishlist" style="flex:0 0 50px;padding:0" ><?= icon('heart',18) ?></button>
       <button type="button" class="btn btn-outline btn-lg" data-compare="<?= Helpers::e($p['id']) ?>" data-compare-name="<?= Helpers::e($p['name']) ?>" aria-label="Add to compare" style="flex:0 0 50px;padding:0"><?= icon('sliders',18) ?></button>
     </div>
@@ -206,7 +213,7 @@ require APP_ROOT . '/includes/header.php';
       <strong class="truncate"><?= Helpers::e($p['name']) ?></strong>
       <span class="pdp-sticky-price"><span class="now"><?= Helpers::money((int)($p['sale_price_cents'] ?: $p['price_cents'])) ?></span><?php if ($off > 0): ?><span class="badge badge-sale">-<?= (int)$off ?>%</span><?php endif; ?></span>
     </div>
-    <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= (int)$p['stock'] <= 0 ? 'disabled' : '' ?>><?= (int)$p['stock'] <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
+    <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= $effStock <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
   </div>
 </div>
 <div id="compareBar" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:85;background:var(--c-ink);color:#fff;padding:12px 20px"><div class="container row-between"><span id="compareText">Compare products</span><a class="btn btn-sm btn-outline" style="border-color:#fff;color:#fff" href="/shop">Continue shopping</a></div></div>
