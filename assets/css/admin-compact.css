@@ -144,3 +144,109 @@
 .admin-grid-2 {
   align-items: start;
 }
+
+/* ------------------------------------------------------------------
+   Phone layout: the order/product lists turned into 8-line cards, so a
+   single order filled the screen and a 20-order day looked messy.
+   Below 720px each row is now a tight two-column card.
+   ------------------------------------------------------------------ */
+@media (max-width: 860px) {
+  /* Filter bar: search full width, the rest in pairs, one Filter button. */
+  .admin-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .admin-toolbar > .input[type="search"],
+  .admin-toolbar > input[name="q"],
+  .admin-toolbar > .input[name="q"] {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .admin-toolbar > .input[type="date"] {
+    min-width: 0;
+    width: 100%;
+  }
+  .admin-toolbar > .select {
+    min-width: 0;
+    width: 100%;
+  }
+  .admin-toolbar > button,
+  .admin-toolbar > .btn {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  /* Cards: label + value on one line, no per-cell dividers, so one order
+     takes ~150px instead of ~500px. */
+  .admin-table.as-cards thead { display: none; }
+  .admin-table.as-cards tbody tr {
+    padding: 9px 12px;
+  }
+  .admin-table.as-cards td {
+    padding: 1px 0;
+    gap: 8px;
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: center;
+    font-size: 12.5px;
+    line-height: 1.45;
+    border-bottom: 0;
+  }
+  .admin-table.as-cards td::before {
+    font-size: 9.5px;
+    letter-spacing: .06em;
+    color: var(--c-subtle);
+  }
+  .admin-table.as-cards td img {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .admin-table.as-cards td .text-subtle {
+    font-size: 10.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-table.as-cards td .badge {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+  /* The payment cell repeats the status badge that already has its own row. */
+  .admin-table.as-cards td[data-label="Payment"] .badge { display: none; }
+  /* First cell is the record title. */
+  .admin-table.as-cards td:first-child {
+    padding-bottom: 6px;
+    margin-bottom: 3px;
+    border-bottom: 1px dashed var(--c-border);
+    font-weight: 600;
+  }
+  .admin-table.as-cards td:first-child::before { color: var(--c-brand-dark); }
+  .admin-table.as-cards td:last-child { padding-top: 7px; }
+  .admin-table.as-cards td:last-child .btn-sm { min-height: 30px; }
+  .admin-table.as-cards tbody { gap: 8px; }
+  .admin-table.as-cards tbody tr + tr { margin-top: 0; }
+}
+
+/* ------------------------------------------------------------------
+   Dashboard polish: equal-height KPI cards, numbers that line up.
+   ------------------------------------------------------------------ */
+.dash-kpi {
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dash-kpi > strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.dash-kpi .dash-kpi-sub {
+  margin-top: auto;
+}
+.dash-kpi .dash-delta {
+  align-self: flex-start;
+}
+@media (max-width: 640px) {
+  .dash-kpi { min-height: 0; }
+}

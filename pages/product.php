@@ -60,7 +60,6 @@ require APP_ROOT . '/includes/header.php';
       </div>
     </div>
     <?php if (!empty($p['video_url'])): ?><div style="margin-top:var(--sp-4)"><video controls style="width:100%;border-radius:var(--radius)" src="<?= Helpers::e($p['video_url']) ?>"></video></div><?php endif; ?>
-    <div class="gallery-hint">Tap the photo to zoom · swipe to browse</div>
   </div>
   <div class="pdp-summary">
     <div class="pdp-kicker"><span class="eyebrow"><?= Helpers::e($p['brand_name'] ?? 'AllStore') ?></span><?php if (!empty($p['category_name'])): ?><span class="badge badge-brand"><?= Helpers::e($p['category_name']) ?></span><?php endif; ?></div>

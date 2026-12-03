@@ -44,7 +44,7 @@ $deltaDays = (int)$d['days'];
 $kpi = static function(string $label,string $value,string $iconName,bool $accent=false,string $sub='',?float $delta=null) use ($deltaDays): string {
     $deltaHtml = '';
     if ($delta === INF) {
-        $deltaHtml = '<span class="dash-delta up">▲ new<em>no sales in the previous '.max(1,$deltaDays).'d</em></span>';
+        $deltaHtml = '<span class="dash-delta up">▲ new<em>none in the previous '.max(1,$deltaDays).' days</em></span>';
     } elseif ($delta !== null && is_finite($delta)) {
         $up = $delta >= 0;
         $deltaHtml = '<span class="dash-delta '.($up ? 'up' : 'down').'">'.($up ? '▲' : '▼').' '.number_format(abs($delta), 1).'%<em>vs previous '.max(1,$deltaDays).'d</em></span>';

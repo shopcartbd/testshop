@@ -5,6 +5,48 @@
  * The chosen variant also drives the price, SKU, stock line and the gallery
  * image, so what the shopper sees is what goes into the cart.
  */
+/* Gallery: thumbnails switch the main image, and a swipe on the photo does the
+ * same. This runs on every product page, with or without size options — it used
+ * to live behind the option-group guard, so products without variants had dead
+ * thumbnails. */
+(() => {
+  'use strict';
+  const mainWrap = document.querySelector('[data-pdp-main]');
+  const mainImg = mainWrap ? mainWrap.querySelector('img') : null;
+  const thumbs = Array.from(document.querySelectorAll('[data-pdp-thumb]'));
+  if (mainImg && thumbs.length) {
+    const show = (index) => {
+      const thumb = thumbs[(index + thumbs.length) % thumbs.length];
+      const url = thumb.getAttribute('data-pdp-thumb');
+      if (!url) return;
+      mainImg.src = url;
+      const alt = thumb.getAttribute('data-pdp-alt');
+      if (alt) mainImg.alt = alt;
+      mainWrap.classList.remove('zoomed');
+      thumbs.forEach((t) => {
+        const on = t === thumb;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      current = thumbs.indexOf(thumb);
+    };
+    let current = Math.max(0, thumbs.findIndex((t) => t.classList.contains('active')));
+    thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+    // Touch swipe left/right on the main photo.
+    let startX = 0; let startY = 0;
+    mainWrap.addEventListener('touchstart', (e) => {
+      const t = e.changedTouches[0]; startX = t.clientX; startY = t.clientY;
+    }, { passive: true });
+    mainWrap.addEventListener('touchend', (e) => {
+      if (thumbs.length < 2) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX; const dy = t.clientY - startY;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return;
+      show(current + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+})();
+
 (() => {
   'use strict';
   const groups = Array.from(document.querySelectorAll('[data-option-group][data-option-required]'));

@@ -1,0 +1,121 @@
+/* ===================================================================
+   Storefront polish v3 (additive, 2026-12-03)
+   Small, deliberate refinements — typography rhythm, card alignment,
+   focus states and hover polish. Nothing here changes layout structure
+   or hides content; it only makes the existing components sit together
+   more like a professional storefront.
+   =================================================================== */
+
+/* 1. Type rhythm ---------------------------------------------------- */
+.page-product h1,
+.section-head h2,
+.pdp-summary h1 {
+  letter-spacing: -.022em;
+}
+.section-head h2 {
+  font-size: clamp(1.35rem, 1.1rem + .55vw, 1.75rem);
+}
+.section-head p {
+  color: var(--c-muted);
+  font-size: .925rem;
+}
+.eyebrow,
+.pdp-kicker .eyebrow {
+  letter-spacing: .14em;
+  font-weight: 700;
+}
+
+/* 2. Product cards: equal heights, tidy price row ------------------- */
+.product-card {
+  height: 100%;
+}
+.product-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.6em;
+  line-height: 1.3;
+}
+.product-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 1.6em;
+}
+.product-price .now {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+.product-price .off {
+  margin-left: auto;
+  font-weight: 700;
+}
+.product-card .product-add .btn {
+  width: 100%;
+}
+.product-card:hover .product-media img {
+  transform: scale(1.02);
+}
+
+/* 3. Category tiles: gentle lift ----------------------------------- */
+.category-tile {
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.category-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--c-brand-tint-2, #cfe6dc);
+  box-shadow: 0 12px 28px -20px rgba(11, 61, 46, .45);
+}
+
+/* 4. Flash sale band ---------------------------------------------- */
+.flash-shell h2 {
+  letter-spacing: -.02em;
+}
+.flash-shell .section-head p {
+  color: #bcd6cb;
+}
+
+/* 5. Buttons & focus states (keyboard accessibility) --------------- */
+.btn:focus-visible,
+.product-card:focus-within,
+.variant-option:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.btn {
+  letter-spacing: .005em;
+}
+
+/* 6. Sticky PDP buy bar ------------------------------------------- */
+.pdp-sticky-bar {
+  box-shadow: 0 -14px 30px -24px rgba(9, 40, 32, .5);
+}
+
+/* 7. Footer breathing room ---------------------------------------- */
+.footer {
+  border-top: 1px solid var(--c-border);
+}
+.footer h4 {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-size: .7rem;
+}
+.footer a {
+  line-height: 1.9;
+}
+
+/* 8. Reduce motion for people who ask for it ---------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .section,
+  .product-card,
+  .category-tile {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

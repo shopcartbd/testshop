@@ -35,10 +35,14 @@ function render_home_section(array $s): string
             $out .= '<div class="category-strip">' . implode('', array_map('category_tile', $d['categories'] ?? [])) . '</div>';
             break;
         case 'flash_sale':
-            $out .= '<div class="flash-shell"><div class="section-head"><div><h2>' . Helpers::e($title ?: 'Flash sale') . '</h2><p>' . Helpers::e($sub) . '</p></div>'
-                . '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="countdown" data-countdown="' . Helpers::e($d['countdown'] ?? '') . '">'
+            // The countdown only makes sense when a closing time is configured.
+            // Rendering four "00" boxes otherwise looked like a broken widget.
+            $countdownAt = trim((string)($d['countdown'] ?? ''));
+            $countdownHtml = $countdownAt === '' ? '' : '<div class="countdown" data-countdown="' . Helpers::e($countdownAt) . '">'
                 . '<div class="cd-box"><strong data-cd>00</strong><span>Days</span></div><div class="cd-box"><strong data-cd>00</strong><span>Hrs</span></div>'
-                . '<div class="cd-box"><strong data-cd>00</strong><span>Min</span></div><div class="cd-box"><strong data-cd>00</strong><span>Sec</span></div></div>'
+                . '<div class="cd-box"><strong data-cd>00</strong><span>Min</span></div><div class="cd-box"><strong data-cd>00</strong><span>Sec</span></div></div>';
+            $out .= '<div class="flash-shell"><div class="section-head"><div><h2>' . Helpers::e($title ?: 'Flash sale') . '</h2><p>' . Helpers::e($sub) . '</p></div>'
+                . '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">' . $countdownHtml
                 . '<a class="section-link" style="color:#fff" href="/flash-sale">View all ' . icon('arrow-right',15) . '</a></div></div>'
                 . product_grid($d['products'] ?? [], '4') . '</div>';
             break;
