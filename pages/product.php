@@ -44,7 +44,7 @@ $page = [
     'description'=>$p['seo_description'] ?: Helpers::truncate((string)$p['short_description'], 160),
     'og_image'=>$p['image_url'] ?: '/assets/img/hero-marketplace.jpg',
     'body_class'=>'page-product',
-    'extra_css'=>['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261203h'],
+    'extra_css'=>['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261203i'],
 ];
 require APP_ROOT . '/includes/header.php';
 ?>
@@ -139,22 +139,27 @@ require APP_ROOT . '/includes/header.php';
     <button type="button" class="btn btn-dark btn-lg pdp-buynow" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= $effStock <= 0 ? 'disabled' : '' ?>>Buy now</button>
     <ul class="pdp-trust">
       <?php if ($delivery['enabled']):
-        // Real, per-area charges — a bare "from" figure left shoppers guessing which
-        // area it belonged to, so each configured zone is named here.
-        $zoneShort = ['dhaka_city' => 'Dhaka', 'dhaka_sub_area' => 'Sub-area', 'outside_dhaka' => 'Outside'];
+        // Real, per-area charges and the same 1–3 / 3–6 day windows checkout
+        // promises, so nobody has to guess when the parcel arrives.
+        $zoneShort = ['dhaka_city' => 'Dhaka', 'dhaka_sub_area' => 'Dhaka sub-area', 'outside_dhaka' => 'Outside Dhaka'];
         $symbol = Helpers::currencySymbol();
         $shortMoney = static function (int $cents) use ($symbol): string {
             $amount = rtrim(rtrim(number_format($cents / 100, 2, '.', ''), '0'), '.');
             return $symbol . $amount;
         };
-        $zoneBits = [];
-        foreach (($delivery['zones'] ?? []) as $zone) {
-            $charge = (int)($zone['charge_cents'] ?? 0);
-            $zoneBits[] = ($zoneShort[$zone['key']] ?? $zone['label']) . ' ' . ($charge > 0 ? $shortMoney($charge) : 'free');
-        }
-        $freeNote = (int)$delivery['free_over_cents'] > 0 ? '· Free over ' . $delivery['free_over_label'] : '';
       ?>
-      <li><?= icon('truck',18) ?><span><strong>Delivery</strong><?= Helpers::e(implode(' · ', $zoneBits)) ?><?= $freeNote !== '' ? ' ' . Helpers::e($freeNote) : '' ?></span></li>
+      <li class="pdp-ship">
+        <?= icon('truck',18) ?>
+        <span class="pdp-ship-body">
+          <strong>Delivery estimate</strong>
+          <span class="pdp-ship-zones">
+            <?php foreach (($delivery['zones'] ?? []) as $zone): $charge = (int)($zone['charge_cents'] ?? 0); ?>
+            <span class="pdp-ship-zone"><em><?= Helpers::e($zoneShort[$zone['key']] ?? $zone['label']) ?></em><span><?= Helpers::e($charge > 0 ? $shortMoney($charge) : 'Free') ?> · <?= (int)$zone['eta_min'] ?>–<?= (int)$zone['eta_max'] ?> days</span></span>
+            <?php endforeach; ?>
+          </span>
+          <?php if ((int)$delivery['free_over_cents'] > 0): ?><span class="pdp-ship-note">Free delivery over <?= Helpers::e($delivery['free_over_label']) ?></span><?php endif; ?>
+        </span>
+      </li>
       <?php endif; ?>
       <?php if ((int)$p['return_eligible'] === 1 && (int)$p['return_days'] > 0): ?>
       <li><?= icon('rotate',18) ?><span><strong>Returns</strong><?= (int)$p['return_days'] ?>-day easy return</span></li>

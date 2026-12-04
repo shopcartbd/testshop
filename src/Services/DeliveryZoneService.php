@@ -171,11 +171,16 @@ final class DeliveryZoneService
         $config = self::all();
         $zones = [];
         foreach (self::ZONES as $key => $label) {
+            // Same estimates rateForLocation() promises at checkout, so the
+            // product page and the checkout never disagree.
+            $outside = $key === 'outside_dhaka';
             $zones[] = [
                 'key' => $key,
                 'label' => $label,
                 'charge_cents' => (int)$config['rates'][$key],
                 'charge_label' => Helpers::money((int)$config['rates'][$key]),
+                'eta_min' => $outside ? 3 : 1,
+                'eta_max' => $outside ? 6 : 3,
             ];
         }
         return [
