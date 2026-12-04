@@ -137,6 +137,7 @@
         // Payment cards quote an amount, so they must follow the new total.
         if (json.data.totals && json.data.totals.cents) {
           document.dispatchEvent(new CustomEvent('checkout-totals', { detail: json.data.totals.cents }));
+          document.dispatchEvent(new CustomEvent('checkout-zone', { detail: json.data.zone || {} }));
         }
       })
       .catch(() => {
@@ -204,6 +205,17 @@
       }
     }
   };
+
+  document.addEventListener('checkout-zone', (event) => {
+    const zone = event.detail || {};
+    const line = form.querySelector('[data-pay-arrival-wrap]');
+    const text = form.querySelector('[data-pay-arrival]');
+    if (!line || !text) return;
+    const estimate = String(zone.estimate || '');
+    const known = estimate !== '' && zone.label && zone.label !== 'Select delivery area';
+    text.textContent = known ? estimate : '';
+    line.hidden = !known;
+  });
 
   form.addEventListener('change', (event) => {
     if (event.target && event.target.name === 'payment_method') sync();

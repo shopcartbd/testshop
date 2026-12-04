@@ -31,6 +31,7 @@ Response::ok('Delivery options updated.', [
         'label' => (string)($zoneRate['zone_label'] ?? ''),
         'cost_label' => (string)($zoneRate['cost_label'] ?? Helpers::money(0)),
         'note' => (string)($zoneRate['zone_note'] ?? ''),
+        'estimate' => (string)($zoneRate['estimate'] ?? ''),
         'free' => (bool)($zoneRate['free'] ?? false),
     ],
     'totals' => api_formatted_totals($totals) + [

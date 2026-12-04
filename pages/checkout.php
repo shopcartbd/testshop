@@ -85,6 +85,7 @@ $payChosen = (string)($old['payment_method'] ?? '');
 $payAvailable = array_column($payMethods, 'id');
 if (!in_array($payChosen, $payAvailable, true)) { $payChosen = (string)($payMethods[0]['id'] ?? ''); }
 $arrivalNote = (string)($zoneRate['estimate'] ?? '');
+$zoneResolved = $zoneLabel !== '' && $zoneLabel !== 'Select delivery area' && $arrivalNote !== '';
 $payNote = (string)ManualPayService::all()['note'];
 $walletNumbers = [];
 foreach (ManualPayService::wallets() as $wk => $wv) { $walletNumbers[$wk] = $wv; }
@@ -182,7 +183,7 @@ if ($payMethods === []) {
         echo '<span class="pay-details">';
         if ($kind === 'cod') {
             echo '<span class="pay-line">'.icon('banknote',16).'<span>Nothing to pay now — hand <span data-pay-due="'.$later.'">'.Helpers::money($later).'</span> to the delivery rider.</span></span>';
-            if ($arrivalNote !== '') { echo '<span class="pay-line">'.icon('truck',16).'<span>'.Helpers::e($arrivalNote).'</span></span>'; }
+            echo '<span class="pay-line" data-pay-arrival-wrap'.($zoneResolved ? '' : ' hidden').'>'.icon('truck',16).'<span data-pay-arrival>'.Helpers::e($arrivalNote).'</span></span>';
         } elseif ($kind === 'advance') {
             echo '<span class="pay-line">'.icon('banknote',16).'<span>Send <span data-pay-now="'.$payNow.'">'.Helpers::money($payNow).'</span> (the delivery charge) to one of these numbers, then enter the TrxID below. The rest — <span data-pay-due="'.$later.'">'.Helpers::money($later).'</span> — is paid when the parcel arrives.</span></span>';
             checkout_wallet_numbers($walletNumbers, $payNow);
