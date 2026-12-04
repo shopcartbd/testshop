@@ -62,6 +62,14 @@ final class UploadService
         [$name, $mime] = Security::validateUpload($file, $allowPdf);
         $bucket = $private ? (string)Config::get('supabase.private_bucket') : (string)Config::get('supabase.public_bucket');
         $tmp = (string)$file['tmp_name'];
+        // Private files (PDF attachments, digital goods) normally live in
+        // Supabase Storage. On a deployment where that bucket is not set up yet,
+        // Cloudinary takes the file so the upload never dead-ends — and again
+        // only the returned URL is written to the database.
+        if ($private && !self::configured() && CloudinaryService::configured()) {
+            Logger::log('warning', 'storage.private_fallback_cloudinary', ['mime'=>$mime]);
+            return CloudinaryService::uploadDocument($file)['secure_url'];
+        }
         if (self::configured()) {
             $endpoint = (string)Config::get('supabase.url') . '/storage/v1/object/' . rawurlencode($bucket) . '/' . $name;
             $secret = (string)Config::get('supabase.secret');

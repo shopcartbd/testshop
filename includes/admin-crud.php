@@ -210,7 +210,8 @@ function admin_crud_page(array $cfg): void
             // receives the resulting secure URL.
             echo '<input class="input" type="file" name="'.Helpers::e($key).'_file" accept="image/jpeg,image/png,image/webp" style="margin-top:8px"'
                 . ' data-media-upload="1" data-media-endpoint="'.Helpers::e(Helpers::url('/api/admin/media/upload')).'"'
-                . ' data-media-target="#f_'.Helpers::e($key).'" data-media-csrf="'.Helpers::e(Session::csrfToken()).'">';
+                . ' data-media-target="#f_'.Helpers::e($key).'" data-media-csrf="'.Helpers::e(Session::csrfToken()).'">'
+                . '<span class="field-hint">'.Helpers::e(admin_media_hint()).'</span>';
             if ($v !== '') { $url = UploadService::url($v); echo '<img src="'.Helpers::e($url !== '' ? $url : $v).'" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;margin-top:8px">'; }
         } elseif ($type === 'password_hash') {
             echo '<input class="input" type="password" id="f_'.Helpers::e($key).'" name="password" autocomplete="new-password" minlength="10"'.($row===[]?' required':'').'><span class="field-hint">'.($row!==[]?'Leave blank to keep the current password.':'At least 10 characters with a letter and a number.').'</span>';
@@ -293,4 +294,17 @@ function admin_status(array $r, string $key = 'status'): string
     }
     $v = (string)($r[$key] ?? '');
     return '<span class="badge '.(in_array($v,['active','paid','delivered','approved','completed'],true)?'badge-success':(in_array($v,['pending','processing','draft'],true)?'badge-warning':'badge-neutral')).'">'.Helpers::e(ucwords(str_replace('_',' ',$v))).'</span>';
+}
+
+/** One sentence shown under every image picker in the admin panel. */
+function admin_media_hint(): string
+{
+    $status = \AllStore\Services\UploadService::status();
+    if ($status['provider'] === 'cloudinary') {
+        return 'Saved to Cloudinary (' . (string)$status['cloudinary']['cloud_name'] . ') · only the URL is stored in the database.';
+    }
+    if ($status['ready']) {
+        return 'Saved to ' . (string)$status['label'] . ' · only the URL is stored in the database.';
+    }
+    return 'Image storage is not configured on the server.';
 }

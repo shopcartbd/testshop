@@ -13,7 +13,7 @@ $page = [
     'title' => ($sale ? (string)$sale['name'] : 'Flash sale') . ' · AllStore',
     'description' => 'Limited-time prices on selected products.',
     'body_class' => 'page-flash',
-    'extra_css' => ['/assets/css/flash.css?v=20261125b'],
+    'extra_css' => ['/assets/css/flash.css?v=20261126b'],
     'extra_js' => ['/assets/js/flash.js?v=20261125a'],
 ];
 require APP_ROOT . '/includes/header.php';

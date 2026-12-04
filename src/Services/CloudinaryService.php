@@ -155,6 +155,72 @@ final class CloudinaryService
         ];
     }
 
+    /**
+     * Upload a non-image document (PDF/attachment) so private files still work
+     * on a host where Supabase Storage is not configured. Cloudinary keeps the
+     * file; the database only ever stores the returned URL.
+     *
+     * @return array{secure_url:string,public_id:string,provider:string}
+     */
+    public static function uploadDocument(array $file): array
+    {
+        if (!self::configured()) {
+            throw new AppException('File storage is not configured on the server.', 503);
+        }
+        [, $mime] = Security::validateUpload($file, true);
+        $tmp = (string)($file['tmp_name'] ?? '');
+        $binary = $tmp !== '' ? (string)@file_get_contents($tmp) : '';
+        if ($binary === '') { throw new AppException('The file could not be read. Please try again.', 400); }
+        $timestamp = time();
+        $params = [
+            'folder' => self::folder() . '/files',
+            'public_id' => 'file-' . gmdate('Ymd') . '-' . Helpers::token(10),
+            'timestamp' => $timestamp,
+        ];
+        $fields = $params + [
+            'api_key' => self::apiKey(),
+            'signature' => self::signature($params, self::apiSecret()),
+            'file' => 'data:' . $mime . ';base64,' . base64_encode($binary),
+        ];
+        $endpoint = self::base() . '/' . rawurlencode(self::cloudName()) . '/auto/upload';
+        [$status, $body, $err] = Http::request('POST', $endpoint, [
+            'Content-Type: application/x-www-form-urlencoded',
+            'Accept: application/json',
+        ], http_build_query($fields), 30);
+        $data = json_decode($body, true);
+        if ($status < 200 || $status >= 300 || !is_array($data) || empty($data['secure_url'])) {
+            Logger::log('error', 'cloudinary.file_upload_failed', ['status'=>$status, 'detail'=>mb_substr(Security::redact($body . ' ' . $err), 0, 180)]);
+            throw new AppException('The file could not be stored. Please try again.', 502);
+        }
+        return ['secure_url'=>(string)$data['secure_url'], 'public_id'=>(string)($data['public_id'] ?? ''), 'provider'=>'cloudinary'];
+    }
+
+    /**
+     * Read-only health check used by Admin → Setup guide: are these credentials
+     * really valid, and how many images does the folder hold? Uses the Admin API
+     * (HTTP basic auth), so nothing is uploaded and nothing is changed.
+     *
+     * @return array{ok:bool,total:int,error:string}
+     */
+    public static function ping(): array
+    {
+        if (!self::configured()) {
+            return ['ok'=>false, 'total'=>0, 'error'=>'Cloudinary credentials are missing: ' . implode(', ', self::missingEnv())];
+        }
+        $url = self::base() . '/' . rawurlencode(self::cloudName()) . '/resources/image?max_results=1&prefix=' . rawurlencode(self::folder());
+        [$status, $body, $err] = Http::request('GET', $url, [
+            'Authorization: Basic ' . base64_encode(self::apiKey() . ':' . self::apiSecret()),
+            'Accept: application/json',
+        ], '', 15);
+        $data = json_decode($body, true);
+        if ($status < 200 || $status >= 300 || !is_array($data)) {
+            Logger::log('warning', 'cloudinary.ping_failed', ['status'=>$status]);
+            $msg = is_array($data) ? (string)($data['error']['message'] ?? '') : '';
+            return ['ok'=>false, 'total'=>0, 'error'=>self::failureMessage($status, $msg)];
+        }
+        return ['ok'=>true, 'total'=>(int)($data['total_count'] ?? count($data['resources'] ?? [])), 'error'=>''];
+    }
+
     /** Human, credential-free error text for the admin flash message. */
     private static function failureMessage(int $status, string $apiMessage = ''): string
     {

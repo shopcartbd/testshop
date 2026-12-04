@@ -16,14 +16,16 @@
   --mk-line: #e8ecee;
   --mk-ink: #1f2a30;
   --mk-ink-2: #5b6b73;
-  --mk-price: #c2185b;
-  --mk-price-soft: #fdeef5;
+  --mk-price: #0f7b4f;
+  --mk-price-soft: #eaf6f0;
+  --mk-deal-bg: #eaf6f0;
+  --mk-deal-ink: #0f7b4f;
   --mk-cta-bg: #d5eef4;
   --mk-cta-bg-hover: #c0e5ee;
   --mk-cta-line: #b6dfe9;
   --mk-cta-ink: #0b4d5a;
-  --mk-ribbon-1: #f43f5e;
-  --mk-ribbon-2: #db2777;
+  --mk-ribbon-1: #17805c;
+  --mk-ribbon-2: #0d483a;
   --mk-verified-bg: #eef3ff;
   --mk-verified-ink: #1d4ed8;
 }
@@ -206,14 +208,14 @@ body:not(.page-home) .product-card:hover {
 .product-price .off {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--mk-price);
-  font-size: 11px;
+  gap: 3px;
+  padding: 2px 6px 2px 5px;
+  border-radius: 5px;
+  background: var(--mk-deal-bg);
+  color: var(--mk-deal-ink);
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0;
+  letter-spacing: .01em;
   line-height: 1.2;
 }
 .product-price .off svg { width: 10px; height: 10px; }
@@ -232,7 +234,7 @@ body:not(.page-home) .product-card:hover {
   line-height: 1.2;
 }
 .product-card.has-deal .product-price .now,
-.product-card.is-flash-deal .product-price .now { color: var(--mk-price); }
+.product-card.is-flash-deal .product-price .now { color: var(--mk-ink); }
 
 .product-stock-chip {
   display: inline-flex;
@@ -242,8 +244,8 @@ body:not(.page-home) .product-card:hover {
   margin-top: 3px;
   padding: 2px 7px;
   border-radius: 5px;
-  background: #fff1f2;
-  color: #be123c;
+  background: #fff8e9;
+  color: #96580a;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .01em;
@@ -253,8 +255,8 @@ body:not(.page-home) .product-card:hover {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #e11d48;
-  box-shadow: 0 0 0 3px rgba(225, 29, 72, .14);
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, .16);
 }
 
 /* -------------------------------------------------------------------- CTA */
@@ -326,7 +328,9 @@ body:not(.page-home) .product-card:hover {
 html[data-theme="dark"] {
   --mk-line: #2a363b;
   --mk-ink: #eef3f4;
-  --mk-price: #ff5d94;
+  --mk-price: #57d3a3;
+  --mk-deal-bg: #123128;
+  --mk-deal-ink: #67dcaa;
   --mk-cta-bg: #12333b;
   --mk-cta-bg-hover: #17414b;
   --mk-cta-line: #1d4b56;
@@ -345,9 +349,9 @@ html[data-theme="dark"] .product-media img { background: #1d2a2f; }
 html[data-theme="dark"] .product-price .was { color: #8b979d; }
 html[data-theme="dark"] .product-price .now { color: var(--mk-ink); }
 html[data-theme="dark"] .product-card.has-deal .product-price .now,
-html[data-theme="dark"] .product-card.is-flash-deal .product-price .now { color: var(--mk-price); }
+html[data-theme="dark"] .product-card.is-flash-deal .product-price .now { color: var(--mk-ink); }
 html[data-theme="dark"] .product-quick button { background: rgba(30, 44, 49, .92); border-color: #2f3d43; color: #b9c6cb; }
-html[data-theme="dark"] .product-stock-chip { background: #3a1b25; color: #ff9db4; }
+html[data-theme="dark"] .product-stock-chip { background: #35291a; color: #f3c079; }
 html[data-theme="dark"] .product-cta.is-muted,
 html[data-theme="dark"] .product-cta.is-muted:hover { background: #212d32; border-color: #2c393f; color: #7d8a90; }
 

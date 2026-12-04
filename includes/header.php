@@ -68,7 +68,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <link rel="manifest" href="/assets/img/site.webmanifest">
 <meta name="theme-color" content="#14624f">
 <link rel="stylesheet" href="/assets/css/tokens.css">
-<link rel="stylesheet" href="/assets/css/app.css?v=20261125d">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261126a">
 <link rel="stylesheet" href="/assets/css/responsive.css?v=20261125d">
 <link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261203b">
 <link rel="stylesheet" href="/assets/css/ui-v2.css?v=20261203b">
@@ -78,7 +78,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <script src="/assets/js/theme-boot.js?v=20261203b"></script>
 <?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/css/home-v2.css?v=20261125b"><?php else: ?><link rel="stylesheet" href="/assets/css/polish.css?v=20261125a"><?php endif; ?>
 <link rel="stylesheet" href="/assets/css/polish-v3.css?v=20261125b">
-<link rel="stylesheet" href="/assets/css/cards.css?v=20261126a">
+<link rel="stylesheet" href="/assets/css/cards.css?v=20261126b">
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
 </head>
 <body class="<?= Helpers::e((string)$page['body_class']) ?>" data-csrf="<?= Helpers::e(Session::csrfToken()) ?>" data-logged-in="<?= Auth::check() ? '1' : '0' ?>" data-currency-symbol="<?= Helpers::e(Helpers::currencySymbol()) ?>">

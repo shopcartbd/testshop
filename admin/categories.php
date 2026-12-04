@@ -51,7 +51,7 @@ echo '</select></div>';
 echo '<div class="field"><label for="icon">Icon name</label><input class="input" id="icon" name="icon" value="'.$v('icon','box').'"></div>';
 echo '<div class="field"><label for="sort_order">Sort order</label><input class="input" type="number" id="sort_order" name="sort_order" value="'.$v('sort_order','0').'"></div>';
 echo '<div class="field span-2"><label for="description">Description</label><textarea class="textarea" id="description" name="description">'.$v('description').'</textarea></div>';
-echo '<div class="field"><label for="image_url">Image URL</label><input class="input" type="url" id="image_url" name="image_url" value="'.$v('image_url').'"><input class="input" type="file" name="image_file" accept="image/jpeg,image/png,image/webp" style="margin-top:8px"></div>';
+echo '<div class="field"><label for="image_url">Image URL</label><input class="input" type="url" id="image_url" name="image_url" value="'.$v('image_url').'"><input class="input" type="file" name="image_file" accept="image/jpeg,image/png,image/webp" style="margin-top:8px"><span class="field-hint">'.Helpers::e(admin_media_hint()).'</span></div>';
 echo '<div class="field"><label for="banner_url">Banner URL</label><input class="input" type="url" id="banner_url" name="banner_url" value="'.$v('banner_url').'"></div>';
 echo '<div class="field"><label for="seo_title">SEO title</label><input class="input" id="seo_title" name="seo_title" value="'.$v('seo_title').'"></div>';
 echo '<div class="field"><label for="seo_description">SEO description</label><input class="input" id="seo_description" name="seo_description" value="'.$v('seo_description').'"></div>';

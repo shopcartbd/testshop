@@ -229,7 +229,7 @@ if ($pick === null) {
     echo '<div class="flash-own-media">'
         . '<label class="flash-photo-drop" for="flash_files">' . icon('image', 26)
         . '<strong>Product photo</strong><span>Camera or gallery</span>'
-        . '<em>Up to 12 photos</em></label>'
+        . '<em>Up to 12 photos · saved to Cloudinary</em></label>'
         . '<input class="input" type="file" id="flash_files" name="flash_files[]" multiple accept="image/*"'
         . ' data-media-upload="1" data-media-endpoint="' . Helpers::e(Helpers::url('/api/admin/media/upload')) . '"'
         . ' data-media-target="#flash_images" data-media-preview="#flashPreview" data-media-csrf="' . Helpers::e(Session::csrfToken()) . '">'
