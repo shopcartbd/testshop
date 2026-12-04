@@ -103,7 +103,7 @@ foreach ($files as $f) {
     else { fail($f . ' missing'); }
 }
 $docker = (string)file_get_contents($root . '/Dockerfile');
-if (str_contains($docker, 'dunglas/frankenphp:1.14.0-php8.4-trixie')) { ok('Dockerfile base image is pinned'); }
+if (str_contains($docker, 'dunglas/frankenphp:1.14.1-php8.4-alpine')) { ok('Dockerfile base image is pinned'); }
 else { warn('Dockerfile base image is not the pinned 1.14.0-php8.4-trixie tag.'); }
 if (str_contains($docker, 'PORT=80') && str_contains($docker, '"frankenphp", "run"') && str_contains($docker, '/etc/caddy/Caddyfile')) { ok('Dockerfile listens via FrankenPHP on $PORT'); }
 else { fail('Dockerfile CMD/PORT shape changed; verify $PORT handling.'); }

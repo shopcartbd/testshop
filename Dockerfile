@@ -1,7 +1,7 @@
 # AllStore — Vercel Container Runtime / generic OCI deployment.
 # Official Vercel KB: root Dockerfile + FrankenPHP + Caddy listening on $PORT.
 # Pinned, patched FrankenPHP 1.14 / PHP 8.4 Debian image for reproducible builds.
-FROM dunglas/frankenphp:1.14.0-php8.4-trixie
+FROM dunglas/frankenphp:1.14.1-php8.4-alpine
 
 WORKDIR /app
 

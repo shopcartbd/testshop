@@ -35,7 +35,7 @@ $setupHandler = $read('api/handlers/setup-bootstrap.php');
 // Container image / build shape.
 $check($docker !== '' && $dockerVercel !== '', 'Dockerfile + Dockerfile.vercel exist');
 $check(hash('sha256', $docker) === hash('sha256', $dockerVercel), 'Dockerfile.vercel is byte-identical to Dockerfile');
-$check(str_contains($docker, 'FROM dunglas/frankenphp:1.14.0-php8.4-trixie'), 'FrankenPHP base image is pinned to patched 1.14.0/PHP 8.4 Debian');
+$check(str_contains($docker, 'FROM dunglas/frankenphp:1.14.1-php8.4-alpine'), 'FrankenPHP base image is pinned to patched 1.14.1/PHP 8.4 Alpine');
 $check(str_contains($docker, 'install-php-extensions') && str_contains($docker, 'pdo_pgsql') && str_contains($docker, 'curl'), 'Dockerfile installs pdo_pgsql + curl');
 $check(str_contains($docker, 'ENV APP_ENV=production') && str_contains($docker, 'PORT=80'), 'Dockerfile defaults to production + $PORT');
 $check(str_contains($docker, '"frankenphp", "run"') && str_contains($docker, '/etc/caddy/Caddyfile'), 'Dockerfile starts FrankenPHP with the copied Caddyfile');
