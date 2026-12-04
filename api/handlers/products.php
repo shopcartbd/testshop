@@ -30,6 +30,18 @@ foreach ($r['items'] as &$row) {
     }
 }
 unset($row);
+// Same option word the server-rendered cards use.
+$variableIds = [];
+foreach ($r['items'] as $row) {
+    if (is_array($row) && (string)($row['product_type'] ?? '') === 'variable') { $variableIds[] = (string)$row['id']; }
+}
+if ($variableIds !== []) {
+    $labels = CatalogRepository::variantLabels($variableIds);
+    foreach ($r['items'] as &$row) {
+        if (is_array($row) && isset($labels[(string)($row['id'] ?? '')])) { $row['variant_label'] = $labels[(string)$row['id']]; }
+    }
+    unset($row);
+}
 Response::ok('Products loaded.', [
  'items'=>api_safe_products($r['items']), 'total'=>$r['total'], 'page'=>$r['page'],
  'per_page'=>$r['per_page'], 'pages'=>$r['pages'], 'filters'=>$f,

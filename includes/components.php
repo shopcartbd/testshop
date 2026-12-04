@@ -5,6 +5,7 @@ use AllStore\Core\Helpers;
 use AllStore\Core\Auth;
 use AllStore\Services\CartService;
 use AllStore\Services\CustomerRepository;
+use AllStore\Models\CatalogRepository;
 
 if (!function_exists('component_bootstrap')) {
     function component_bootstrap(): void { require_once __DIR__ . '/icons.php'; }
@@ -173,6 +174,13 @@ function product_grid(array $products, string $columns = '4', array $opts = []):
 {
     if ($products === []) { return empty_state('package','No products found','Try adjusting your filters or explore another category.', '/shop', 'Browse all products'); }
     $cls = 'product-grid' . ($columns !== '4' ? ' grid-' . $columns : '');
+    // One lookup fills the option word for every card ("Choose size").
+    $missing = [];
+    foreach ($products as $row) { if (!isset($row['variant_label']) && (string)($row['product_type'] ?? '') === 'variable') { $missing[] = (string)$row['id']; } }
+    $labels = $missing === [] ? [] : CatalogRepository::variantLabels($missing);
+    foreach ($products as $k => $row) {
+        if (!isset($row['variant_label']) && isset($labels[(string)$row['id']])) { $products[$k]['variant_label'] = $labels[(string)$row['id']]; }
+    }
     $out = '<div class="' . $cls . '" data-product-grid>';
     foreach ($products as $p) { $out .= product_card($p, $opts); }
     return $out . '</div>';

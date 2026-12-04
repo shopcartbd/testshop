@@ -89,8 +89,9 @@
     const stock = Number(p.stock || 0);
     const stockChip = (stock > 0 && stock <= 8) ? '<span class="product-stock-chip">Only ' + stock + ' left</span>' : '';
     const variable = String(p.product_type || '') === 'variable';
+    const optionWord = p.variant_label ? String(p.variant_label) : 'options';
     const cta = variable
-      ? '<a class="product-cta is-select" href="' + href + '">Choose size</a>'
+      ? '<a class="product-cta is-select" href="' + href + '">Choose ' + esc(optionWord.toLowerCase()) + '</a>'
       : '<button type="button" class="product-cta" data-add-to-cart="' + esc(p.id) + '" data-qty="1">Add to Cart</button>';
     return '<article class="product-card' + (off ? ' has-deal' : '') + '">' +
       '<div class="product-media"><a class="product-link" href="' + href + '"><img src="' + image + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async"></a>' +

@@ -760,6 +760,43 @@ final class CatalogRepository
         return implode(', ', self::parseSizeLabels($text));
     }
 
+    /**
+     * Option-word per product for listing pages ("Size", "Colour", "Options"),
+     * resolved in ONE query for every card on the page so the button can read
+     * "Choose size" instead of a vague "Choose options".
+     *
+     * @param array<int,string> $productIds
+     * @return array<string,string>
+     */
+    public static function variantLabels(array $productIds): array
+    {
+        $ids = [];
+        foreach ($productIds as $id) {
+            $id = (string)$id;
+            if ($id !== '') { $ids[$id] = $id; }
+        }
+        if ($ids === []) { return []; }
+        $ph = [];
+        $params = [];
+        $i = 0;
+        foreach ($ids as $id) {
+            $key = ':v' . $i;
+            $ph[] = $key;
+            $params[$key] = $id;
+            $i++;
+        }
+        $rows = Database::all('SELECT product_id, name, options FROM product_variants
+            WHERE is_active=1 AND product_id IN (' . implode(',', $ph) . ')', $params);
+        $grouped = [];
+        foreach ($rows as $row) { $grouped[(string)$row['product_id']][] = $row; }
+        $out = [];
+        foreach ($grouped as $pid => $variants) {
+            $label = self::variantGroupLabel($variants);
+            $out[$pid] = $label === 'Choose an option' ? 'options' : mb_strtolower($label);
+        }
+        return $out;
+    }
+
     /** Label for the PDP option group: "Size" when the options are sizes. */
     public static function variantGroupLabel(array $variants): string
     {
