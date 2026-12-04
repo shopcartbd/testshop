@@ -36,6 +36,13 @@ final class DeliveryZoneService
                 'dhaka_sub_area' => 9000,  // ৳90.00
                 'outside_dhaka' => 12000,  // ৳120.00
             ],
+            // Delivery window per zone, in days. Admin editable, and the same
+            // numbers drive the product page and the checkout.
+            'etas' => [
+                'dhaka_city' => ['min' => 1, 'max' => 3],
+                'dhaka_sub_area' => ['min' => 1, 'max' => 3],
+                'outside_dhaka' => ['min' => 3, 'max' => 6],
+            ],
             'free_over' => 0, // cents; 0 disables the free-delivery threshold
             // When the store default is BD, checkout asks only for name, phone,
             // district, thana and the full address. Admin can turn this off.
@@ -123,12 +130,34 @@ final class DeliveryZoneService
         foreach (array_keys(self::ZONES) as $zone) {
             $out['rates'][$zone] = max(0, min(10000000, (int)($rates[$zone] ?? $default['rates'][$zone])));
         }
+        $etas = isset($in['etas']) && is_array($in['etas']) ? $in['etas'] : [];
+        foreach (array_keys(self::ZONES) as $zone) {
+            $row = is_array($etas[$zone] ?? null) ? $etas[$zone] : [];
+            $min = max(0, min(45, (int)($row['min'] ?? $default['etas'][$zone]['min'])));
+            $max = max(0, min(45, (int)($row['max'] ?? $default['etas'][$zone]['max'])));
+            if ($max < $min) { $max = $min; }
+            $out['etas'][$zone] = ['min' => $min, 'max' => $max];
+        }
         $out['free_over'] = max(0, min(10000000, (int)($in['free_over'] ?? 0)));
         $out['simple_bd_checkout'] = array_key_exists('simple_bd_checkout', $in) ? ((int)$in['simple_bd_checkout'] ? 1 : 0) : (int)$default['simple_bd_checkout'];
         $out['city_matches'] = self::lines($in['city_matches'] ?? $default['city_matches']);
         $out['sub_area_matches'] = self::lines($in['sub_area_matches'] ?? $default['sub_area_matches']);
         $out['outside_matches'] = self::lines($in['outside_matches'] ?? []);
         return $out;
+    }
+
+    /** Days-to-deliver per zone, straight from the admin form (eta_<zone>_min|max). */
+    private static function adminEta(array $in, string $zone): array
+    {
+        $default = self::defaultConfig()['etas'][$zone];
+        $read = static function (string $key, int $fallback) use ($in): int {
+            $raw = trim((string)($in[$key] ?? ''));
+            if ($raw === '') { return $fallback; }
+            return max(0, min(45, (int)round((float)str_replace(',', '', $raw))));
+        };
+        $min = $read('eta_' . $zone . '_min', (int)$default['min']);
+        $max = $read('eta_' . $zone . '_max', (int)$default['max']);
+        return ['min' => $min, 'max' => max($min, $max)];
     }
 
     public static function fromAdmin(array $in): array
@@ -146,6 +175,11 @@ final class DeliveryZoneService
                 'dhaka_city' => $money('charge_dhaka_city', $default['rates']['dhaka_city']),
                 'dhaka_sub_area' => $money('charge_dhaka_sub_area', $default['rates']['dhaka_sub_area']),
                 'outside_dhaka' => $money('charge_outside_dhaka', $default['rates']['outside_dhaka']),
+            ],
+            'etas' => [
+                'dhaka_city' => self::adminEta($in, 'dhaka_city'),
+                'dhaka_sub_area' => self::adminEta($in, 'dhaka_sub_area'),
+                'outside_dhaka' => self::adminEta($in, 'outside_dhaka'),
             ],
             'free_over' => $money('free_over', $default['free_over']),
             'simple_bd_checkout' => !empty($in['simple_bd_checkout']) ? 1 : 0,
@@ -173,14 +207,13 @@ final class DeliveryZoneService
         foreach (self::ZONES as $key => $label) {
             // Same estimates rateForLocation() promises at checkout, so the
             // product page and the checkout never disagree.
-            $outside = $key === 'outside_dhaka';
             $zones[] = [
                 'key' => $key,
                 'label' => $label,
                 'charge_cents' => (int)$config['rates'][$key],
                 'charge_label' => Helpers::money((int)$config['rates'][$key]),
-                'eta_min' => $outside ? 3 : 1,
-                'eta_max' => $outside ? 6 : 3,
+                'eta_min' => (int)($config['etas'][$key]['min'] ?? 1),
+                'eta_max' => (int)($config['etas'][$key]['max'] ?? 3),
             ];
         }
         return [
@@ -317,13 +350,14 @@ final class DeliveryZoneService
         $freeOver = self::effectiveFreeOver($config);
         $free = $freeOver > 0 && $subtotalCents >= $freeOver;
         $cost = $free ? 0 : (int)$zone['charge_cents'];
-        $eta = $zone['key'] === 'outside_dhaka' ? '3–6 business days' : '1–3 business days';
+        $etaRow = (array)($config['etas'][$zone['key']] ?? ['min' => 1, 'max' => 3]);
+        $eta = (int)$etaRow['min'] . '–' . (int)$etaRow['max'] . ' business days';
         return [
             'id' => 'zone_' . $zone['key'], 'method' => 'zone_' . $zone['key'],
             'name' => $zone['label'] . ' delivery', 'zone_name' => 'Bangladesh',
             'cost_cents' => $cost, 'cost_label' => Helpers::money($cost), 'free' => $free,
-            'eta_min' => $zone['key'] === 'outside_dhaka' ? 3 : 1,
-            'eta_max' => $zone['key'] === 'outside_dhaka' ? 6 : 3,
+            'eta_min' => (int)$etaRow['min'],
+            'eta_max' => (int)$etaRow['max'],
             'estimate' => $free ? 'Free delivery applied · ' . $eta : $eta,
             'zone_key' => $zone['key'], 'zone_label' => $zone['label'],
             'zone_note' => $free

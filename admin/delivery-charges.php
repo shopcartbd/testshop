@@ -53,7 +53,16 @@ foreach ([
     'dhaka_sub_area'=>['charge_dhaka_sub_area','ঢাকা সাব-এরিয়া / Dhaka sub-area'],
     'outside_dhaka'=>['charge_outside_dhaka','ঢাকার বাহিরে / Outside Dhaka'],
 ] as $key=>[$field,$label]) {
-    echo '<div class="delivery-rate-card"><div class="zone-title">'.icon('truck',17).Helpers::e($label).'</div><div class="field"><label for="'.$field.'">Charge</label><div class="money-input"><span>'.Helpers::e(Helpers::currencySymbol()).'</span><input class="input" type="number" min="0" step="0.01" id="'.$field.'" name="'.$field.'" value="'.Helpers::e($money((int)$config['rates'][$key])).'" required></div></div></div>';
+    $eta = (array)($config['etas'][$key] ?? ['min' => 1, 'max' => 3]);
+    echo '<div class="delivery-rate-card"><div class="zone-title">'.icon('truck',17).Helpers::e($label).'</div>'
+        . '<div class="field"><label for="'.$field.'">Charge</label><div class="money-input"><span>'.Helpers::e(Helpers::currencySymbol()).'</span><input class="input" type="number" min="0" step="0.01" id="'.$field.'" name="'.$field.'" value="'.Helpers::e($money((int)$config['rates'][$key])).'" required></div></div>'
+        . '<div class="field"><label for="eta_'.$key.'_min">Delivery time (days)</label><div class="row" style="gap:8px;align-items:center">'
+        . '<input class="input" type="number" min="0" max="45" step="1" id="eta_'.$key.'_min" name="eta_'.$key.'_min" value="'.(int)$eta['min'].'" aria-label="Minimum days" style="max-width:96px">'
+        . '<span class="text-muted">to</span>'
+        . '<input class="input" type="number" min="0" max="45" step="1" id="eta_'.$key.'_max" name="eta_'.$key.'_max" value="'.(int)$eta['max'].'" aria-label="Maximum days" style="max-width:96px">'
+        . '<span class="field-hint" style="margin:0">days</span>'
+        . '</div><p class="field-hint">Shown on the product page and at checkout, e.g. “'.(int)$eta['min'].'–'.(int)$eta['max'].' days”.</p></div>'
+        . '</div>';
 }
 echo '</div>';
 echo '<div class="form-grid" style="margin-top:16px"><div class="field"><label for="free_over">Free delivery over</label><input class="input" type="number" min="0" step="0.01" id="free_over" name="free_over" value="'.Helpers::e($money((int)$config['free_over'])).'"><p class="field-hint">0 (or empty) = off. It must be at least the cheapest zone charge ('.Helpers::e(Helpers::money((int)$summary['minimum_charge_cents'])).'), otherwise every order would qualify for free delivery and the value is ignored.</p></div>';
