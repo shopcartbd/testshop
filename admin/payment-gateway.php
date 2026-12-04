@@ -10,20 +10,27 @@ use AllStore\Core\Response;
 use AllStore\Core\Logger;
 use AllStore\Core\AppException;
 use AllStore\Services\PaymentGatewayService;
+use AllStore\Services\ManualPayService;
 require_once APP_ROOT . '/includes/admin-crud.php';
 Auth::requireAdmin('settings.manage');
 
 if (Request::isPost()) {
     Session::requireCsrf();
     try {
+        $manualSaved = ManualPayService::save(Request::all());
         $saved = PaymentGatewayService::save(Request::all());
+        Logger::audit('admin.manual_payments.saved', 'settings', 'manual_pay_', $manualSaved);
         Logger::audit('admin.payment_gateway.saved', 'settings', PaymentGatewayService::KEY_PREFIX . 'provider', [
             'provider' => $saved['provider'], 'online_enabled' => $saved['online_enabled'],
         ]);
         $live = PaymentGatewayService::activeProvider();
-        Session::flash('success', $live !== ''
-            ? PaymentGatewayService::label($live) . ' is enabled and will appear at checkout.'
-            : 'Payment settings saved. Checkout keeps showing Cash on Delivery only.');
+        $walletNames = [];
+        foreach (ManualPayService::wallets() as $key => $wallet) { $walletNames[] = $wallet['label']; }
+        $parts = [];
+        if ($walletNames !== []) { $parts[] = implode(' + ', $walletNames) . ' shown at checkout'; }
+        if ($manualSaved['cod_advance'] === 'delivery' && ManualPayService::codEnabled()) { $parts[] = 'delivery charge collected up front'; }
+        if ($live !== '') { $parts[] = PaymentGatewayService::label($live) . ' online gateway live'; }
+        Session::flash('success', 'Payment settings saved. ' . ($parts !== [] ? implode(' · ', $parts) . '.' : 'Cash on Delivery is the only live option right now.'));
     } catch (AppException $e) {
         Session::flash('error', $e->getMessage());
     } catch (\Throwable $e) {
@@ -41,11 +48,13 @@ $baseUrl = rtrim((string)Config::get('app.url'), '/');
 
 admin_header(['title' => 'Payment settings', 'subtitle' => 'Cash on delivery and online payments', 'active' => 'payment-gateway']);
 
-echo '<div class="alert alert-info" style="margin-bottom:16px">' . icon('info', 16) . ' '
-    . ($liveProvider === ''
-        ? 'Online payment is <strong>not active</strong>. The checkout shows <strong>Cash on Delivery</strong> only — nothing to configure until you are ready.'
-        : 'Live online gateway: <strong>' . Helpers::e(PaymentGatewayService::label($liveProvider)) . '</strong>.')
-    . ' Secrets are stored masked and are never shown again.</div>';
+$walletSummary = [];
+foreach (ManualPayService::wallets() as $key => $wallet) { $walletSummary[] = '<strong>' . Helpers::e($wallet['label']) . '</strong>'; }
+echo '<div class="alert alert-info" style="margin-bottom:16px">' . icon('info', 16) . ' Checkout right now: '
+    . (ManualPayService::codEnabled() ? '<strong>Cash on Delivery</strong>' : '<span>Cash on Delivery off</span>')
+    . ($walletSummary !== [] ? ' + ' . implode(' + ', $walletSummary) . ' (TrxID, approved by you)' : '')
+    . ($liveProvider !== '' ? ' + <strong>' . Helpers::e(PaymentGatewayService::label($liveProvider)) . '</strong> online gateway' : '')
+    . '. Secrets are stored masked and are never shown again.</div>';
 
 echo '<form method="post">' . $csrf . '<input type="hidden" name="action" value="save">';
 
@@ -53,6 +62,40 @@ echo '<form method="post">' . $csrf . '<input type="hidden" name="action" value=
 echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:10px"><h3>Cash on Delivery (COD)</h3><span class="badge ' . ($config['cod_enabled'] ? 'badge-brand' : 'badge-neutral') . '">' . ($config['cod_enabled'] ? 'Active' : 'Off') . '</span></div>';
 echo '<label class="checkbox"><input type="checkbox" name="cod_enabled" value="1" ' . ($config['cod_enabled'] ? 'checked' : '') . '><span>Offer Cash on Delivery at checkout</span></label>';
 echo '<p class="field-hint" style="margin-top:8px">COD orders need no online payment. Confirm them from <a href="/admin/orders">Orders</a> — order status changes without marking the payment paid; mark “Cash received” after the courier hands over the cash.</p></div>';
+
+// ---------------- Manual mobile wallets ----------------
+$manual = ManualPayService::all();
+$codOn = ManualPayService::codEnabled();
+echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:4px"><h3>bKash &amp; Nagad — Send Money</h3>';
+$activeWallets = ManualPayService::wallets();
+echo '<span class="badge ' . ($activeWallets !== [] ? 'badge-brand' : 'badge-neutral') . '">' . ($activeWallets !== [] ? count($activeWallets) . ' at checkout' : 'Off') . '</span></div>';
+echo '<p class="field-hint" style="margin-bottom:14px">The customer sends the money to your number, types the TrxID at checkout, and the order stays <strong>pending</strong> until you approve the TrxID in <a href="/admin/orders">Orders</a>. A TrxID never confirms an order by itself.</p>';
+
+foreach (ManualPayService::WALLETS as $key => $meta) {
+    $on = (bool)$manual[$key . '_on'];
+    $number = (string)$manual[$key . '_number'];
+    $ready = $on && strlen(preg_replace('/\D/', '', $number) ?: '') >= 6;
+    echo '<div style="border:1px solid var(--c-border);border-radius:12px;padding:14px;margin-bottom:12px">';
+    echo '<div class="row-between wrap" style="margin-bottom:10px"><strong>' . Helpers::e($meta['label']) . '</strong>';
+    echo '<span class="badge ' . ($ready ? 'badge-brand' : 'badge-neutral') . '">' . ($ready ? 'At checkout' : ($on ? 'Add a number' : 'Off')) . '</span></div>';
+    echo '<label class="checkbox" style="margin-bottom:12px"><input type="checkbox" name="' . Helpers::e($key) . '_on" value="1" ' . ($on ? 'checked' : '') . '><span>Accept ' . Helpers::e($meta['label']) . ' at checkout</span></label>';
+    echo '<div class="form-grid"><div class="field"><label for="' . Helpers::e($key) . '_number">Number that receives the money</label>';
+    echo '<input class="input" type="tel" id="' . Helpers::e($key) . '_number" name="' . Helpers::e($key) . '_number" value="' . Helpers::e($number) . '" placeholder="01XXXXXXXXX" maxlength="24" autocomplete="off"></div>';
+    echo '<div class="field"><label for="' . Helpers::e($key) . '_type">Account type</label><select class="select" id="' . Helpers::e($key) . '_type" name="' . Helpers::e($key) . '_type">';
+    foreach (ManualPayService::ACCOUNT_TYPES as $type) {
+        echo '<option value="' . Helpers::e($type) . '" ' . ($manual[$key . '_type'] === $type ? 'selected' : '') . '>' . Helpers::e($type) . '</option>';
+    }
+    echo '</select></div></div></div>';
+}
+
+echo '<div class="form-grid" style="margin-top:4px"><div class="field span-2"><label for="cod_advance">When Cash on Delivery is used</label>';
+echo '<select class="select" id="cod_advance" name="cod_advance"' . ($codOn ? '' : ' disabled') . '>';
+foreach (ManualPayService::COD_ADVANCE_CHOICES as $value => $label) {
+    echo '<option value="' . Helpers::e($value) . '" ' . ($manual['cod_advance'] === $value ? 'selected' : '') . '>' . Helpers::e($label) . '</option>';
+}
+echo '</select><p class="field-hint">' . ($codOn ? '“Delivery charge only” takes the shipping charge by bKash/Nagad before dispatch, and the rest at the door.' : 'Turn Cash on Delivery on above to use this option.') . '</p></div>';
+echo '<div class="field span-2"><label for="manual_note">Note shown on the payment step (optional)</label>';
+echo '<textarea class="textarea" id="manual_note" name="manual_note" rows="2" maxlength="400" placeholder="e.g. Send money 10am–9pm. Verification usually takes under 30 minutes.">' . Helpers::e((string)$manual['note']) . '</textarea></div></div></div>';
 
 // ---------------- Online gateway ----------------
 echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:10px"><h3>Online payment gateway</h3><span class="badge ' . ($liveProvider !== '' ? 'badge-brand' : 'badge-neutral') . '">' . ($liveProvider !== '' ? 'Live' : 'Not configured') . '</span></div>';

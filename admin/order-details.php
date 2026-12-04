@@ -12,6 +12,7 @@ use AllStore\Core\AppException;
 use AllStore\Models\OrderRepository;
 use AllStore\Services\OrderMediaService;
 use AllStore\Services\DeliveryZoneService;
+use AllStore\Services\ManualPayService;
 require_once APP_ROOT . '/includes/admin-crud.php';
 Auth::requireAdmin('orders.manage');
 $number = Request::str('number','',80);
@@ -20,6 +21,7 @@ if (!$order) { http_response_code(404); throw new AppException('Order not found.
 $items = OrderRepository::items((string)$order['id']);
 $statusChoices = OrderRepository::statusChoices((string)$order['status']);
 $isCodOrder = strtolower((string)($order['payment_method'] ?? '')) === 'cod';
+$payMethod = strtolower((string)($order['payment_method'] ?? ''));
 if (Request::str('download_item','',80) !== '') {
     OrderMediaService::downloadOrderItem((string)$order['id'], Request::str('download_item','',80), $number);
 }
@@ -41,6 +43,47 @@ if (Request::isPost()) {
             Session::flash('success', ($isCodOrder && $status === 'confirmed' && (string)$order['payment_status'] !== 'paid')
                 ? 'COD order confirmed without marking payment paid.'
                 : 'Order status updated.');
+        } elseif ($action === 'approve_payment' || $action === 'reject_payment') {
+            // A shopper's TrxID is only a claim. This is the single place where a
+            // manual bKash/Nagad transfer becomes money: an administrator, with
+            // orders.manage, checks the wallet statement and presses Approve.
+            if (!in_array($payMethod, ['bkash', 'nagad', 'cod_advance'], true)) {
+                throw new AppException('This order does not use a manual wallet payment.', 422);
+            }
+            $paymentRow = OrderRepository::payment((string)$order['id']);
+            if (!$paymentRow) { throw new AppException('No payment record found for this order.', 422); }
+            $trx = trim((string)($paymentRow['transaction_ref'] ?? ''));
+            if ($trx === '') { throw new AppException('The customer did not submit a TrxID. Ask them to resend it before approving.', 422); }
+            $note = trim(Request::str('verify_note', '', 300));
+            $payload = (array)Helpers::decode((string)($paymentRow['payload'] ?? ''), []);
+            $dueLater = (int)($payload['due_later_cents'] ?? 0);
+            $approve = $action === 'approve_payment';
+            Database::tx(static function () use ($order, $paymentRow, $payload, $note, $approve, $dueLater): void {
+                $next = $payload;
+                $next['verified_at'] = Helpers::now();
+                $next['verified_by'] = (string)(Auth::user()['email'] ?? 'admin');
+                $next['admin_note'] = $note;
+                $next['decision'] = $approve ? 'approved' : 'rejected';
+                Database::update('payments', [
+                    'status' => $approve ? 'paid' : 'failed',
+                    'payload' => Helpers::json($next),
+                    'updated_at' => Helpers::now(),
+                ], 'id=:i', ['i' => $paymentRow['id']]);
+                // The transfer covers the whole bill (or only the delivery charge
+                // when the rest is collected at the door) — payment_status mirrors that.
+                $orderPayment = $approve ? ($dueLater > 0 ? 'pending' : 'paid') : 'failed';
+                Database::update('orders', ['payment_status' => $orderPayment, 'updated_at' => Helpers::now()], 'id=:i', ['i' => $order['id']]);
+            });
+            if (!$approve) {
+                Logger::audit('order.payment_rejected', 'orders', (string)$order['id'], ['trx' => $trx]);
+                Session::flash('success', 'Transfer rejected — the customer stays on hold until a valid TrxID arrives.');
+            } else {
+                if ((string)$order['status'] === 'pending') {
+                    OrderRepository::updateStatus((string)$order['id'], 'confirmed', 'Payment verified (' . $payMethod . ' ' . $trx . ')', Auth::id());
+                }
+                Logger::audit('order.payment_approved', 'orders', (string)$order['id'], ['trx' => $trx, 'due_later_cents' => $dueLater]);
+                Session::flash('success', 'Payment approved' . ($dueLater > 0 ? ' — the order is confirmed and ' . Helpers::money($dueLater) . ' is collected on delivery.' : ' — the order is confirmed and marked paid.'));
+            }
         } elseif ($action === 'payment') {
             $ps = Request::str('payment_status','',20);
             if (!in_array($ps,OrderRepository::PAYMENT_STATUSES,true)) throw new AppException('Invalid payment status.',422);
@@ -97,7 +140,7 @@ if (!empty($order['customer_note'])) { $copyLines[]='Note: '.(string)$order['cus
 $copyText=implode("\n",$copyLines);
 admin_header(['title'=>'Order '.$number,'subtitle'=>'Items, payment and customer','active'=>'orders']);
 echo '<div class="row-between wrap" style="margin-bottom:16px"><div><h2>'.Helpers::e($number).'</h2><p class="text-muted" style="font-size:13px">Placed '.Helpers::e(Helpers::dateNice($order['placed_at'])).' · '.admin_status($order).' '.admin_status($order,'payment_status').'</p></div><a class="btn btn-outline btn-sm" href="/admin/orders">← All orders</a></div>';
-echo '<div class="stat-grid" style="margin-bottom:16px"><div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">'.Helpers::money((int)$order['total_cents']).'</div></div><div class="stat-card"><div class="stat-label">Items</div><div class="stat-value">'.count($items).'</div></div><div class="stat-card"><div class="stat-label">Customer</div><div class="stat-value" style="font-size:18px">'.Helpers::e($order['customer_name']).'</div></div><div class="stat-card"><div class="stat-label">Payment</div><div class="stat-value" style="font-size:18px">'.Helpers::e(match (strtolower((string)$order['payment_method'])) { 'cod' => 'Cash on Delivery', 'stripe' => 'Stripe (online)', 'manual' => 'Manual', default => ucfirst((string)$order['payment_method']) }).'</div></div></div>';
+echo '<div class="stat-grid" style="margin-bottom:16px"><div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">'.Helpers::money((int)$order['total_cents']).'</div></div><div class="stat-card"><div class="stat-label">Items</div><div class="stat-value">'.count($items).'</div></div><div class="stat-card"><div class="stat-label">Customer</div><div class="stat-value" style="font-size:18px">'.Helpers::e($order['customer_name']).'</div></div><div class="stat-card"><div class="stat-label">Payment</div><div class="stat-value" style="font-size:18px">'.Helpers::e(ManualPayService::methodLabel($payMethod)).'</div></div></div>';
 echo '<div class="admin-grid-2"><div class="card card-pad"><div class="row-between" style="margin-bottom:12px"><h3>Items</h3><a class="btn btn-outline btn-sm" href="?export_items=csv">'.icon('download',13).' Download item list</a></div>';
 foreach ($items as $it) {
     $d = OrderRepository::itemDetails($it);
@@ -148,6 +191,46 @@ if ($zoneInfo) {
 echo '</div>';
 echo '<details class="address-copy-details"><summary>Courier copy</summary><pre class="address-copy-preview">'.Helpers::e($copyText).'</pre></details></div>';
 if ($order['customer_note']) echo '<div class="alert alert-info" style="margin-top:12px">'.icon('message',16).'<span>'.Helpers::e($order['customer_note']).'</span></div>';
+// ---------------- Manual wallet verification (bKash / Nagad / advance) ----------------
+if (in_array($payMethod, ['bkash', 'nagad', 'cod_advance'], true)) {
+    $pv = (array)Helpers::decode((string)($payment['payload'] ?? ''), []);
+    $trx = trim((string)($payment['transaction_ref'] ?? ''));
+    $paidAmount = (int)($payment['amount_cents'] ?? 0);
+    $dueLater = (int)($pv['due_later_cents'] ?? 0);
+    $expected = (int)($pv['expected_total_cents'] ?? (int)$order['total_cents']);
+    $sender = (string)($pv['sender_number'] ?? '');
+    $decision = (string)($pv['decision'] ?? '');
+    $payStatus = strtolower((string)($payment['status'] ?? 'pending'));
+    $walletName = $payMethod === 'cod_advance' ? 'bKash / Nagad' : ManualPayService::walletLabel($payMethod);
+    echo '<div class="card card-pad" style="margin-top:16px;border-color:' . ($payStatus === 'paid' ? '#bfe3d5' : '#f3d9a8') . '">';
+    echo '<div class="row-between wrap" style="margin-bottom:10px"><h3 style="margin:0">Verify the ' . Helpers::e($walletName) . ' transfer</h3>';
+    echo '<span class="badge ' . ($payStatus === 'paid' ? 'badge-brand' : ($payStatus === 'failed' ? 'badge-danger' : 'badge-neutral')) . '">'
+        . ($payStatus === 'paid' ? 'Approved' : ($payStatus === 'failed' ? 'Send money not found' : 'Waiting for you')) . '</span></div>';
+    echo '<div class="form-grid" style="gap:12px">';
+    echo '<div class="field"><label>TrxID the customer sent</label><div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;font-weight:700;letter-spacing:.06em">' . ($trx !== '' ? Helpers::e($trx) : '<span class="text-subtle" style="font-size:13px;font-weight:400">Not provided</span>') . '</div></div>';
+    echo '<div class="field"><label>Amount sent</label><div style="font-size:19px;font-weight:700">' . Helpers::money($paidAmount) . '</div>';
+    if ($dueLater > 0) { echo '<div class="field-hint">of ' . Helpers::money($expected) . ' total — ' . Helpers::money($dueLater) . ' is collected on delivery</div>'; }
+    echo '</div>';
+    echo '<div class="field"><label>Sender number</label><div style="font-size:15px;font-weight:600">' . ($sender !== '' ? Helpers::e($sender) : '—') . '</div>';
+    if (!empty($pv['submitted_at'])) { echo '<div class="field-hint">Submitted ' . Helpers::e(Helpers::dateNice((string)$pv['submitted_at'])) . '</div>'; }
+    echo '</div></div>';
+
+    if ($payStatus !== 'paid') {
+        echo '<p class="field-hint" style="margin:12px 0">Open the ' . Helpers::e($walletName) . ' statement and match the TrxID and the amount. Approving confirms the order: ' . ($dueLater > 0 ? 'the delivery charge is treated as received and ' . Helpers::money($dueLater) . ' stays payable at the door.' : 'the order is marked paid.') . '</p>';
+        echo '<form method="post" style="margin:0">' . Session::csrfField() . '<input type="hidden" name="action" value="approve_payment">'
+            . '<div class="field" style="margin-bottom:10px"><label for="verify_note">Note (optional)</label>'
+            . '<input class="input" id="verify_note" name="verify_note" maxlength="300" placeholder="e.g. matched bKash statement 21:14"></div>'
+            . '<button class="btn btn-primary" type="submit">' . icon('check', 16) . ' Approve &amp; confirm order</button></form>'
+            . '<form method="post" style="margin:8px 0 0">' . Session::csrfField() . '<input type="hidden" name="action" value="reject_payment">'
+            . '<button class="btn btn-outline btn-sm" type="submit" data-confirm="Mark this transfer as not found? The order stays pending until the customer sends a valid TrxID.">' . icon('x', 14) . ' Money not received</button></form>';
+    } else {
+        $verifiedAt = (string)($pv['verified_at'] ?? '');
+        echo '<p class="field-hint" style="margin:12px 0 0">Approved' . ($verifiedAt !== '' ? ' ' . Helpers::e(Helpers::dateNice($verifiedAt)) : '') . (!empty($pv['verified_by']) ? ' by ' . Helpers::e((string)$pv['verified_by']) : '') . '.' . (!empty($pv['admin_note']) ? ' Note: ' . Helpers::e((string)$pv['admin_note']) : '') . '</p>';
+        echo '<form method="post" style="margin:10px 0 0"><input type="hidden" name="action" value="reject_payment"><input type="hidden" name="verify_note" value="Reversed by admin">' . Session::csrfField() . '<button class="btn btn-outline btn-sm" type="submit" data-confirm="Reverse this approval? The order is marked unpaid again.">' . icon('rotate', 14) . ' Reverse approval</button></form>';
+    }
+    echo '</div>';
+}
+
 $statusHint = $isCodOrder
     ? 'COD orders can be confirmed while payment is Pending — no online payment is needed. Cash is marked received after delivery. / COD অর্ডার পেমেন্ট Pending থাকতেই Confirmed করা যাবে; নগদ সংগ্রহের পর “Cash received” চাপুন।'
     : 'Only valid next statuses are shown. Payment status is separate from order status. / শুধু বৈধ পরবর্তী status দেখানো হয়; পেমেন্ট status আলাদা।';

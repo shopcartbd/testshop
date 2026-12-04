@@ -14,6 +14,7 @@ use AllStore\Services\ShippingService;
 use AllStore\Services\PaymentService;
 use AllStore\Services\LocationService;
 use AllStore\Services\DeliveryZoneService;
+use AllStore\Services\ManualPayService;
 use AllStore\Models\CustomerRepository;
 require_once APP_ROOT . '/includes/components.php';
 
@@ -64,7 +65,29 @@ $zoneRate = $rates[0] ?? [];
 $zoneLabel = (string)($zoneRate['zone_label'] ?? '');
 $zoneCost = $zoneLabel === 'Select delivery area' ? '' : (string)($zoneRate['cost_label'] ?? Helpers::money(0));
 $selectArea = (string)($zoneRate['method'] ?? '') === 'select_area';
-$methods = PaymentService::methods();
+// Payment options for this basket: manual bKash/Nagad transfers (each one
+// switchable in the admin panel) plus any live online gateway. Every option
+// knows exactly how much the shopper pays now and how much stays due later.
+$payMethods = ManualPayService::checkoutMethods((int)$totals['total_cents'], (int)$totals['shipping_cents']);
+foreach (PaymentService::methods() as $m) {
+    if (in_array((string)$m['id'], ['cod', 'cod_advance', 'bkash', 'nagad'], true)) { continue; }
+    $payMethods[] = [
+        'id' => (string)$m['id'],
+        'label' => (string)$m['name'],
+        'tagline' => (string)($m['description'] ?? ''),
+        'pay_now_cents' => (int)$totals['total_cents'],
+        'due_later_cents' => 0,
+        'needs_trx' => false,
+        'kind' => 'online',
+    ];
+}
+$payChosen = (string)($old['payment_method'] ?? '');
+$payAvailable = array_column($payMethods, 'id');
+if (!in_array($payChosen, $payAvailable, true)) { $payChosen = (string)($payMethods[0]['id'] ?? ''); }
+$arrivalNote = (string)($zoneRate['estimate'] ?? '');
+$payNote = (string)ManualPayService::all()['note'];
+$walletNumbers = [];
+foreach (ManualPayService::wallets() as $wk => $wv) { $walletNumbers[$wk] = $wv; }
 $bd = LocationService::publicData();
 $simpleBd = DeliveryZoneService::simpleCheckoutEnabled() && $country === 'BD';
 $page = [
@@ -72,13 +95,13 @@ $page = [
     'description'=>'Checkout',
     'noindex'=>true,
     'body_class'=>'page-checkout',
-    'extra_css'=>['/assets/css/checkout.css'],
+    'extra_css'=>['/assets/css/checkout.css?v=20261125a'],
 ];
 require APP_ROOT . '/includes/header.php';
 echo breadcrumbs([['name'=>'Cart','url'=>'/cart'],['name'=>'Checkout']]);
 echo '<section class="section" style="padding-top:0"><div class="container">';
 echo '<div class="checkout-hero"><h1>Checkout</h1></div>';
-echo '<form method="post" action="/checkout" id="checkoutForm">'.Session::csrfField().'<input type="hidden" name="idem" value="'.Helpers::e($idem).'">';
+echo '<form method="post" action="/checkout" id="checkoutForm" data-currency="'.Helpers::e(Helpers::currencySymbol()).'">'.Session::csrfField().'<input type="hidden" name="idem" value="'.Helpers::e($idem).'">';
 echo '<div class="checkout-layout"><div>';
 
 if ($simpleBd) {
@@ -134,8 +157,50 @@ if (!$needsShipping) {
     }
 }
 echo '</div></div>';
-echo '<div class="checkout-step"><div class="step-head"><span class="step-num">4</span><h3>Payment</h3></div>';
-foreach ($methods as $i=>$m) { echo '<label class="method-option"><input type="radio" name="payment_method" value="'.Helpers::e($m['id']).'" '.($i===0?'checked':'').'><span><strong>'.Helpers::e($m['name']).'</strong></span></label>'; }
+echo '<div class="checkout-step pay-step"><div class="step-head"><span class="step-num">4</span><h3>Payment</h3></div>';
+if ($payMethods === []) {
+    echo '<div class="pay-empty">'.icon('info',18).'<div><strong>No payment option is open right now.</strong><p>Message us and we will take your order directly.</p></div></div>';
+} else {
+    echo '<div class="pay-list">';
+    foreach ($payMethods as $i => $m) {
+        $id = (string)$m['id'];
+        $kind = (string)$m['kind'];
+        $open = $id === $payChosen;
+        $payNow = (int)$m['pay_now_cents'];
+        $later = (int)$m['due_later_cents'];
+        $title = (string)$m['label'];
+        $tagline = (string)$m['tagline'];
+        echo '<label class="pay-card'.($open ? ' is-open' : '').'" data-pay-card="'.Helpers::e($id).'" data-kind="'.$kind.'">';
+        echo '<input class="pay-radio" type="radio" name="payment_method" value="'.Helpers::e($id).'" '.($open ? 'checked' : '').'>';
+        echo '<span class="pay-card-main"><span class="pay-card-text"><strong>'.Helpers::e($title).'</strong><small>'.Helpers::e($tagline).'</small></span>';
+        if ($kind === 'cod') {
+            echo '<span class="pay-amount is-later"><em>On delivery</em><span data-pay-due="'.$later.'">'.Helpers::money($later).'</span></span>';
+        } else {
+            echo '<span class="pay-amount"><em>Pay now</em><span data-pay-now="'.$payNow.'">'.Helpers::money($payNow).'</span></span>';
+        }
+        echo '</span>';
+        echo '<span class="pay-details">';
+        if ($kind === 'cod') {
+            echo '<span class="pay-line">'.icon('banknote',16).'<span>Nothing to pay now — hand <span data-pay-due="'.$later.'">'.Helpers::money($later).'</span> to the delivery rider.</span></span>';
+            if ($arrivalNote !== '') { echo '<span class="pay-line">'.icon('truck',16).'<span>'.Helpers::e($arrivalNote).'</span></span>'; }
+        } elseif ($kind === 'advance') {
+            echo '<span class="pay-line">'.icon('banknote',16).'<span>Send <span data-pay-now="'.$payNow.'">'.Helpers::money($payNow).'</span> (the delivery charge) to one of these numbers, then enter the TrxID below. The rest — <span data-pay-due="'.$later.'">'.Helpers::money($later).'</span> — is paid when the parcel arrives.</span></span>';
+            checkout_wallet_numbers($walletNumbers, $payNow);
+            checkout_trx_fields($oldVal, 'bKash or Nagad');
+        } elseif ($kind === 'full') {
+            $wallet = (array)($m['wallet'] ?? []);
+            $wname = (string)($wallet['label'] ?? 'bKash');
+            echo '<span class="pay-line">'.icon('shield',16).'<span>Send <span data-pay-now="'.$payNow.'">'.Helpers::money($payNow).'</span> with <strong>'.$wname.' Send Money</strong>, then enter the TrxID below. Your order is confirmed as soon as we verify the transfer.</span></span>';
+            checkout_wallet_numbers([$id => ['label'=>$wname,'number'=>(string)($wallet['number'] ?? ''),'type'=>(string)($wallet['type'] ?? 'Personal'),'colour'=>(string)($wallet['colour'] ?? '')]], $payNow);
+            checkout_trx_fields($oldVal, $wname);
+        } else {
+            echo '<span class="pay-line">'.icon('credit-card',16).'<span>You will be taken to the secure payment page to finish.</span></span>';
+        }
+        echo '</span></label>';
+    }
+    echo '</div>';
+    if ($payNote !== '') { echo '<p class="pay-store-note">'.icon('info',15).'<span>'.Helpers::e($payNote).'</span></p>'; }
+}
 echo '</div>';
 echo '</div><aside class="cart-summary card card-pad checkout-summary"><h3>Your order</h3>';
 foreach ($totals['items'] as $it) {
@@ -155,5 +220,5 @@ echo '<div class="summary-line total"><span>Total</span><strong data-checkout-to
 echo '<p class="field-hint checkout-delivery-hint" data-delivery-hint'.($deliveryPending ? '' : ' hidden').'>'.($deliveryPending ? 'Delivery charge is added after you choose division, district and thana — the total above is before delivery.' : '').'</p></div>';
 echo '<button class="btn btn-primary btn-block btn-lg" type="submit" style="margin-top:var(--sp-4)">Place order '.icon('lock',16).'</button>';
 echo '</aside></div></form></div></section>';
-echo '<script src="/assets/js/bd-locations.js" defer></script><script src="/assets/js/checkout.js" defer></script>';
+echo '<script src="/assets/js/bd-locations.js" defer></script><script src="/assets/js/checkout.js?v=20261125a" defer></script>';
 require APP_ROOT . '/includes/footer.php';

@@ -134,6 +134,10 @@
         const shippingKnown = rates.length > 0 && !(rates.length === 1 && rates[0].method === 'select_area');
         renderRates(json.data);
         renderTotals(json.data.totals, shippingKnown);
+        // Payment cards quote an amount, so they must follow the new total.
+        if (json.data.totals && json.data.totals.cents) {
+          document.dispatchEvent(new CustomEvent('checkout-totals', { detail: json.data.totals.cents }));
+        }
       })
       .catch(() => {
         if (lastKey === key) lastKey = ''; // allow a retry after a network error
@@ -148,3 +152,111 @@
   });
   refreshRates();
 })();
+
+/* Payment cards: only the chosen method keeps its fields enabled, and every
+   quoted amount ("pay now" / "due later") follows the live order total. */
+(() => {
+  'use strict';
+  const form = document.getElementById('checkoutForm');
+  const cards = Array.from(document.querySelectorAll('[data-pay-card]'));
+  if (!form || cards.length === 0) return;
+  const symbol = form.dataset.currency || '';
+  const money = (cents) => symbol + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  let total = 0;
+  let shipping = 0;
+
+  const fieldsIn = (card) => Array.from(card.querySelectorAll('input[name="trx_id"], input[name="sender_number"]'));
+
+  const sync = () => {
+    const chosen = form.querySelector('input[name="payment_method"]:checked');
+    cards.forEach((card) => {
+      const radio = card.querySelector('input[name="payment_method"]');
+      const open = radio && radio.checked;
+      card.classList.toggle('is-open', Boolean(open));
+      fieldsIn(card).forEach((input) => {
+        input.disabled = !open;
+        input.required = Boolean(open) && input.name === 'trx_id';
+      });
+    });
+  };
+
+  const paint = () => {
+    if (!total) return;
+    cards.forEach((card) => {
+      const kind = card.dataset.kind;
+      const isAdvance = card.dataset.payCard === 'cod_advance';
+      const payNow = kind === 'cod' ? 0 : (isAdvance ? shipping : total);
+      const dueLater = kind === 'cod' ? total : (isAdvance ? Math.max(0, total - shipping) : 0);
+      card.querySelectorAll('[data-pay-now]').forEach((el) => { el.textContent = money(payNow); });
+      card.querySelectorAll('[data-pay-due]').forEach((el) => { el.textContent = money(dueLater); });
+    });
+    // Free delivery means there is no delivery charge to send ahead — fall back
+    // to plain cash on delivery instead of offering a ৳0 transfer.
+    const advance = cards.find((card) => card.dataset.payCard === 'cod_advance');
+    if (advance) {
+      const hide = shipping <= 0;
+      advance.hidden = hide;
+      const radio = advance.querySelector('input[name="payment_method"]');
+      if (hide && radio && radio.checked) {
+        const codCard = cards.find((card) => card.dataset.payCard === 'cod');
+        const codRadio = codCard ? codCard.querySelector('input[name="payment_method"]') : null;
+        if (codRadio) { codRadio.checked = true; sync(); }
+      }
+    }
+  };
+
+  form.addEventListener('change', (event) => {
+    if (event.target && event.target.name === 'payment_method') sync();
+  });
+  document.addEventListener('checkout-totals', (event) => {
+    const cents = event.detail || {};
+    total = Number(cents.total || 0);
+    shipping = Number(cents.shipping || 0);
+    paint();
+  });
+
+  document.querySelectorAll('.pay-copy').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const value = button.dataset.copy || '';
+      const done = () => {
+        button.classList.add('is-done');
+        const label = button.querySelector('span');
+        if (label) {
+          const previous = label.textContent;
+          label.textContent = 'Copied';
+          setTimeout(() => { label.textContent = previous; button.classList.remove('is-done'); }, 1800);
+        }
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(value).then(done).catch(() => {});
+      } else {
+        const helper = document.createElement('textarea');
+        helper.value = value;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        try { document.execCommand('copy'); done(); } catch (error) { /* ignore */ }
+        document.body.removeChild(helper);
+      }
+    });
+  });
+
+  sync();
+  // Nudge the total once on load so the quoted amounts always match the basket.
+  const initialTotal = form.querySelector('[data-checkout-total="total"]');
+  if (initialTotal) {
+    const digits = (initialTotal.textContent || '').replace(/[^\d.]/g, '');
+    if (digits) total = Math.round(parseFloat(digits) * 100) || 0;
+  }
+  const initialShipping = form.closest('.checkout-layout')?.querySelector('[data-checkout-total="shipping"]');
+  if (initialShipping) {
+    const digits = (initialShipping.textContent || '').replace(/[^\d.]/g, '');
+    if (digits) shipping = Math.round(parseFloat(digits) * 100) || 0;
+  }
+  paint();
+})();
+

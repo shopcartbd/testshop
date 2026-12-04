@@ -715,6 +715,46 @@ check(
     and "Disallow: /search" in read("pages/robots.php"),
 )
 
+check(
+    "Manual bKash / Nagad wallets are admin-controlled, never hard-coded",
+    "manual_pay_bkash_on" in read("src/Services/ManualPayService.php")
+    and "manual_pay_nagad_on" in read("src/Services/ManualPayService.php")
+    and "manual_pay_bkash_number" in read("src/Services/ManualPayService.php")
+    and "manual_pay_nagad_number" in read("src/Services/ManualPayService.php")
+    and "ManualPayService::WALLETS" in read("admin/payment-gateway.php")
+    and "ManualPayService::save" in read("admin/payment-gateway.php")
+    and "ManualPayService::checkoutMethods" in read("pages/checkout.php"),
+)
+check(
+    "Checkout asks for the TrxID and the sender number of a wallet transfer",
+    "checkout_trx_fields" in read("pages/checkout.php")
+    and "trx_id" in read("includes/components.php")
+    and "sender_number" in read("includes/components.php")
+    and "Transaction ID (TrxID)" in read("includes/components.php")
+    and "data-pay-card" in read("pages/checkout.php"),
+)
+check(
+    "A customer TrxID can never confirm an order on its own",
+    "'status'=>'pending'" in read("src/Services/CheckoutService.php")
+    and "ManualPayService::trxValid" in read("src/Services/CheckoutService.php")
+    and "transaction_ref" in read("src/Services/CheckoutService.php")
+    and "approve_payment" in read("admin/order-details.php")
+    and "'confirmed'" in read("admin/order-details.php"),
+)
+check(
+    "Order stays pending until an administrator approves the transfer",
+    "payment_status" in read("admin/order-details.php")
+    and "order.payment_approved" in read("admin/order-details.php")
+    and "order.payment_rejected" in read("admin/order-details.php")
+    and "awaitingReview" in read("pages/order-confirmation.php"),
+)
+check(
+    "Cash on delivery can collect only the delivery charge before dispatch",
+    "cod_advance" in read("src/Services/ManualPayService.php")
+    and "COD_ADVANCE_CHOICES" in read("admin/payment-gateway.php")
+    and "due_later_cents" in read("src/Services/CheckoutService.php"),
+)
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

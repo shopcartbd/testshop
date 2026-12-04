@@ -57,6 +57,14 @@ if (Request::str('invoice','',5) === '1') {
     account_footer();
     return;
 }
+$manualPayment = OrderRepository::payment((string)$order['id']);
+if (in_array(strtolower((string)$order['payment_method']), ['bkash', 'nagad', 'cod_advance'], true)
+    && strtolower((string)($manualPayment['status'] ?? '')) === 'pending'
+    && trim((string)($manualPayment['transaction_ref'] ?? '')) !== '') {
+    echo '<div class="alert alert-info" style="margin-bottom:var(--sp-4)">'.icon('clock',16)
+        . '<span>We are checking your TrxID <strong>'.Helpers::e((string)$manualPayment['transaction_ref']).'</strong>. '
+        . 'The order is confirmed as soon as the transfer is approved — you will get a notification.</span></div>';
+}
 echo '<div class="row-between wrap" style="margin-bottom:var(--sp-5)"><div class="row" style="gap:14px;align-items:center"><span class="text-subtle" style="font-size:12px">Status: '.status_badge((string)$order['status']).'</span><span class="text-subtle" style="font-size:12px">Payment: '.status_badge((string)$order['payment_status']).'</span></div><div class="row"><a class="btn btn-outline btn-sm" href="/account/tracking/'.rawurlencode($number).'">'.icon('truck',15).' Track order</a>'.($invoice?'<a class="btn btn-outline btn-sm" href="/account/orders/'.rawurlencode($number).'?invoice=1">'.icon('file',15).' Invoice</a>':'').'</div></div>';
 account_card_start('Items');
 foreach ($items as $it) {

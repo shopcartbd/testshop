@@ -120,7 +120,8 @@ final class OrderRepository
             (SELECT oi2.name FROM order_items oi2 WHERE oi2.order_id=o.id ORDER BY oi2.id ASC LIMIT 1) AS first_item_name,
             (SELECT COALESCE(NULLIF(oi2.image_url,''),
                 (SELECT pi.url FROM product_images pi WHERE pi.product_id=oi2.product_id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1))
-                FROM order_items oi2 WHERE oi2.order_id=o.id ORDER BY oi2.id ASC LIMIT 1) AS first_item_image
+                FROM order_items oi2 WHERE oi2.order_id=o.id ORDER BY oi2.id ASC LIMIT 1) AS first_item_image,
+            (SELECT p2.transaction_ref FROM payments p2 WHERE p2.order_id=o.id ORDER BY p2.created_at DESC LIMIT 1) AS payment_ref
             FROM orders o WHERE $where ORDER BY o.placed_at DESC LIMIT $per OFFSET $off", $p);
         return ['items'=>$items,'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/$per))];
     }

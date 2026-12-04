@@ -150,3 +150,30 @@ function skeleton_grid(int $n = 4): string
     for ($i=0;$i<$n;$i++) { $out .= '<div class="card" style="padding:0;overflow:hidden"><div class="skeleton" style="aspect-ratio:1;border-radius:0"></div><div style="padding:14px"><div class="skeleton" style="height:12px;width:40%;margin-bottom:10px"></div><div class="skeleton" style="height:14px;width:85%;margin-bottom:10px"></div><div class="skeleton" style="height:18px;width:35%"></div></div></div>'; }
     return $out . '</div>';
 }
+
+if (!function_exists('checkout_wallet_numbers')) {
+    /** Receiving numbers the shopper has to send money to, with a copy button. */
+    function checkout_wallet_numbers(array $wallets, int $amountCents): void
+    {
+        foreach ($wallets as $key => $w) {
+            $label = (string)($w['label'] ?? ucfirst((string)$key));
+            $number = (string)($w['number'] ?? '');
+            if ($number === '') { continue; }
+            echo '<span class="pay-number wallet-'.Helpers::e((string)$key).'"><span class="pay-number-brand">'.$label.'</span><span class="pay-number-digits">'.Helpers::e($number).'<em>'.Helpers::e((string)($w['type'] ?? 'Personal')).'</em></span><button type="button" class="pay-copy" data-copy="'.Helpers::e($number).'" aria-label="Copy '.$label.' number">'.icon('copy',15).'<span>Copy</span></button></span>';
+        }
+        echo '<span class="pay-line pay-line-soft">'.icon('clock',16).'<span>Send exactly <span data-pay-now="'.$amountCents.'">'.Helpers::money($amountCents).'</span> — the amount must match, otherwise we cannot verify it.</span></span>';
+    }
+}
+if (!function_exists('checkout_trx_fields')) {
+    /** TrxID + sender number. Both are required for every manual transfer. */
+    function checkout_trx_fields(callable $oldVal, string $walletName): void
+    {
+        echo '<span class="pay-fields">'
+            . '<label class="pay-field"><span>Transaction ID (TrxID)</span>'
+            . '<input type="text" name="trx_id" value="'.$oldVal('trx_id').'" placeholder="e.g. 9F7K2LQ1ZX" maxlength="40" autocomplete="off" spellcheck="false" inputmode="text"></label>'
+            . '<label class="pay-field"><span>Number you sent from</span>'
+            . '<input type="tel" name="sender_number" value="'.$oldVal('sender_number').'" placeholder="01XXXXXXXXX" maxlength="20" autocomplete="tel" inputmode="numeric"></label>'
+            . '</span>'
+            . '<span class="pay-line pay-line-soft">'.icon('info',16).'<span>Found in the '.Helpers::e($walletName).' message or app — it is the reference of your transfer.</span></span>';
+    }
+}

@@ -22,9 +22,20 @@ if (!$allowed || !$order) {
     $items = OrderRepository::items((string)$order['id']);
     $showDigital = Helpers::canShowDigitalDownloads($order);
     $payment = OrderRepository::payment((string)$order['id']);
-    echo '<section class="section"><div class="container-narrow"><div class="text-center" style="margin-bottom:var(--sp-8)"><div class="icon-circle" style="width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:var(--c-success-soft);color:var(--c-success);display:grid;place-items:center">'.icon('check',38).'</div>';
-    echo '<span class="eyebrow">Thank you for your order</span><h1 style="margin-top:10px">Order '.Helpers::e($order['order_number']).' is confirmed</h1>';
-    echo '<p class="text-muted" style="margin-top:12px">We have received your order'.($order['payment_method']==='cod'?' and will collect payment on delivery.':($payment && $payment['status']==='paid'?' and your payment is confirmed.':'. Complete the secure payment to confirm it.')).'</p></div>';
+    // A bKash/Nagad TrxID is a claim until an admin approves it: the page must
+    // say "waiting for verification", never "confirmed".
+    $manualMethod = in_array(strtolower((string)$order['payment_method']), ['bkash', 'nagad', 'cod_advance'], true);
+    $trxRef = trim((string)($payment['transaction_ref'] ?? ''));
+    $awaitingReview = $manualMethod && $trxRef !== '' && strtolower((string)($payment['status'] ?? '')) !== 'paid';
+    echo '<section class="section"><div class="container-narrow"><div class="text-center" style="margin-bottom:var(--sp-8)"><div class="icon-circle" style="width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:'.($awaitingReview ? 'var(--c-warning-soft,#fdf3e2);color:#a86300' : 'var(--c-success-soft);color:var(--c-success)').';display:grid;place-items:center">'.icon($awaitingReview ? 'clock' : 'check',38).'</div>';
+    echo '<span class="eyebrow">Thank you for your order</span><h1 style="margin-top:10px">Order '.Helpers::e($order['order_number']).($awaitingReview ? ' is received' : ' is confirmed').'</h1>';
+    echo '<p class="text-muted" style="margin-top:12px">We have received your order'
+        . ($awaitingReview
+            ? ' and your TrxID <strong>'.Helpers::e($trxRef).'</strong> is with us. We check the transfer and confirm the order — usually within 30 minutes during shop hours. You will get a confirmation as soon as it is approved.'
+            : (strtolower((string)$order['payment_method']) === 'cod'
+                ? ' and will collect payment on delivery.'
+                : ($payment && $payment['status']==='paid' ? ' and your payment is confirmed.' : '. Complete the secure payment to confirm it.')))
+        . '</p></div>';
     echo '<div class="card card-pad"><div class="row-between wrap" style="margin-bottom:var(--sp-5)"><div><strong>Order number</strong><div class="text-muted" style="font-size:13px">'.Helpers::e($order['order_number']).'</div></div><div><strong>Placed</strong><div class="text-muted" style="font-size:13px">'.Helpers::dateNice($order['placed_at']).'</div></div><div><strong>Status</strong><div>'.status_badge((string)$order['status']).'</div></div></div>';
     foreach ($items as $it) {
         $d = OrderRepository::itemDetails($it);

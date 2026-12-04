@@ -33,7 +33,16 @@ Response::ok('Delivery options updated.', [
         'note' => (string)($zoneRate['zone_note'] ?? ''),
         'free' => (bool)($zoneRate['free'] ?? false),
     ],
-    'totals' => api_formatted_totals($totals),
+    'totals' => api_formatted_totals($totals) + [
+        // Raw amounts for the payment cards: "pay now" and "due later" have to
+        // follow the delivery charge the shopper picks.
+        'cents' => [
+            'subtotal' => max(0, (int)$totals['subtotal_cents'] - (int)$totals['discount_cents']),
+            'shipping' => (int)($totals['shipping_cents'] ?? 0),
+            'tax' => (int)($totals['tax_cents'] ?? 0),
+            'total' => (int)($totals['total_cents'] ?? 0),
+        ],
+    ],
     'country' => $country,
     'location' => $location,
     'requires_shipping' => (bool)($totals['requires_shipping'] ?? true),

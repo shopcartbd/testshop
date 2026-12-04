@@ -67,6 +67,8 @@ final class CheckoutService
         }
         $note = mb_substr(trim((string)($in['customer_note'] ?? '')), 0, 1000);
         $method = (string)($in['payment_method'] ?? 'cod');
+        $trxId = ManualPayService::cleanTrx((string)($in['trx_id'] ?? ''));
+        $senderNumber = mb_substr(trim((string)($in['sender_number'] ?? '')), 0, 24);
         $shipMethod = (string)($in['shipping_method'] ?? 'standard');
         $idFromInput = static function (string $key) use ($in): string {
             $v = trim((string)($in[$key] ?? ''));
@@ -109,7 +111,19 @@ final class CheckoutService
             $errors['area_id'] = $simpleBd ? 'Select your division, district and thana for delivery.' : 'Select your division, district and upazila/thana for delivery.';
         }
         if ($errors) { throw new AppException('Please correct the highlighted fields.', 422, $errors); }
-        if (!PaymentService::isAvailable($method)) { throw new AppException('The selected payment method is unavailable.', 422); }
+        $manualMethods = array_column(ManualPayService::checkoutMethods((int)$totals['total_cents'], (int)($totals['shipping_cents'] ?? 0)), 'id');
+        if (!PaymentService::isAvailable($method) && !in_array($method, $manualMethods, true)) {
+            throw new AppException('The selected payment method is unavailable.', 422);
+        }
+        // bKash / Nagad: the shopper must paste the TrxID of the transfer they made.
+        if (in_array($method, ['bkash', 'nagad', 'cod_advance'], true)) {
+            if (!ManualPayService::trxValid($trxId)) {
+                throw new AppException('Enter the TrxID you received from ' . (in_array($method, ['bkash','nagad'], true) ? ManualPayService::walletLabel($method) : 'bKash or Nagad') . ' (6–40 letters and numbers).', 422, ['trx_id' => 'TrxID looks invalid.']);
+            }
+            if (!ManualPayService::phoneValid($senderNumber)) {
+                throw new AppException('Enter the mobile number you sent the money from.', 422, ['sender_number' => 'A valid sender number is required.']);
+            }
+        }
 
         // Re-validate the coupon inside the transaction boundary as well.
         $coupon = CouponService::validate((string)CartService::couponCode(), $totals['subtotal_cents'], $items, Auth::id());
@@ -121,6 +135,8 @@ final class CheckoutService
             array_sum(array_map(static fn($i) => $i['weight_grams'] * $i['quantity'], $items)),
             max(0, $totals['subtotal_cents'] - $discount), $coupon['free_shipping'], $location);
         $shippingCents = (int)$shipping['cost_cents'];
+        // Nothing to send up front when delivery is free — the order is plain COD.
+        if ($method === 'cod_advance' && $shippingCents <= 0) { $method = 'cod'; }
         $tax = (int)$totals['tax_cents'];
         $grand = max(0, $totals['subtotal_cents'] - $discount) + $shippingCents + $tax;
 
@@ -144,7 +160,8 @@ final class CheckoutService
 
         try {
             $order = Database::tx(function () use ($orderId, $orderNumber, $idem, $name, $email, $phone, $address, $note,
-                $method, $shipMethod, $items, $discount, $shippingCents, $tax, $grand, $couponId, $couponCode, $shipping, $cartId, $needsShipping): array {
+                $method, $shipMethod, $items, $discount, $shippingCents, $tax, $grand, $couponId, $couponCode, $shipping, $cartId, $needsShipping,
+                $trxId, $senderNumber): array {
                 // 1. Atomic conditional stock decrement prevents overselling / races.
                 foreach ($items as $it) {
                     $q = (int)$it['quantity'];
@@ -210,8 +227,23 @@ final class CheckoutService
                 }
                 Database::insert('order_status_history', ['id'=>Helpers::uuid(),'order_id'=>$orderId,'from_status'=>null,
                     'to_status'=>'pending','note'=>'Order placed','changed_by'=>Auth::id(),'created_at'=>Helpers::now()]);
-                Database::insert('payments', ['id'=>Helpers::uuid(),'order_id'=>$orderId,'provider'=>$method === 'stripe' ? 'stripe' : 'cod',
-                    'method'=>$method,'status'=>'pending','amount_cents'=>$grand,'currency'=>(string)Config::get('app.currency'),
+                // Manual wallets keep the TrxID in payments.transaction_ref and the
+                // sender/expected amounts in payload, so an admin can verify the
+                // transfer before the order is confirmed.
+                $isManual = in_array($method, ['bkash', 'nagad', 'cod_advance'], true);
+                $paidNow = $method === 'cod_advance' ? $shippingCents : ($isManual ? $grand : $grand);
+                if ($method === 'cod') { $paidNow = 0; }
+                $paymentPayload = $isManual ? Helpers::json([
+                    'kind' => $method === 'cod_advance' ? 'advance' : 'full',
+                    'sender_number' => $senderNumber,
+                    'expected_total_cents' => $grand,
+                    'due_later_cents' => $method === 'cod_advance' ? max(0, $grand - $shippingCents) : 0,
+                    'submitted_at' => Helpers::now(),
+                ]) : '{}';
+                Database::insert('payments', ['id'=>Helpers::uuid(),'order_id'=>$orderId,
+                    'provider'=>$method === 'stripe' ? 'stripe' : (in_array($method, ['bkash','nagad'], true) ? $method : 'cod'),
+                    'method'=>$method,'status'=>'pending','amount_cents'=>$paidNow,'currency'=>(string)Config::get('app.currency'),
+                    'transaction_ref'=>$isManual ? $trxId : null,'payload'=>$paymentPayload,
                     'created_at'=>Helpers::now(),'updated_at'=>Helpers::now()]);
                 if ($needsShipping) {
                     Database::insert('shipments', ['id'=>Helpers::uuid(),'order_id'=>$orderId,'status'=>'pending',
