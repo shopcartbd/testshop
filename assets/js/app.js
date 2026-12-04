@@ -478,7 +478,17 @@
       const vals = [d, h, m, s];
       box.querySelectorAll('[data-cd]').forEach((el, i) => { el.textContent = String(vals[i] ?? 0).padStart(2, '0'); });
     };
-    tick(); setInterval(tick, 1000);
+    const label = box.closest('.countdown-wrap')?.querySelector('.countdown-label');
+    tick();
+    const timer = setInterval(() => {
+      tick();
+      if (end - Date.now() <= 0) {
+        // The campaign closed while the page was open - stop counting.
+        clearInterval(timer);
+        if (label) label.textContent = 'Ended';
+        box.classList.add('is-ended');
+      }
+    }, 1000);
   });
 
   /* ----------------------------------------------------------- notifications */

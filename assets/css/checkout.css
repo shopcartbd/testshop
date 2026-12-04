@@ -33,7 +33,7 @@
 .checkout-step .method-option span span { display: block; margin-top: 3px; }
 .checkout-step .alert { border-radius: var(--radius-sm); font-size: var(--fs-xs); }
 
-.checkout-summary.card { position: sticky; top: 24px; border-radius: var(--radius-lg); border: 1px solid var(--c-border); box-shadow: var(--shadow); overflow: hidden; }
+.checkout-summary.card { position: sticky; top: calc(var(--header-h) + 14px); border-radius: var(--radius-lg); border: 1px solid var(--c-border); box-shadow: var(--shadow); overflow: hidden; }
 .checkout-summary.card::before { content: ''; display: block; height: 4px; background: linear-gradient(90deg, var(--c-brand), #3f9b7e); }
 .checkout-summary h3 { font-size: var(--fs-md); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--c-border); }
 .checkout-item { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--c-border); }
@@ -67,25 +67,26 @@
 .checkout-step .field .checkbox { min-height: 46px; }
 .checkout-summary.card { align-self: start; }
 
-/* Payment step — manual wallets (bKash / Nagad), cash on delivery, full payment */
+/* Payment step — three cards: cash on delivery, delivery charge, full payment */
 .pay-list { display: grid; gap: 12px; }
-.pay-card { position: relative; display: block; border: 1.5px solid var(--c-border); border-radius: 14px; background: #fff; cursor: pointer; transition: border-color var(--transition), box-shadow var(--transition), background var(--transition); overflow: hidden; }
+.pay-card { position: relative; border: 1.5px solid var(--c-border); border-radius: 16px; background: #fff; transition: border-color var(--transition), box-shadow var(--transition), background var(--transition); overflow: hidden; }
 .pay-card:hover { border-color: var(--c-border-strong); }
 .pay-card.is-open { border-color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-soft); background: linear-gradient(180deg, #fff, var(--c-brand-tint)); }
+.pay-card[hidden] { display: none !important; }
 .pay-radio { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.pay-card-main { display: flex; align-items: center; gap: 12px; padding: 14px 14px; }
-.pay-card-main::before { content: '৳'; flex: 0 0 auto; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-size: 16px; font-weight: 800; letter-spacing: -.02em; background: var(--c-brand-soft); color: var(--c-brand-dark); }
-.pay-card[data-pay-card="bkash"] .pay-card-main::before { content: 'b'; background: #e2136e; color: #fff; font-size: 20px; }
-.pay-card[data-pay-card="nagad"] .pay-card-main::before { content: 'N'; background: #ee7623; color: #fff; font-size: 18px; }
-.pay-card-main::after { content: ''; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; border: 1.6px solid var(--c-border-strong); background: #fff; order: 3; margin-left: 10px; transition: all var(--transition); }
-.pay-card.is-open .pay-card-main::after { border-color: var(--c-brand); background: var(--c-brand); box-shadow: inset 0 0 0 3px #fff; }
+.pay-card-main { display: flex; align-items: center; gap: 12px; padding: 15px 15px; cursor: pointer; }
+.pay-card-main::before { content: '৳'; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 17px; font-weight: 800; letter-spacing: -.02em; background: var(--c-brand-soft); color: var(--c-brand-dark); }
+.pay-card[data-pay-card="cod_advance"] .pay-card-main::before { content: '৳'; background: #e7f3ee; }
+.pay-card[data-pay-card="full"] .pay-card-main::before { content: 'bK'; background: linear-gradient(135deg, #e2136e, #ee7623); color: #fff; font-size: 13px; letter-spacing: 0; }
 .pay-card-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pay-card-text strong { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); line-height: 1.3; }
 .pay-card-text small { font-size: var(--fs-xs); color: var(--c-muted); line-height: 1.45; }
-.pay-amount { margin-left: auto; text-align: right; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-text); white-space: nowrap; order: 2; }
+.pay-amount { margin-left: auto; text-align: right; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-text); white-space: nowrap; }
 .pay-amount em { display: block; font-style: normal; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--c-subtle); font-weight: var(--fw-semibold); margin-bottom: 2px; }
 .pay-amount.is-later { color: var(--c-muted); }
-.pay-details { display: none; padding: 0 14px 15px; }
+.pay-tick { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 1.6px solid var(--c-border-strong); background: #fff; margin-left: 12px; position: relative; transition: all var(--transition); }
+.pay-card.is-open .pay-tick { border-color: var(--c-brand); background: var(--c-brand); box-shadow: inset 0 0 0 3px #fff; }
+.pay-details { display: none; padding: 2px 15px 16px; }
 .pay-card.is-open .pay-details { display: block; animation: pay-in .18s ease-out; }
 @keyframes pay-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .pay-line { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-xs); line-height: 1.6; color: var(--c-muted); margin-bottom: 10px; }
@@ -93,7 +94,16 @@
 .pay-line strong { color: var(--c-text); }
 .pay-line-soft { color: var(--c-subtle); font-size: 11.5px; }
 .pay-line-soft svg { color: var(--c-subtle); }
-.pay-number { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; padding: 10px 12px; border-radius: 12px; background: #f6faf8; border: 1px solid var(--c-border); }
+
+/* wallet pills */
+.pay-wallets { display: inline-flex; gap: 6px; padding: 4px; margin: 2px 0 12px; border-radius: 12px; background: var(--c-surface-2); border: 1px solid var(--c-border); }
+.pay-wallet { appearance: none; border: 0; background: transparent; border-radius: 9px; padding: 8px 16px; font-family: inherit; font-size: 12.5px; font-weight: var(--fw-semibold); color: var(--c-muted); cursor: pointer; transition: all var(--transition); }
+.pay-wallet.is-on { background: #fff; color: var(--c-text); box-shadow: 0 1px 3px rgba(15,30,25,.12); }
+.pay-wallet.wallet-bkash.is-on { color: #c1105c; }
+.pay-wallet.wallet-nagad.is-on { color: #cf5f14; }
+
+/* receiving number */
+.pay-number { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; padding: 11px 12px; border-radius: 12px; background: #f6faf8; border: 1px solid var(--c-border); }
 .pay-number.wallet-bkash { background: #fdf0f6; border-color: #f6cede; }
 .pay-number.wallet-nagad { background: #fdf2e9; border-color: #f7d9c3; }
 .pay-number-brand { font-size: 11px; font-weight: 800; letter-spacing: .01em; color: var(--c-brand-dark); }
@@ -104,6 +114,8 @@
 .pay-copy { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--c-border-strong); background: #fff; color: var(--c-text); font-family: inherit; font-size: 11px; font-weight: var(--fw-semibold); cursor: pointer; transition: all var(--transition); }
 .pay-copy:hover { border-color: var(--c-brand); color: var(--c-brand-dark); }
 .pay-copy.is-done { color: var(--c-success); border-color: #bfe3d5; background: #f1faf6; }
+
+/* TrxID + sender */
 .pay-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
 .pay-field { display: block; }
 .pay-field > span { display: block; font-size: 11px; font-weight: var(--fw-semibold); letter-spacing: .02em; color: var(--c-muted); margin-bottom: 6px; }
@@ -111,18 +123,36 @@
 .pay-field input::placeholder { color: var(--c-subtle); letter-spacing: normal; }
 .pay-field input:focus { outline: 0; border-color: var(--c-brand); box-shadow: 0 0 0 4px var(--c-brand-soft); }
 .pay-field input[name="trx_id"] { text-transform: uppercase; letter-spacing: .06em; font-weight: var(--fw-semibold); }
+
 .pay-empty { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: 12px; border: 1px dashed var(--c-border-strong); background: var(--c-surface-2); color: var(--c-muted); font-size: var(--fs-sm); }
 .pay-empty strong { display: block; color: var(--c-text); margin-bottom: 3px; }
 .pay-empty p { margin: 0; font-size: var(--fs-xs); }
+.pay-store-note { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 11px 13px; border-radius: 11px; background: var(--c-brand-tint); border: 1px solid var(--c-brand-soft); color: var(--c-brand-dark); font-size: var(--fs-xs); line-height: 1.6; }
+.pay-store-note svg { flex: 0 0 auto; margin-top: 1px; }
+
+/* summary: what is paid now and what is due at the door */
+.summary-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; padding: 12px; border-radius: 12px; background: var(--c-surface-2); border: 1px solid var(--c-border); }
+.summary-pay > div { display: flex; flex-direction: column; gap: 3px; }
+.summary-pay span { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--c-subtle); font-weight: var(--fw-semibold); }
+.summary-pay strong { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.summary-pay > div:last-child strong { color: var(--c-muted); font-weight: var(--fw-semibold); }
+
 @media (max-width: 620px) {
-  .pay-card-main { padding: 13px; gap: 10px; }
-  .pay-card-main::before { width: 38px; height: 38px; border-radius: 11px; font-size: 15px; }
+  .pay-card-main { padding: 14px 13px; gap: 10px; }
+  .pay-card-main::before { width: 40px; height: 40px; border-radius: 12px; font-size: 15px; }
   .pay-card-text strong { font-size: 13.5px; }
   .pay-card-text small { font-size: 11.5px; }
   .pay-amount { font-size: 13.5px; }
+  .pay-tick { width: 20px; height: 20px; margin-left: 8px; }
   .pay-fields { grid-template-columns: 1fr; }
-  .pay-details { padding: 0 13px 14px; }
+  .pay-details { padding: 2px 13px 15px; }
+  .pay-wallets { display: flex; width: 100%; }
+  .pay-wallet { flex: 1; }
 }
-.pay-store-note { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 11px 13px; border-radius: 11px; background: var(--c-brand-tint); border: 1px solid var(--c-brand-soft); color: var(--c-brand-dark); font-size: var(--fs-xs); line-height: 1.6; }
-.pay-store-note svg { flex: 0 0 auto; margin-top: 1px; }
-.pay-card[hidden] { display: none !important; }
+
+/* hero + summary refinements */
+.checkout-hero p { max-width: 46ch; }
+.checkout-hero .checkout-trust { justify-content: flex-end; }
+@media (max-width: 980px) { .checkout-hero .checkout-trust { justify-content: flex-start; } }
+.pay-card[data-pay-card="cod_advance"] .pay-card-main::before { border: 1.5px dashed var(--c-brand); background: #fff; color: var(--c-brand); }
+.summary-pay strong { font-weight: var(--fw-bold); }

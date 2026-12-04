@@ -72,17 +72,29 @@ final class CmsRepository
         Database::insert('homepage_sections', $data);
         return $id;
     }
+    /** The campaign that is running right now — started, not ended, switched on. */
     public static function flashSale(): ?array
     {
-        return Database::first('SELECT * FROM flash_sales WHERE is_active=1 AND (ends_at IS NULL OR ends_at > :n) ORDER BY created_at DESC LIMIT 1', ['n'=>Helpers::now()]);
+        $now = Helpers::now();
+        return Database::first('SELECT * FROM flash_sales WHERE is_active=1
+            AND (starts_at IS NULL OR starts_at <= :n) AND (ends_at IS NULL OR ends_at > :n2)
+            ORDER BY created_at DESC LIMIT 1', ['n'=>$now, 'n2'=>$now]);
     }
+
+    /**
+     * Sale items from the live campaign only. An ended or switched-off campaign
+     * must never leak its prices onto the storefront — that is what made the
+     * flash sale page show a dead 00:00:00 timer with regular products under it.
+     */
     public static function flashProducts(int $limit = 12): array
     {
         $limit = max(1, min(48, $limit));
+        $now = Helpers::now();
         return Database::all("SELECT p.*, fsi.sale_price_cents, fsi.discount_percent,
             (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url
             FROM flash_sale_items fsi JOIN flash_sales fs ON fs.id=fsi.flash_sale_id JOIN products p ON p.id=fsi.product_id
-            WHERE fs.is_active=1 AND p.status='active' AND p.deleted_at IS NULL
-            ORDER BY fsi.sort_order LIMIT $limit");
+            WHERE fs.is_active=1 AND (fs.starts_at IS NULL OR fs.starts_at <= :n) AND (fs.ends_at IS NULL OR fs.ends_at > :n2)
+              AND p.status='active' AND p.deleted_at IS NULL AND p.stock > 0
+            ORDER BY fsi.sort_order LIMIT $limit", ['n'=>$now, 'n2'=>$now]);
     }
 }

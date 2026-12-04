@@ -66,7 +66,18 @@ final class CheckoutService
             $email = 'bd' . substr($digits, -12) . '@phone.local';
         }
         $note = mb_substr(trim((string)($in['customer_note'] ?? '')), 0, 1000);
-        $method = (string)($in['payment_method'] ?? 'cod');
+        $method = strtolower(trim((string)($in['payment_method'] ?? 'cod')));
+        // The payment step offers three choices; "full" and "cod_advance" carry
+        // the wallet (bKash/Nagad) the money was sent to.
+        $wallet = strtolower(preg_replace('/[^a-z]/', '', strtolower((string)($in['wallet'] ?? ''))) ?: '');
+        if ($method === 'full' || $method === 'full_payment') {
+            if ($wallet === '') { throw new AppException('Choose bKash or Nagad to pay the full amount.', 422, ['wallet' => 'Pick a wallet.']); }
+            $method = $wallet;
+        } elseif (in_array($method, ['bkash', 'nagad'], true)) {
+            $wallet = $method;
+        } elseif ($method !== 'cod_advance') {
+            $wallet = '';
+        }
         $trxId = ManualPayService::cleanTrx((string)($in['trx_id'] ?? ''));
         $senderNumber = mb_substr(trim((string)($in['sender_number'] ?? '')), 0, 24);
         $shipMethod = (string)($in['shipping_method'] ?? 'standard');
@@ -112,8 +123,16 @@ final class CheckoutService
         }
         if ($errors) { throw new AppException('Please correct the highlighted fields.', 422, $errors); }
         $manualMethods = array_column(ManualPayService::checkoutMethods((int)$totals['total_cents'], (int)($totals['shipping_cents'] ?? 0)), 'id');
-        if (!PaymentService::isAvailable($method) && !in_array($method, $manualMethods, true)) {
-            throw new AppException('The selected payment method is unavailable.', 422);
+        $manualIds = array_merge($manualMethods, array_keys(ManualPayService::wallets()));
+        if (!PaymentService::isAvailable($method) && !in_array($method, $manualIds, true)) {
+            throw new AppException('Choose a payment method first.', 422);
+        }
+        $manualChosen = in_array($method, ['bkash', 'nagad', 'cod_advance'], true);
+        if ($manualChosen) {
+            $available = ManualPayService::wallets();
+            if (!array_key_exists($wallet, $available)) {
+                throw new AppException('Choose bKash or Nagad for this payment.', 422, ['wallet' => 'Pick a wallet.']);
+            }
         }
         // bKash / Nagad: the shopper must paste the TrxID of the transfer they made.
         if (in_array($method, ['bkash', 'nagad', 'cod_advance'], true)) {
@@ -161,7 +180,7 @@ final class CheckoutService
         try {
             $order = Database::tx(function () use ($orderId, $orderNumber, $idem, $name, $email, $phone, $address, $note,
                 $method, $shipMethod, $items, $discount, $shippingCents, $tax, $grand, $couponId, $couponCode, $shipping, $cartId, $needsShipping,
-                $trxId, $senderNumber): array {
+                $trxId, $senderNumber, $wallet): array {
                 // 1. Atomic conditional stock decrement prevents overselling / races.
                 foreach ($items as $it) {
                     $q = (int)$it['quantity'];
@@ -235,13 +254,14 @@ final class CheckoutService
                 if ($method === 'cod') { $paidNow = 0; }
                 $paymentPayload = $isManual ? Helpers::json([
                     'kind' => $method === 'cod_advance' ? 'advance' : 'full',
+                    'wallet' => $wallet,
                     'sender_number' => $senderNumber,
                     'expected_total_cents' => $grand,
                     'due_later_cents' => $method === 'cod_advance' ? max(0, $grand - $shippingCents) : 0,
                     'submitted_at' => Helpers::now(),
                 ]) : '{}';
                 Database::insert('payments', ['id'=>Helpers::uuid(),'order_id'=>$orderId,
-                    'provider'=>$method === 'stripe' ? 'stripe' : (in_array($method, ['bkash','nagad'], true) ? $method : 'cod'),
+                    'provider'=>$method === 'stripe' ? 'stripe' : ($isManual ? $wallet : 'cod'),
                     'method'=>$method,'status'=>'pending','amount_cents'=>$paidNow,'currency'=>(string)Config::get('app.currency'),
                     'transaction_ref'=>$isManual ? $trxId : null,'payload'=>$paymentPayload,
                     'created_at'=>Helpers::now(),'updated_at'=>Helpers::now()]);

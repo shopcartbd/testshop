@@ -271,6 +271,26 @@ function admin_bool(array $r, string $key, string $yes = 'Active', string $no = 
 function admin_date(array $r, string $key): string { return Helpers::e(Helpers::dateNice($r[$key] ?? null)); }
 function admin_status(array $r, string $key = 'status'): string
 {
+    if ($key === 'payment_status') {
+        // Cash on delivery is never "pending" — nobody owes an online payment.
+        $method = strtolower((string)($r['payment_method'] ?? 'cod'));
+        $v = strtolower((string)($r['payment_status'] ?? 'pending'));
+        $row = strtolower((string)($r['payment_row_status'] ?? ''));
+        $tone = ($v === 'paid' || $row === 'paid') ? 'badge-success'
+            : (in_array($v, ['failed'], true) ? 'badge-danger'
+            : (in_array($v, ['pending', 'authorized'], true) ? ($method === 'cod' ? 'badge-info' : 'badge-warning') : 'badge-neutral'));
+        $label = match (true) {
+            $v === 'paid' => 'Paid',
+            $v === 'failed' => 'Transfer not found',
+            $method === 'cod' && $v !== 'refunded' => 'Pay on delivery',
+            $method === 'cod_advance' && $row === 'paid' => 'Delivery charge paid',
+            $method === 'cod_advance' && $v === 'pending' => 'Delivery charge under review',
+            in_array($method, ['bkash', 'nagad'], true) && $row === 'paid' => 'Paid',
+            $v === 'pending' => 'TrxID under review',
+            default => ucwords(str_replace('_', ' ', $v)),
+        };
+        return '<span class="badge ' . $tone . '">' . Helpers::e($label) . '</span>';
+    }
     $v = (string)($r[$key] ?? '');
     return '<span class="badge '.(in_array($v,['active','paid','delivered','approved','completed'],true)?'badge-success':(in_array($v,['pending','processing','draft'],true)?'badge-warning':'badge-neutral')).'">'.Helpers::e(ucwords(str_replace('_',' ',$v))).'</span>';
 }

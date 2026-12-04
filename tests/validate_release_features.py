@@ -749,10 +749,25 @@ check(
     and "awaitingReview" in read("pages/order-confirmation.php"),
 )
 check(
-    "Cash on delivery can collect only the delivery charge before dispatch",
-    "cod_advance" in read("src/Services/ManualPayService.php")
-    and "COD_ADVANCE_CHOICES" in read("admin/payment-gateway.php")
+    "Checkout offers exactly three payment choices",
+    "'cod'," in read("src/Services/ManualPayService.php")
+    and "'cod_advance'," in read("src/Services/ManualPayService.php")
+    and "'full'," in read("src/Services/ManualPayService.php")
+    and "The three options at checkout" in read("admin/payment-gateway.php")
     and "due_later_cents" in read("src/Services/CheckoutService.php"),
+)
+check(
+    "Cash on delivery is switched on and off from the payment settings",
+    "name=\"cod_enabled\"" in read("admin/payment-gateway.php")
+    and "codEnabled()" in read("src/Services/ManualPayService.php")
+    and "if (self::codEnabled())" in read("src/Services/ManualPayService.php"),
+)
+check(
+    "Cash on delivery never shows a pending online payment",
+    "Pay on delivery" in read("includes/components.php")
+    and "Pay on delivery" in read("includes/admin-crud.php")
+    and "payment_badge" in read("pages/order-confirmation.php")
+    and "payment_badge" in read("pages/account/order-details.php"),
 )
 
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")

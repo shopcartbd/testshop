@@ -60,7 +60,14 @@ echo '</select></div><div class="field"><label>Discount %</label><input class="i
 echo '<div class="card"><div class="card-header"><h3>Campaigns</h3></div>';
 foreach($sales as $s) {
     $items=Database::all('SELECT fi.*,p.name,p.price_cents FROM flash_sale_items fi LEFT JOIN products p ON p.id=fi.product_id WHERE fi.flash_sale_id=:s ORDER BY fi.sort_order',['s'=>$s['id']]);
-    echo '<div style="padding:16px 20px;border-bottom:1px solid var(--c-border)"><div class="row-between wrap"><div><strong>'.Helpers::e($s['name']).'</strong><div class="text-subtle" style="font-size:11px">'.admin_date($s,'starts_at').' → '.admin_date($s,'ends_at').' · '.count($items).' products</div></div><div class="row" style="gap:6px">'.admin_bool($s,'is_active').'<a class="btn btn-outline btn-sm" href="?edit='.Helpers::e($s['id']).'">Edit</a><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="action" value="toggle_sale"><input type="hidden" name="sale_id" value="'.Helpers::e($s['id']).'"><button class="btn btn-outline btn-sm" type="submit">Toggle</button></form></div></div>';
+    $nowTs = time();
+    $startTs = !empty($s['starts_at']) ? strtotime((string)$s['starts_at']) : null;
+    $endTs = !empty($s['ends_at']) ? strtotime((string)$s['ends_at']) : null;
+    if (!(int)$s['is_active']) { $stateBadge = '<span class="badge badge-neutral">Switched off</span>'; }
+    elseif ($endTs && $endTs <= $nowTs) { $stateBadge = '<span class="badge badge-danger">Ended — not shown in the shop</span>'; }
+    elseif ($startTs && $startTs > $nowTs) { $stateBadge = '<span class="badge badge-neutral">Scheduled</span>'; }
+    else { $stateBadge = '<span class="badge badge-brand">Live in the shop</span>'; }
+    echo '<div style="padding:16px 20px;border-bottom:1px solid var(--c-border)"><div class="row-between wrap"><div><div class="row" style="gap:8px;align-items:center"><strong>'.Helpers::e($s['name']).'</strong>'.$stateBadge.'</div><div class="text-subtle" style="font-size:11px">'.admin_date($s,'starts_at').' → '.admin_date($s,'ends_at').' · '.count($items).' products</div></div><div class="row" style="gap:6px">'.admin_bool($s,'is_active').'<a class="btn btn-outline btn-sm" href="?edit='.Helpers::e($s['id']).'">Edit</a><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="action" value="toggle_sale"><input type="hidden" name="sale_id" value="'.Helpers::e($s['id']).'"><button class="btn btn-outline btn-sm" type="submit">Toggle</button></form></div></div>';
     foreach($items as $it) echo '<div class="order-row" style="padding:8px 0"><span>'.Helpers::e($it['name']).'</span><span>'.(float)$it['discount_percent'].'% off · '.Helpers::money((int)$it['sale_price_cents']).'</span><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="action" value="delete_item"><input type="hidden" name="item_id" value="'.Helpers::e($it['id']).'"><button class="btn btn-danger btn-sm" type="submit">'.icon('trash',13).'</button></form></div>';
     echo '</div>';
 }

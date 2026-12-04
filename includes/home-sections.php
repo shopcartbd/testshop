@@ -35,8 +35,10 @@ function render_home_section(array $s): string
             $out .= '<div class="category-strip">' . implode('', array_map('category_tile', $d['categories'] ?? [])) . '</div>';
             break;
         case 'flash_sale':
+            // Nothing to show (no live campaign, or every item sold out) — an
+            // empty dark shell with four 00 boxes read as a broken widget.
+            if (($d['products'] ?? []) === []) { return ''; }
             // The countdown only makes sense when a closing time is configured.
-            // Rendering four "00" boxes otherwise looked like a broken widget.
             $countdownAt = trim((string)($d['countdown'] ?? ''));
             $countdownHtml = $countdownAt === '' ? '' : '<div class="countdown" data-countdown="' . Helpers::e($countdownAt) . '">'
                 . '<div class="cd-box"><strong data-cd>00</strong><span>Days</span></div><div class="cd-box"><strong data-cd>00</strong><span>Hrs</span></div>'

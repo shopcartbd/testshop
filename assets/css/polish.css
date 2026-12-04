@@ -94,7 +94,7 @@ body.page-product [data-option-chip]:hover { border-color: var(--c-brand, #14624
 body.page-cart .cart-line,
 body.page-checkout .checkout-line { transition: background-color .14s var(--polish-ease); }
 body.page-cart .qty-input { text-align: center; font-variant-numeric: tabular-nums; }
-body.page-checkout .checkout-summary { position: sticky; top: 88px; }
+body.page-checkout .checkout-summary { position: sticky; top: calc(var(--header-h) + 14px); }
 @media (max-width: 900px) { body.page-checkout .checkout-summary { position: static; } }
 
 /* -------------------------------------------------------------- states */

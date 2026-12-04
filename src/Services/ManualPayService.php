@@ -32,16 +32,10 @@ final class ManualPayService
         'nagad_on' => 'manual_pay_nagad_on',
         'nagad_number' => 'manual_pay_nagad_number',
         'nagad_type' => 'manual_pay_nagad_type',
-        'cod_advance' => 'manual_pay_cod_advance',
         'note' => 'manual_pay_note',
     ];
 
     public const ACCOUNT_TYPES = ['Personal', 'Agent', 'Merchant'];
-    public const COD_ADVANCE_CHOICES = [
-        'none' => 'Nothing — customer pays the full amount on delivery',
-        'delivery' => 'Delivery charge only — the customer pays it now, rest on delivery',
-    ];
-
     public static function all(): array
     {
         $out = [];
@@ -50,8 +44,6 @@ final class ManualPayService
         }
         $out['bkash_on'] = $out['bkash_on'] === '1';
         $out['nagad_on'] = $out['nagad_on'] === '1';
-        $out['cod_advance'] = in_array($out['cod_advance'], array_keys(self::COD_ADVANCE_CHOICES), true)
-            ? $out['cod_advance'] : 'none';
         if (!in_array($out['bkash_type'], self::ACCOUNT_TYPES, true)) { $out['bkash_type'] = 'Personal'; }
         if (!in_array($out['nagad_type'], self::ACCOUNT_TYPES, true)) { $out['nagad_type'] = 'Personal'; }
         return $out;
@@ -68,8 +60,6 @@ final class ManualPayService
             $raw = trim((string)($in[$key] ?? 'Personal'));
             return in_array($raw, self::ACCOUNT_TYPES, true) ? $raw : 'Personal';
         };
-        $advance = trim((string)($in['cod_advance'] ?? 'none'));
-        if (!array_key_exists($advance, self::COD_ADVANCE_CHOICES)) { $advance = 'none'; }
         $note = mb_substr(trim((string)($in['manual_note'] ?? '')), 0, 400);
 
         Helpers::setSetting(self::K['bkash_on'], !empty($in['bkash_on']) ? '1' : '0', 'payments');
@@ -78,7 +68,6 @@ final class ManualPayService
         Helpers::setSetting(self::K['nagad_on'], !empty($in['nagad_on']) ? '1' : '0', 'payments');
         Helpers::setSetting(self::K['nagad_number'], $clean('nagad_number'), 'payments');
         Helpers::setSetting(self::K['nagad_type'], $type('nagad_type'), 'payments');
-        Helpers::setSetting(self::K['cod_advance'], $advance, 'payments');
         Helpers::setSetting(self::K['note'], $note, 'payments');
         return self::all();
     }
@@ -105,58 +94,66 @@ final class ManualPayService
         return Helpers::setting('cod_enabled', '1') === '1';
     }
 
-    public static function codAdvance(): string
-    {
-        return (string)self::all()['cod_advance'];
-    }
-
     /**
-     * Checkout choices, in display order. Each one carries the amount the
-     * shopper pays now, so the summary and the stored payment always agree.
+     * The three checkout choices, always in this order:
+     *   1. Cash on delivery      — nothing now, everything at the door
+     *   2. Delivery charge only  — just the shipping charge now (bKash/Nagad)
+     *   3. Full payment          — the whole order now (bKash/Nagad)
+     *
+     * Cash on delivery is switched on/off from Admin → Payment settings, and it
+     * governs both cash-at-the-door choices. A wallet choice appears only when
+     * that wallet is switched on and has a number to receive money.
      */
     public static function checkoutMethods(int $totalCents, int $shippingCents): array
     {
         $wallets = self::wallets();
         $methods = [];
-        $advance = self::codAdvance();
+
         if (self::codEnabled()) {
-            // "Delivery charge only" needs a wallet to send it to. The amount is
-            // refreshed in the browser as soon as the shopper picks their area.
-            if ($advance === 'delivery' && $wallets !== []) {
+            $methods[] = [
+                'id' => 'cod',
+                'label' => 'Cash on delivery',
+                'tagline' => 'Pay the full amount when the parcel arrives',
+                'kind' => 'cod',
+                'pay_now_cents' => 0,
+                'due_later_cents' => $totalCents,
+                'needs_trx' => false,
+                'wallets' => [],
+            ];
+            if ($wallets !== []) {
                 $methods[] = [
                     'id' => 'cod_advance',
-                    'label' => 'Pay the delivery charge now',
-                    'tagline' => 'Cash on delivery — the rest is paid when the parcel arrives',
+                    'label' => 'Delivery charge only',
+                    'tagline' => 'Send the delivery charge now, pay the rest at the door',
+                    'kind' => 'advance',
                     'pay_now_cents' => $shippingCents,
                     'due_later_cents' => max(0, $totalCents - $shippingCents),
                     'needs_trx' => true,
-                    'kind' => 'advance',
-                ];
-            } else {
-                $methods[] = [
-                    'id' => 'cod',
-                    'label' => 'Cash on delivery',
-                    'tagline' => 'Pay the full amount when the parcel reaches you',
-                    'pay_now_cents' => 0,
-                    'due_later_cents' => $totalCents,
-                    'needs_trx' => false,
-                    'kind' => 'cod',
+                    'wallets' => $wallets,
                 ];
             }
         }
-        foreach ($wallets as $key => $wallet) {
+
+        if ($wallets !== []) {
             $methods[] = [
-                'id' => $key,
-                'label' => 'Full payment with ' . $wallet['label'],
-                'tagline' => 'Send the full amount now, then enter the TrxID',
+                'id' => 'full',
+                'label' => 'Full payment',
+                'tagline' => 'Pay the whole order now with bKash or Nagad',
+                'kind' => 'full',
                 'pay_now_cents' => $totalCents,
                 'due_later_cents' => 0,
                 'needs_trx' => true,
-                'kind' => 'full',
-                'wallet' => $wallet,
+                'wallets' => $wallets,
             ];
         }
+
         return $methods;
+    }
+
+    /** Wallet key -> the payment method stored on the order for a full payment. */
+    public static function fullMethodFor(string $wallet): string
+    {
+        return array_key_exists($wallet, self::WALLETS) ? $wallet : '';
     }
 
     /** A TrxID from bKash/Nagad: letters, digits, 6–40 characters. */

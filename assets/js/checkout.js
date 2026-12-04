@@ -154,8 +154,9 @@
   refreshRates();
 })();
 
-/* Payment cards: only the chosen method keeps its fields enabled, and every
-   quoted amount ("pay now" / "due later") follows the live order total. */
+/* Payment cards — three choices, wallet pills, live amounts in the summary.
+   Only the chosen card keeps its inputs enabled, so exactly one TrxID, one
+   sender number and one wallet ever reach the server. */
 (() => {
   'use strict';
   const form = document.getElementById('checkoutForm');
@@ -166,45 +167,105 @@
   let total = 0;
   let shipping = 0;
 
-  const fieldsIn = (card) => Array.from(card.querySelectorAll('input[name="trx_id"], input[name="sender_number"]'));
+  const fieldsIn = (card) => Array.from(card.querySelectorAll('input[name="trx_id"], input[name="sender_number"], input[name="wallet"]'));
+
+  /** Amount a card charges right now, given the live basket total. */
+  const amountFor = (card) => {
+    const kind = card.dataset.kind;
+    if (kind === 'cod') return { now: 0, later: total };
+    if (kind === 'advance') return { now: shipping, later: Math.max(0, total - shipping) };
+    return { now: total, later: 0 };
+  };
 
   const sync = () => {
-    const chosen = form.querySelector('input[name="payment_method"]:checked');
     cards.forEach((card) => {
       const radio = card.querySelector('input[name="payment_method"]');
-      const open = radio && radio.checked;
-      card.classList.toggle('is-open', Boolean(open));
+      const open = Boolean(radio && radio.checked);
+      card.classList.toggle('is-open', open);
       fieldsIn(card).forEach((input) => {
         input.disabled = !open;
         input.required = Boolean(open) && input.name === 'trx_id';
       });
     });
+    const chosen = cards.find((card) => {
+      const radio = card.querySelector('input[name="payment_method"]');
+      return radio && radio.checked;
+    });
+    if (chosen) {
+      const amount = amountFor(chosen);
+      const nowCell = form.querySelector('[data-summary-now]');
+      const dueCell = form.querySelector('[data-summary-due]');
+      if (nowCell) nowCell.textContent = money(amount.now);
+      if (dueCell) dueCell.textContent = money(amount.later);
+    }
   };
 
   const paint = () => {
     if (!total) return;
     cards.forEach((card) => {
-      const kind = card.dataset.kind;
-      const isAdvance = card.dataset.payCard === 'cod_advance';
-      const payNow = kind === 'cod' ? 0 : (isAdvance ? shipping : total);
-      const dueLater = kind === 'cod' ? total : (isAdvance ? Math.max(0, total - shipping) : 0);
-      card.querySelectorAll('[data-pay-now]').forEach((el) => { el.textContent = money(payNow); });
-      card.querySelectorAll('[data-pay-due]').forEach((el) => { el.textContent = money(dueLater); });
+      const amount = amountFor(card);
+      card.querySelectorAll('[data-pay-now]').forEach((el) => { el.textContent = money(amount.now); });
+      card.querySelectorAll('[data-pay-due]').forEach((el) => { el.textContent = money(amount.later); });
     });
-    // Free delivery means there is no delivery charge to send ahead — fall back
-    // to plain cash on delivery instead of offering a ৳0 transfer.
+    hideAdvanceWhenFree();
+    sync();
+  };
+
+  /** Nothing to send up front when delivery is free — show plain COD instead. */
+  const hideAdvanceWhenFree = () => {
     const advance = cards.find((card) => card.dataset.payCard === 'cod_advance');
-    if (advance) {
-      const hide = shipping <= 0;
-      advance.hidden = hide;
-      const radio = advance.querySelector('input[name="payment_method"]');
-      if (hide && radio && radio.checked) {
-        const codCard = cards.find((card) => card.dataset.payCard === 'cod');
-        const codRadio = codCard ? codCard.querySelector('input[name="payment_method"]') : null;
-        if (codRadio) { codRadio.checked = true; sync(); }
-      }
+    if (!advance) return;
+    const hide = shipping <= 0 && total > 0;
+    advance.hidden = hide;
+    const radio = advance.querySelector('input[name="payment_method"]');
+    if (hide && radio && radio.checked) {
+      const cod = cards.find((card) => card.dataset.payCard === 'cod');
+      const codRadio = cod ? cod.querySelector('input[name="payment_method"]') : null;
+      if (codRadio) codRadio.checked = true;
     }
   };
+
+  // Tapping anywhere on a card selects it (labels stay native for the header).
+  form.addEventListener('click', (event) => {
+    const card = event.target.closest('[data-pay-card]');
+    if (!card) return;
+    if (event.target.closest('[data-wallet-pick], .pay-copy')) return;
+    const radio = card.querySelector('input[name="payment_method"]');
+    if (radio && !radio.checked) { radio.checked = true; sync(); }
+  });
+
+  form.addEventListener('change', (event) => {
+    if (event.target && event.target.name === 'payment_method') sync();
+  });
+
+  // Wallet pills inside a card: bKash / Nagad.
+  document.querySelectorAll('[data-wallet-pick]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const card = button.closest('[data-pay-card]');
+      if (!card) return;
+      const wallet = button.dataset.walletPick || '';
+      const hidden = card.querySelector('[data-wallet-input]');
+      if (hidden) hidden.value = wallet;
+      card.querySelectorAll('[data-wallet-pick]').forEach((other) => {
+        other.classList.toggle('is-on', other === button);
+        other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+      });
+      card.querySelectorAll('[data-wallet-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.walletPanel !== wallet;
+      });
+      const radio = card.querySelector('input[name="payment_method"]');
+      if (radio && !radio.checked) { radio.checked = true; sync(); }
+    });
+  });
+
+  document.addEventListener('checkout-totals', (event) => {
+    const cents = event.detail || {};
+    total = Number(cents.total || 0);
+    shipping = Number(cents.shipping || 0);
+    paint();
+  });
 
   document.addEventListener('checkout-zone', (event) => {
     const zone = event.detail || {};
@@ -215,16 +276,6 @@
     const known = estimate !== '' && zone.label && zone.label !== 'Select delivery area';
     text.textContent = known ? estimate : '';
     line.hidden = !known;
-  });
-
-  form.addEventListener('change', (event) => {
-    if (event.target && event.target.name === 'payment_method') sync();
-  });
-  document.addEventListener('checkout-totals', (event) => {
-    const cents = event.detail || {};
-    total = Number(cents.total || 0);
-    shipping = Number(cents.shipping || 0);
-    paint();
   });
 
   document.querySelectorAll('.pay-copy').forEach((button) => {
@@ -251,24 +302,21 @@
         helper.style.opacity = '0';
         document.body.appendChild(helper);
         helper.select();
-        try { document.execCommand('copy'); done(); } catch (error) { /* ignore */ }
+        try { document.execCommand('copy'); done(); } catch (error) { /* clipboards are optional */ }
         document.body.removeChild(helper);
       }
     });
   });
 
+  // Amounts available before any delivery request: read them off the summary.
+  const readMoney = (selector) => {
+    const el = form.querySelector(selector) || document.querySelector(selector);
+    if (!el) return 0;
+    const digits = (el.textContent || '').replace(/[^\d.]/g, '');
+    return digits ? Math.round(parseFloat(digits) * 100) : 0;
+  };
+  total = readMoney('[data-checkout-total="total"]');
+  shipping = readMoney('[data-checkout-total="shipping"]');
+  hideAdvanceWhenFree();
   sync();
-  // Nudge the total once on load so the quoted amounts always match the basket.
-  const initialTotal = form.querySelector('[data-checkout-total="total"]');
-  if (initialTotal) {
-    const digits = (initialTotal.textContent || '').replace(/[^\d.]/g, '');
-    if (digits) total = Math.round(parseFloat(digits) * 100) || 0;
-  }
-  const initialShipping = form.closest('.checkout-layout')?.querySelector('[data-checkout-total="shipping"]');
-  if (initialShipping) {
-    const digits = (initialShipping.textContent || '').replace(/[^\d.]/g, '');
-    if (digits) shipping = Math.round(parseFloat(digits) * 100) || 0;
-  }
-  paint();
 })();
-

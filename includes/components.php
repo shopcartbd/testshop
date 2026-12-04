@@ -144,6 +144,35 @@ function status_badge(string $status): string
     return '<span class="badge badge-' . ($map[$status] ?? 'neutral') . '">' . Helpers::e(ucwords(str_replace('_',' ',$status))) . '</span>';
 }
 
+/**
+ * Payment chip for an order. Cash on delivery has nothing pending online, so it
+ * must never read "Pending" next to the order status — it reads "Pay on
+ * delivery". Manual wallet transfers read "TrxID under review" until an admin
+ * approves them, and "Paid" after that.
+ */
+function payment_badge(array $order, string $paymentRowStatus = ''): string
+{
+    $method = strtolower((string)($order['payment_method'] ?? 'cod'));
+    $status = strtolower((string)($order['payment_status'] ?? 'pending'));
+    $row = strtolower($paymentRowStatus);
+    $chip = static fn(string $tone, string $label): string => '<span class="badge badge-' . $tone . '">' . Helpers::e($label) . '</span>';
+
+    if ($status === 'refunded') { return $chip('neutral', 'Refunded'); }
+    if ($status === 'partially_refunded') { return $chip('warning', 'Partly refunded'); }
+    if ($status === 'failed') { return $chip('danger', 'Transfer not found'); }
+    if ($method === 'cod') {
+        return $status === 'paid' ? $chip('success', 'Paid') : $chip('info', 'Pay on delivery');
+    }
+    if ($method === 'cod_advance' || $status === 'pending' || $status === 'authorized') {
+        $approved = $row === 'paid' || $status === 'paid';
+        if ($method === 'cod_advance') {
+            return $approved ? $chip('success', 'Delivery charge paid') : $chip('warning', 'TrxID under review');
+        }
+        return $approved ? $chip('success', 'Paid') : $chip('warning', 'TrxID under review');
+    }
+    return $status === 'paid' ? $chip('success', 'Paid') : $chip('neutral', ucwords(str_replace('_', ' ', $status)));
+}
+
 function skeleton_grid(int $n = 4): string
 {
     $out = '<div class="product-grid" aria-hidden="true">';

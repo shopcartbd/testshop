@@ -25,6 +25,7 @@ $history = OrderRepository::history((string)$order['id']);
 $shipment = OrderRepository::shipment((string)$order['id']);
 $invoice = OrderRepository::invoice((string)$order['id']);
 $returns = OrderRepository::returnsForOrder((string)$order['id']);
+$manualPayment = OrderRepository::payment((string)$order['id']);
 
 // Printable invoice (?invoice=1). The order link always existed but the view
 // was missing, so the button did nothing.
@@ -41,7 +42,7 @@ if (Request::str('invoice','',5) === '1') {
         . ($storePhone !== '' ? '<div class="invoice-muted">'.Helpers::e($storePhone).'</div>' : '')
         . '</div><div class="invoice-meta"><strong>INVOICE</strong><div>'.Helpers::e((string)$invNo).'</div><div class="invoice-muted">Order '.Helpers::e($number).'</div><div class="invoice-muted">'.Helpers::e((string)substr((string)$order['placed_at'],0,10)).'</div></div></header>';
     echo '<div class="invoice-parties"><div><span>Billed to</span><strong>'.Helpers::e((string)($order['customer_name'] ?? '')).'</strong><div class="invoice-muted">'.Helpers::e((string)($order['customer_email'] ?? '')).'</div><div class="invoice-muted">'.Helpers::e((string)($order['customer_phone'] ?? '')).'</div><div class="invoice-muted">'.nl2br(Helpers::e(implode(", ", array_filter(array_map(static fn($k) => (string)(((array)Helpers::decode((string)$order['shipping_address'],[]))[$k] ?? ''), ['line1','line2','area','city','district','postal_code']))))).'</div></div>'
-        . '<div><span>Payment</span><strong>'.Helpers::e(strtoupper((string)($order['payment_method'] ?: 'COD'))).'</strong><div class="invoice-muted">Status: '.Helpers::e(ucfirst((string)$order['payment_status'])).'</div><div class="invoice-muted">Order: '.Helpers::e(ucwords(str_replace('_',' ',(string)$order['status']))).'</div></div></div>';
+        . '<div><span>Payment</span><strong>'.Helpers::e(\AllStore\Services\ManualPayService::methodLabel(strtolower((string)($order['payment_method'] ?: 'cod')))).'</strong><div class="invoice-muted">Status: '.Helpers::e(strip_tags(payment_badge($order, (string)($manualPayment['status'] ?? '')))).'</div><div class="invoice-muted">Order: '.Helpers::e(ucwords(str_replace('_',' ',(string)$order['status']))).'</div></div></div>';
     echo '<table class="invoice-table"><thead><tr><th>Item</th><th>Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead><tbody>';
     foreach ($items as $it) {
         echo '<tr><td><strong>'.Helpers::e((string)$it['name']).'</strong><div class="invoice-muted">'.Helpers::e((string)$it['sku']).'</div></td><td>'.(int)$it['quantity'].'</td><td class="num">'.Helpers::money((int)$it['unit_price_cents']).'</td><td class="num">'.Helpers::money((int)$it['total_cents']).'</td></tr>';
@@ -57,7 +58,6 @@ if (Request::str('invoice','',5) === '1') {
     account_footer();
     return;
 }
-$manualPayment = OrderRepository::payment((string)$order['id']);
 if (in_array(strtolower((string)$order['payment_method']), ['bkash', 'nagad', 'cod_advance'], true)
     && strtolower((string)($manualPayment['status'] ?? '')) === 'pending'
     && trim((string)($manualPayment['transaction_ref'] ?? '')) !== '') {
@@ -65,7 +65,7 @@ if (in_array(strtolower((string)$order['payment_method']), ['bkash', 'nagad', 'c
         . '<span>We are checking your TrxID <strong>'.Helpers::e((string)$manualPayment['transaction_ref']).'</strong>. '
         . 'The order is confirmed as soon as the transfer is approved — you will get a notification.</span></div>';
 }
-echo '<div class="row-between wrap" style="margin-bottom:var(--sp-5)"><div class="row" style="gap:14px;align-items:center"><span class="text-subtle" style="font-size:12px">Status: '.status_badge((string)$order['status']).'</span><span class="text-subtle" style="font-size:12px">Payment: '.status_badge((string)$order['payment_status']).'</span></div><div class="row"><a class="btn btn-outline btn-sm" href="/account/tracking/'.rawurlencode($number).'">'.icon('truck',15).' Track order</a>'.($invoice?'<a class="btn btn-outline btn-sm" href="/account/orders/'.rawurlencode($number).'?invoice=1">'.icon('file',15).' Invoice</a>':'').'</div></div>';
+echo '<div class="row-between wrap" style="margin-bottom:var(--sp-5)"><div class="row" style="gap:14px;align-items:center"><span class="text-subtle" style="font-size:12px">Status: '.status_badge((string)$order['status']).'</span><span class="text-subtle" style="font-size:12px">Payment: '.payment_badge($order, (string)($manualPayment['status'] ?? '')).'</span></div><div class="row"><a class="btn btn-outline btn-sm" href="/account/tracking/'.rawurlencode($number).'">'.icon('truck',15).' Track order</a>'.($invoice?'<a class="btn btn-outline btn-sm" href="/account/orders/'.rawurlencode($number).'?invoice=1">'.icon('file',15).' Invoice</a>':'').'</div></div>';
 account_card_start('Items');
 foreach ($items as $it) {
     $d = OrderRepository::itemDetails($it);

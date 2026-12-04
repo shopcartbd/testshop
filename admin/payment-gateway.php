@@ -28,7 +28,6 @@ if (Request::isPost()) {
         foreach (ManualPayService::wallets() as $key => $wallet) { $walletNames[] = $wallet['label']; }
         $parts = [];
         if ($walletNames !== []) { $parts[] = implode(' + ', $walletNames) . ' shown at checkout'; }
-        if ($manualSaved['cod_advance'] === 'delivery' && ManualPayService::codEnabled()) { $parts[] = 'delivery charge collected up front'; }
         if ($live !== '') { $parts[] = PaymentGatewayService::label($live) . ' online gateway live'; }
         Session::flash('success', 'Payment settings saved. ' . ($parts !== [] ? implode(' · ', $parts) . '.' : 'Cash on Delivery is the only live option right now.'));
     } catch (AppException $e) {
@@ -58,18 +57,40 @@ echo '<div class="alert alert-info" style="margin-bottom:16px">' . icon('info', 
 
 echo '<form method="post">' . $csrf . '<input type="hidden" name="action" value="save">';
 
-// ---------------- Cash on Delivery ----------------
-echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:10px"><h3>Cash on Delivery (COD)</h3><span class="badge ' . ($config['cod_enabled'] ? 'badge-brand' : 'badge-neutral') . '">' . ($config['cod_enabled'] ? 'Active' : 'Off') . '</span></div>';
-echo '<label class="checkbox"><input type="checkbox" name="cod_enabled" value="1" ' . ($config['cod_enabled'] ? 'checked' : '') . '><span>Offer Cash on Delivery at checkout</span></label>';
-echo '<p class="field-hint" style="margin-top:8px">COD orders need no online payment. Confirm them from <a href="/admin/orders">Orders</a> — order status changes without marking the payment paid; mark “Cash received” after the courier hands over the cash.</p></div>';
-
-// ---------------- Manual mobile wallets ----------------
+// ---------------- The three checkout options ----------------
 $manual = ManualPayService::all();
 $codOn = ManualPayService::codEnabled();
-echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:4px"><h3>bKash &amp; Nagad — Send Money</h3>';
 $activeWallets = ManualPayService::wallets();
+$walletNames = [];
+foreach ($activeWallets as $w) { $walletNames[] = (string)$w['label']; }
+$walletText = $walletNames !== [] ? implode(' + ', $walletNames) : 'no wallet switched on';
+
+echo '<div class="card card-pad" style="margin-bottom:16px">';
+echo '<div class="row-between wrap" style="margin-bottom:6px"><h3>The three options at checkout</h3><span class="badge badge-neutral">' . (($codOn ? 1 : 0) + (($codOn && $activeWallets !== []) ? 1 : 0) + ($activeWallets !== [] ? 1 : 0)) . ' of 3 live</span></div>';
+echo '<p class="field-hint" style="margin-bottom:14px">Every shopper sees these in this order. Switch Cash on Delivery off and the two cash options disappear; switch a wallet on with a number and both wallet options appear.</p>';
+
+$optionRows = [
+    ['1', 'Cash on delivery', 'Pay the full amount when the parcel arrives.', $codOn, '/admin/payment-gateway', 'Controlled below.'],
+    ['2', 'Delivery charge only', 'Sends just the delivery charge by bKash/Nagad, the rest is paid at the door.', $codOn && $activeWallets !== [], '#manual-wallets', !$codOn ? 'Needs Cash on Delivery switched on.' : ($activeWallets !== [] ? 'Uses ' . $walletText . '.' : 'Needs a wallet number below.')],
+    ['3', 'Full payment', 'Pays the whole order with bKash/Nagad before dispatch.', $activeWallets !== [], '#manual-wallets', $activeWallets !== [] ? 'Uses ' . $walletText . '.' : 'Needs a wallet number below.'],
+];
+echo '<div class="pay-option-table">';
+foreach ($optionRows as [$num, $title, $desc, $live, $href, $note]) {
+    echo '<div class="pay-option-row"><span class="pay-option-num">' . $num . '</span>'
+        . '<div class="pay-option-text"><strong>' . Helpers::e($title) . '</strong><small>' . Helpers::e($desc) . '</small></div>'
+        . '<span class="badge ' . ($live ? 'badge-brand' : 'badge-neutral') . '">' . ($live ? 'Live' : 'Off') . '</span>'
+        . '<small class="pay-option-note">' . Helpers::e($note) . '</small></div>';
+}
+echo '</div>';
+
+echo '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--c-border)">';
+echo '<label class="checkbox"><input type="checkbox" name="cod_enabled" value="1" ' . ($codOn ? 'checked' : '') . '><span>Offer Cash on Delivery (options 1 and 2)</span></label>';
+echo '<p class="field-hint" style="margin-top:8px">Cash orders need no online payment — nothing is marked unpaid. Confirm them from <a href="/admin/orders">Orders</a> and mark “Cash received” after the courier hands over the cash.</p></div></div>';
+
+// ---------------- Manual mobile wallets ----------------
+echo '<div class="card card-pad" id="manual-wallets" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:4px"><h3>bKash &amp; Nagad — Send Money</h3>';
 echo '<span class="badge ' . ($activeWallets !== [] ? 'badge-brand' : 'badge-neutral') . '">' . ($activeWallets !== [] ? count($activeWallets) . ' at checkout' : 'Off') . '</span></div>';
-echo '<p class="field-hint" style="margin-bottom:14px">The customer sends the money to your number, types the TrxID at checkout, and the order stays <strong>pending</strong> until you approve the TrxID in <a href="/admin/orders">Orders</a>. A TrxID never confirms an order by itself.</p>';
+echo '<p class="field-hint" style="margin-bottom:14px">The customer sends the money to your number, types the TrxID at checkout, and the order stays <strong>unconfirmed</strong> until you approve the TrxID in <a href="/admin/orders">Orders</a>. A TrxID never confirms an order by itself.</p>';
 
 foreach (ManualPayService::WALLETS as $key => $meta) {
     $on = (bool)$manual[$key . '_on'];
@@ -88,14 +109,8 @@ foreach (ManualPayService::WALLETS as $key => $meta) {
     echo '</select></div></div></div>';
 }
 
-echo '<div class="form-grid" style="margin-top:4px"><div class="field span-2"><label for="cod_advance">When Cash on Delivery is used</label>';
-echo '<select class="select" id="cod_advance" name="cod_advance"' . ($codOn ? '' : ' disabled') . '>';
-foreach (ManualPayService::COD_ADVANCE_CHOICES as $value => $label) {
-    echo '<option value="' . Helpers::e($value) . '" ' . ($manual['cod_advance'] === $value ? 'selected' : '') . '>' . Helpers::e($label) . '</option>';
-}
-echo '</select><p class="field-hint">' . ($codOn ? '“Delivery charge only” takes the shipping charge by bKash/Nagad before dispatch, and the rest at the door.' : 'Turn Cash on Delivery on above to use this option.') . '</p></div>';
-echo '<div class="field span-2"><label for="manual_note">Note shown on the payment step (optional)</label>';
-echo '<textarea class="textarea" id="manual_note" name="manual_note" rows="2" maxlength="400" placeholder="e.g. Send money 10am–9pm. Verification usually takes under 30 minutes.">' . Helpers::e((string)$manual['note']) . '</textarea></div></div></div>';
+echo '<div class="field"><label for="manual_note">Note shown on the payment step (optional)</label>';
+echo '<textarea class="textarea" id="manual_note" name="manual_note" rows="2" maxlength="400" placeholder="e.g. Send money 10am–9pm. Verification usually takes under 30 minutes.">' . Helpers::e((string)$manual['note']) . '</textarea></div></div>';
 
 // ---------------- Online gateway ----------------
 echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:10px"><h3>Online payment gateway</h3><span class="badge ' . ($liveProvider !== '' ? 'badge-brand' : 'badge-neutral') . '">' . ($liveProvider !== '' ? 'Live' : 'Not configured') . '</span></div>';

@@ -139,7 +139,7 @@ $copyLines[]='Delivery charge: '.Helpers::money((int)$order['shipping_cents']);
 if (!empty($order['customer_note'])) { $copyLines[]='Note: '.(string)$order['customer_note']; }
 $copyText=implode("\n",$copyLines);
 admin_header(['title'=>'Order '.$number,'subtitle'=>'Items, payment and customer','active'=>'orders']);
-echo '<div class="row-between wrap" style="margin-bottom:16px"><div><h2>'.Helpers::e($number).'</h2><p class="text-muted" style="font-size:13px">Placed '.Helpers::e(Helpers::dateNice($order['placed_at'])).' · '.admin_status($order).' '.admin_status($order,'payment_status').'</p></div><a class="btn btn-outline btn-sm" href="/admin/orders">← All orders</a></div>';
+echo '<div class="row-between wrap" style="margin-bottom:16px"><div><h2>'.Helpers::e($number).'</h2><p class="text-muted" style="font-size:13px">Placed '.Helpers::e(Helpers::dateNice($order['placed_at'])).' · '.admin_status($order).' '.(in_array($payMethod, ['bkash','nagad','cod_advance'], true) ? payment_badge($order, (string)($payment['status'] ?? '')) : admin_status($order,'payment_status')).'</p></div><a class="btn btn-outline btn-sm" href="/admin/orders">← All orders</a></div>';
 echo '<div class="stat-grid" style="margin-bottom:16px"><div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">'.Helpers::money((int)$order['total_cents']).'</div></div><div class="stat-card"><div class="stat-label">Items</div><div class="stat-value">'.count($items).'</div></div><div class="stat-card"><div class="stat-label">Customer</div><div class="stat-value" style="font-size:18px">'.Helpers::e($order['customer_name']).'</div></div><div class="stat-card"><div class="stat-label">Payment</div><div class="stat-value" style="font-size:18px">'.Helpers::e(ManualPayService::methodLabel($payMethod)).'</div></div></div>';
 echo '<div class="admin-grid-2"><div class="card card-pad"><div class="row-between" style="margin-bottom:12px"><h3>Items</h3><a class="btn btn-outline btn-sm" href="?export_items=csv">'.icon('download',13).' Download item list</a></div>';
 foreach ($items as $it) {
@@ -201,7 +201,9 @@ if (in_array($payMethod, ['bkash', 'nagad', 'cod_advance'], true)) {
     $sender = (string)($pv['sender_number'] ?? '');
     $decision = (string)($pv['decision'] ?? '');
     $payStatus = strtolower((string)($payment['status'] ?? 'pending'));
-    $walletName = $payMethod === 'cod_advance' ? 'bKash / Nagad' : ManualPayService::walletLabel($payMethod);
+    $paidWith = strtolower((string)($pv['wallet'] ?? ''));
+    $walletName = $paidWith !== '' ? ManualPayService::walletLabel($paidWith)
+        : ($payMethod === 'cod_advance' ? 'bKash / Nagad' : ManualPayService::walletLabel($payMethod));
     echo '<div class="card card-pad" style="margin-top:16px;border-color:' . ($payStatus === 'paid' ? '#bfe3d5' : '#f3d9a8') . '">';
     echo '<div class="row-between wrap" style="margin-bottom:10px"><h3 style="margin:0">Verify the ' . Helpers::e($walletName) . ' transfer</h3>';
     echo '<span class="badge ' . ($payStatus === 'paid' ? 'badge-brand' : ($payStatus === 'failed' ? 'badge-danger' : 'badge-neutral')) . '">'
