@@ -48,7 +48,7 @@ $page = [
 ];
 require APP_ROOT . '/includes/header.php';
 ?>
-<?= breadcrumbs($crumbs) ?>
+<div class="container"><?= breadcrumbs($crumbs) ?></div>
 <section class="section" style="padding-top:var(--sp-4)" itemscope itemtype="https://schema.org/Product">
 <meta itemprop="sku" content="<?= Helpers::e($p['sku']) ?>">
 <div class="container"><div class="pdp-shell"><div class="pdp-layout">
@@ -164,7 +164,7 @@ require APP_ROOT . '/includes/header.php';
       <?php if ((int)$p['return_eligible'] === 1 && (int)$p['return_days'] > 0): ?>
       <li><?= icon('rotate',18) ?><span><strong>Returns</strong><?= (int)$p['return_days'] ?>-day easy return</span></li>
       <?php endif; ?>
-      <li><?= icon('shield',18) ?><span><strong>Safe payment</strong>Cash on delivery &amp; online</span></li>
+      <li><?= icon('shield',18) ?><span><strong>Safe payment</strong><?= Helpers::e(manual_pay_trust_label()) ?></span></li>
     </ul>
     </div>
   </div>

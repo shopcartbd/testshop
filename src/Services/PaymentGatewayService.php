@@ -75,7 +75,7 @@ final class PaymentGatewayService
     {
         $provider = self::normalizeProvider((string)Helpers::setting(self::KEY_PREFIX . 'provider', ''));
         $out = [
-            'cod_enabled' => Helpers::setting('cod_enabled', '1') === '1',
+            'cod_enabled' => Helpers::setting('cod_enabled', '0') === '1',
             'online_enabled' => Helpers::setting(self::KEY_PREFIX . 'online_enabled', '0') === '1',
             'provider' => $provider,
             'sandbox' => Helpers::setting(self::KEY_PREFIX . 'sandbox', '1') === '1',

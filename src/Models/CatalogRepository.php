@@ -65,6 +65,17 @@ final class CatalogRepository
             $where[] = "EXISTS (SELECT 1 FROM flash_sale_items fsi JOIN flash_sales fs ON fs.id=fsi.flash_sale_id WHERE fsi.product_id=p.id AND fs.is_active=1 AND (fs.ends_at IS NULL OR fs.ends_at > :nowf))";
             $params['nowf'] = Helpers::now();
         }
+        // Products inside a live flash sale are sold through the flash sale only:
+        // they disappear from the shop, category pages, search and home sections
+        // while the campaign runs and come back by themselves when it ends.
+        if (empty($f['flash'])) {
+            $where[] = "NOT EXISTS (SELECT 1 FROM flash_sale_items fsi JOIN flash_sales fs ON fs.id=fsi.flash_sale_id
+                WHERE fsi.product_id=p.id AND fs.is_active=1
+                  AND (fs.starts_at IS NULL OR fs.starts_at <= :nowfl1)
+                  AND (fs.ends_at IS NULL OR fs.ends_at > :nowfl2))";
+            $params['nowfl1'] = Helpers::now();
+            $params['nowfl2'] = Helpers::now();
+        }
         if (!empty($f['product_ids']) && is_array($f['product_ids'])) {
             $ids = array_values(array_filter($f['product_ids'], static fn($x) => is_string($x) && preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', $x)));
             if ($ids === []) { $where[] = '1=0'; }

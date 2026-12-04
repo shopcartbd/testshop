@@ -25,7 +25,7 @@ final class PaymentService
     public static function methods(): array
     {
         $out = [];
-        if (Helpers::setting('cod_enabled', '1') === '1') {
+        if (Helpers::setting('cod_enabled', '0') === '1') {
             $out[] = ['id'=>'cod','name'=>'Cash on Delivery','description'=>'Pay when your order arrives.'];
         }
         foreach (PaymentGatewayService::onlineMethods() as $method) {

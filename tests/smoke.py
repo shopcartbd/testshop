@@ -282,14 +282,25 @@ idem_match = re.search(r'name="idem"\s+value="([^"]+)"', checkout.text)
 idem = idem_match.group(1) if idem_match else ""
 suite.check("Checkout idempotency key is present", len(idem) >= 32)
 customer_email = "smoke-" + uuid.uuid4().hex[:12] + "@example.test"
+# The storefront only offers the methods the merchant switched on, so the smoke
+# order follows whatever the checkout page actually renders (cash on delivery is
+# off in the Nagad-only setup, a wallet transfer takes its place).
+pm_match = re.search(r'name="payment_method"\s+value="([^"]+)"', checkout.text)
+payment_method = pm_match.group(1) if pm_match else "cod"
+wallet_match = re.search(r'name="wallet"\s+value="([^"]+)"', checkout.text)
 order_payload = {
     "idem": idem,
     "full_name": "Smoke Customer", "email": customer_email,
     "phone": "+1 555 010 2030", "line1": "120 Test Market Street",
     "city": "Bangkok", "region": "Bangkok", "postal_code": "10110",
-    "country": "US", "payment_method": "cod", "shipping_method": "standard",
+    "country": "US", "payment_method": payment_method, "shipping_method": "standard",
     "customer_note": "Local smoke test order.",
 }
+if payment_method != "cod":
+    order_payload["trx_id"] = "SMOKE" + uuid.uuid4().hex[:10].upper()
+    order_payload["sender_number"] = "01712345000"
+    if wallet_match:
+        order_payload["wallet"] = wallet_match.group(1)
 placed = call("POST", "/api/orders/create", order_payload)
 expect("Place order", placed, (201,), api_ok(placed) and bool((placed.json_data or {}).get("data", {}).get("order_number")))
 created_number = str((placed.json_data or {}).get("data", {}).get("order_number", order_number))

@@ -88,7 +88,7 @@ echo '<label class="checkbox"><input type="checkbox" name="cod_enabled" value="1
 echo '<p class="field-hint" style="margin-top:8px">Cash orders need no online payment — nothing is marked unpaid. Confirm them from <a href="/admin/orders">Orders</a> and mark “Cash received” after the courier hands over the cash.</p></div></div>';
 
 // ---------------- Manual mobile wallets ----------------
-echo '<div class="card card-pad" id="manual-wallets" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:4px"><h3>bKash &amp; Nagad — Send Money</h3>';
+echo '<div class="card card-pad" id="manual-wallets" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:4px"><h3>Mobile wallet — who receives the money</h3>';
 echo '<span class="badge ' . ($activeWallets !== [] ? 'badge-brand' : 'badge-neutral') . '">' . ($activeWallets !== [] ? count($activeWallets) . ' at checkout' : 'Off') . '</span></div>';
 echo '<p class="field-hint" style="margin-bottom:14px">The customer sends the money to your number, types the TrxID at checkout, and the order stays <strong>unconfirmed</strong> until you approve the TrxID in <a href="/admin/orders">Orders</a>. A TrxID never confirms an order by itself.</p>';
 
@@ -96,8 +96,8 @@ foreach (ManualPayService::WALLETS as $key => $meta) {
     $on = (bool)$manual[$key . '_on'];
     $number = (string)$manual[$key . '_number'];
     $ready = $on && strlen(preg_replace('/\D/', '', $number) ?: '') >= 6;
-    echo '<div style="border:1px solid var(--c-border);border-radius:12px;padding:14px;margin-bottom:12px">';
-    echo '<div class="row-between wrap" style="margin-bottom:10px"><strong>' . Helpers::e($meta['label']) . '</strong>';
+    echo '<div class="wallet-admin' . ($on ? ' is-on' : '') . '">';
+    echo '<div class="row-between wrap" style="margin-bottom:10px"><span class="wallet-admin-name">' . wallet_logo((string)$key, 'is-sm') . '</span>';
     echo '<span class="badge ' . ($ready ? 'badge-brand' : 'badge-neutral') . '">' . ($ready ? 'At checkout' : ($on ? 'Add a number' : 'Off')) . '</span></div>';
     echo '<label class="checkbox" style="margin-bottom:12px"><input type="checkbox" name="' . Helpers::e($key) . '_on" value="1" ' . ($on ? 'checked' : '') . '><span>Accept ' . Helpers::e($meta['label']) . ' at checkout</span></label>';
     echo '<div class="form-grid"><div class="field"><label for="' . Helpers::e($key) . '_number">Number that receives the money</label>';

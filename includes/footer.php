@@ -45,7 +45,7 @@ $flashes = Session::flashes();
   </div>
   <div class="container footer-bottom">
     <span>© <?= gmdate('Y') ?> <?= Helpers::e($appName) ?>. All rights reserved.</span>
-    <div class="footer-pay"><span>COD</span><span>VISA</span><span>Mastercard</span><span>Secure checkout</span></div>
+    <div class="footer-pay"><?php foreach (manual_pay_badges() as $payBadge): ?><span><?= Helpers::e($payBadge) ?></span><?php endforeach; ?><span>Secure checkout</span></div>
   </div>
 </footer>
 
@@ -106,5 +106,5 @@ $flashes = Session::flashes();
 </div>
 <script src="/assets/js/app.js?v=20261125a" defer></script>
 <script src="/assets/js/ui-v2.js?v=20261203b" defer></script>
-<script src="/assets/js/shop.js" defer></script>
+<script src="/assets/js/shop.js?v=20261125b" defer></script>
 </body></html>

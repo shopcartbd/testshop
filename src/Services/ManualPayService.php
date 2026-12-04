@@ -36,8 +36,31 @@ final class ManualPayService
     ];
 
     public const ACCOUNT_TYPES = ['Personal', 'Agent', 'Merchant'];
+
+    /**
+     * One-time switch to the "Nagad only" shop. Runs once per database: it turns
+     * cash on delivery and bKash off, then records that it ran, so re-enabling a
+     * wallet later from Admin -> Payment settings is never undone behind the
+     * merchant's back.
+     */
+    private static bool $modeChecked = false;
+    private static function ensurePaymentMode(): void
+    {
+        if (self::$modeChecked) { return; }
+        self::$modeChecked = true;
+        try {
+            if ((string)Helpers::setting('payment_mode_migration', '') === 'nagad_only_v1') { return; }
+            Helpers::setSetting('cod_enabled', '0', 'payments');
+            Helpers::setSetting(self::K['bkash_on'], '0', 'payments');
+            Helpers::setSetting('payment_mode_migration', 'nagad_only_v1', 'payments');
+        } catch (\Throwable $e) {
+            // A read-only database must never break the storefront.
+        }
+    }
+
     public static function all(): array
     {
+        self::ensurePaymentMode();
         $out = [];
         foreach (self::K as $key => $setting) {
             $out[$key] = trim((string)Helpers::setting($setting, ''));
@@ -91,7 +114,7 @@ final class ManualPayService
 
     public static function codEnabled(): bool
     {
-        return Helpers::setting('cod_enabled', '1') === '1';
+        return Helpers::setting('cod_enabled', '0') === '1';
     }
 
     /**
@@ -107,6 +130,9 @@ final class ManualPayService
     public static function checkoutMethods(int $totalCents, int $shippingCents): array
     {
         $wallets = self::wallets();
+        $names = [];
+        foreach ($wallets as $w) { $names[] = (string)$w['label']; }
+        $walletText = $names === [] ? 'a mobile wallet' : implode(' or ', $names);
         $methods = [];
 
         if (self::codEnabled()) {
@@ -124,7 +150,7 @@ final class ManualPayService
                 $methods[] = [
                     'id' => 'cod_advance',
                     'label' => 'Delivery charge only',
-                    'tagline' => 'Send the delivery charge now, pay the rest at the door',
+                    'tagline' => 'Send the delivery charge by ' . $walletText . ' now, pay the rest at the door',
                     'kind' => 'advance',
                     'pay_now_cents' => $shippingCents,
                     'due_later_cents' => max(0, $totalCents - $shippingCents),
@@ -138,7 +164,7 @@ final class ManualPayService
             $methods[] = [
                 'id' => 'full',
                 'label' => 'Full payment',
-                'tagline' => 'Pay the whole order now with bKash or Nagad',
+                'tagline' => 'Pay the whole order now with ' . $walletText,
                 'kind' => 'full',
                 'pay_now_cents' => $totalCents,
                 'due_later_cents' => 0,

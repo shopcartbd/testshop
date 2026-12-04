@@ -156,3 +156,99 @@
 @media (max-width: 980px) { .checkout-hero .checkout-trust { justify-content: flex-start; } }
 .pay-card[data-pay-card="cod_advance"] .pay-card-main::before { border: 1.5px dashed var(--c-brand); background: #fff; color: var(--c-brand); }
 .summary-pay strong { font-weight: var(--fw-bold); }
+
+/* ======================================================= wallet payment */
+.pay-radio-hidden { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+
+.pay-direct {
+  border: 1px solid var(--c-line, #e4e9e7);
+  border-radius: 18px;
+  background: #fff;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 18px 40px -32px rgba(11, 61, 46, .45);
+}
+.pay-direct-head { display: flex; align-items: center; gap: 12px; }
+.pay-direct-text h4 { margin: 0 0 3px; font-size: 17px; letter-spacing: -.01em; }
+.pay-direct-text p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--c-ink-3, #5b6b67); }
+
+
+.wallet-panel {
+  border: 1px solid #f0e2d5;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffaf4 0%, #ffffff 62%);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+.wallet-panel.wallet-bkash { border-color: #f6d6e5; background: linear-gradient(180deg, #fff5f9 0%, #fff 62%); }
+
+.wallet-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wallet-pill {
+  font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  padding: 4px 9px; border-radius: 999px;
+  background: #fff; border: 1px solid #ecdccb; color: #8a5a24;
+}
+.wallet-pill.is-solid { background: #eef6f2; border-color: #d5e9e0; color: #14614a; }
+.wallet-bkash .wallet-pill { border-color: #f2cfe0; color: #a3185c; }
+
+.wallet-amount { display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
+.wallet-amount-label { font-size: 11.5px; font-weight: 600; color: var(--c-ink-3, #5b6b67); text-transform: uppercase; letter-spacing: .05em; }
+.wallet-amount-value { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: #b3400e; font-variant-numeric: tabular-nums; }
+.wallet-bkash .wallet-amount-value { color: #c2145f; }
+
+.wallet-number {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #fff; border: 1.5px dashed #e6b98f; border-radius: 13px; padding: 10px 12px;
+}
+.wallet-bkash .wallet-number { border-color: #efb2ce; }
+.wallet-number-text { display: grid; gap: 2px; min-width: 0; }
+.wallet-number-label { font-size: 11.5px; font-weight: 600; color: var(--c-ink-3, #5b6b67); }
+.wallet-number-digits {
+  font-size: 21px; font-weight: 800; letter-spacing: .06em;
+  font-variant-numeric: tabular-nums; color: #14231f; white-space: nowrap;
+}
+.wallet-copy {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  padding: 9px 13px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #e6b98f; background: #fff6ec; color: #a4560f;
+  font-size: 12.5px; font-weight: 700;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.wallet-copy:hover { background: #fdecd9; }
+.wallet-copy:active { transform: scale(.97); }
+.wallet-copy.is-done { background: #e7f6ee; border-color: #b7e2cb; color: #14614a; }
+.wallet-bkash .wallet-copy { border-color: #efb2ce; background: #fff0f6; color: #a3185c; }
+
+.wallet-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: wstep; }
+.wallet-steps li {
+  position: relative; padding-left: 26px; font-size: 13px; line-height: 1.45; color: var(--c-ink-2, #3c4f4a);
+  counter-increment: wstep;
+}
+.wallet-steps li::before {
+  content: counter(wstep);
+  position: absolute; left: 0; top: 1px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fdecd9; color: #a4560f;
+  font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
+}
+.wallet-bkash .wallet-steps li::before { background: #ffe3ef; color: #a3185c; }
+
+.pay-direct .pay-fields { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.pay-direct .pay-line-soft { font-size: 12.5px; }
+
+@media (max-width: 560px) {
+  .pay-direct { padding: 13px; border-radius: 15px; }
+  .wallet-amount-value { font-size: 23px; }
+  .wallet-number-digits { font-size: 19px; }
+  .wallet-copy span { display: none; }
+  .wallet-copy { padding: 10px; }
+  .pay-direct .pay-fields { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .pay-direct-head { flex-direction: column; align-items: flex-start; gap: 9px; }
+  .pay-direct-text h4 { font-size: 16px; }
+  .pay-direct-text p { font-size: 12.5px; }
+}

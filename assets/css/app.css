@@ -103,36 +103,50 @@
 .product-grid.grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .product-grid.grid-5 { grid-template-columns: repeat(5, minmax(0,1fr)); }
 .product-grid.grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
-.product-card { position: relative; background: #fff; border: 1px solid var(--c-border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow var(--transition), transform var(--transition), border-color var(--transition); }
-.product-card:hover { box-shadow: var(--shadow); transform: translateY(-3px); border-color: var(--c-border-strong); }
-.product-media { position: relative; aspect-ratio: 1/1; background: var(--c-surface-2); overflow: hidden; }
-.product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 450ms ease; }
-.product-card:hover .product-media img { transform: scale(1.05); }
-.product-media .badges { position: absolute; top: 11px; left: 11px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
-.product-media .badge { font-size: 10px; padding: 3px 8px; }
-.badge-sale { background: var(--c-danger); color: #fff; }
+.product-card { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--c-border); border-radius: 14px; overflow: hidden; transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
+.product-card:hover { box-shadow: 0 12px 28px -14px rgba(15,30,25,.28); transform: translateY(-2px); border-color: var(--c-border-strong); }
+.product-card.is-sold-out .product-link img { opacity: .55; }
+.product-media { position: relative; aspect-ratio: 1 / 1; background: var(--c-surface-2); overflow: hidden; }
+.product-media .product-link { display: block; height: 100%; }
+.product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease; }
+.product-card:hover .product-media img { transform: scale(1.04); }
+.product-media .badges { position: absolute; top: 9px; left: 9px; display: flex; flex-wrap: wrap; gap: 5px; max-width: calc(100% - 60px); }
+.product-media .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: var(--fw-bold); padding: 4px 7px; border-radius: 6px; letter-spacing: .01em; line-height: 1; }
+.badge-sale { background: linear-gradient(135deg, #e5484d, #c92a2a); color: #fff; }
 .badge-new { background: var(--c-brand); color: #fff; }
+.badge-flash { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; }
 .badge-featured { background: #fff; color: var(--c-ink); box-shadow: var(--shadow-xs); }
-.product-quick { position: absolute; right: 11px; top: 11px; display: flex; flex-direction: column; gap: 7px; opacity: 0; transform: translateX(6px); transition: opacity var(--transition), transform var(--transition); }
-.product-card:hover .product-quick, .product-quick:focus-within { opacity: 1; transform: none; }
-.product-quick button { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.96); box-shadow: var(--shadow-sm); display: grid; place-items: center; color: var(--c-text); }
+.product-quick { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
+.product-quick button { width: 31px; height: 31px; border-radius: 50%; background: rgba(255,255,255,.94); backdrop-filter: blur(4px); box-shadow: 0 2px 6px rgba(15,30,25,.14); display: grid; place-items: center; color: var(--c-muted); opacity: 0; transform: translateY(-3px); transition: opacity .18s ease, transform .18s ease, color .18s ease; }
+.product-quick svg { width: 15px; height: 15px; }
 .product-quick button:hover { color: var(--c-brand); }
-.product-quick button.active { color: var(--c-danger); }
-.product-quick svg { width: 17px; height: 17px; }
-.product-add { position: absolute; left: 11px; right: 11px; bottom: 11px; opacity: 0; transform: translateY(8px); transition: opacity var(--transition), transform var(--transition); }
-.product-card:hover .product-add, .product-add:focus-within { opacity: 1; transform: none; }
-.product-body { padding: 14px 15px 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
-.product-brand { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--c-subtle); font-weight: var(--fw-semibold); }
-.product-name { font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: 1.4; color: var(--c-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.product-quick button.active { color: #e5484d; }
+.product-card:hover .product-quick button, .product-quick button:focus-visible, .product-quick button.active { opacity: 1; transform: none; }
+@media (hover: none) {
+  .product-quick button { opacity: 1; transform: none; width: 29px; height: 29px; }
+}
+.product-body { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px 12px; flex: 1; }
+.product-brand { font-size: 9.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--c-subtle); font-weight: var(--fw-semibold); line-height: 1.2; min-height: 11px; }
+.product-name { font-size: 13.5px; font-weight: var(--fw-semibold); line-height: 1.4; color: var(--c-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; }
 .product-name:hover { color: var(--c-brand); }
-.product-rating { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--c-muted); }
-.stars { display: inline-flex; gap: 1px; color: #d9a441; }
-.stars svg { width: 13px; height: 13px; }
+.product-rating { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--c-muted); }
+.product-rating.is-empty { min-height: 15px; }
+.product-reviews { color: var(--c-subtle); }
+.stars { display: inline-flex; gap: 1px; color: #e8a33d; }
+.stars svg { width: 12px; height: 12px; }
 .stars .empty { color: var(--c-border-strong); }
-.product-price { display: flex; align-items: baseline; gap: 8px; margin-top: auto; padding-top: 4px; }
-.product-price .now { font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--c-ink); }
-.product-price .was { font-size: var(--fs-xs); color: var(--c-subtle); text-decoration: line-through; }
-.product-price .off { font-size: var(--fs-xs); color: var(--c-danger); font-weight: var(--fw-semibold); }
+.product-price { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 6px; margin-top: 2px; white-space: nowrap; }
+.product-price .now { font-size: 16px; font-weight: var(--fw-bold); color: var(--c-ink); letter-spacing: -.01em; }
+.product-price .was { font-size: 11.5px; color: var(--c-subtle); text-decoration: line-through; }
+.product-price .off { font-size: 10.5px; font-weight: var(--fw-bold); color: #e5484d; background: #fdecec; border-radius: 5px; padding: 2px 5px; }
+.product-add { margin-top: 8px; }
+.product-cta { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid transparent; background: var(--c-brand); color: #fff; font-family: inherit; font-size: 12.5px; font-weight: var(--fw-semibold); cursor: pointer; transition: background .18s ease, box-shadow .18s ease, transform .12s ease; text-decoration: none; }
+.product-cta svg { width: 15px; height: 15px; }
+.product-cta:hover { background: var(--c-brand-dark); color: #fff; }
+.product-cta:active { transform: scale(.985); }
+.product-cta[aria-busy="true"] { opacity: .8; }
+.product-cta.is-muted { background: var(--c-surface-3); color: var(--c-subtle); cursor: not-allowed; }
+.product-cta.is-muted:hover { background: var(--c-surface-3); }
 .product-stock { font-size: var(--fs-xs); color: var(--c-muted); }
 
 /* ------------------------------------------------------------- flash sale */
@@ -369,3 +383,9 @@
   .flash-shell { padding: var(--sp-5); }
   .flash-foot { align-items: flex-start; }
 }
+
+/* ------------------------------------------------- mobile-wallet brand marks */
+.wallet-logo { display: block; width: 72px; height: 24px; border-radius: 6px; flex: 0 0 auto; }
+.wallet-logo.is-lg { width: 92px; height: 31px; border-radius: 8px; }
+.wallet-logo.is-sm { width: 66px; height: 22px; border-radius: 6px; }
+.wallet-logo-fallback { font-weight: 800; }

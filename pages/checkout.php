@@ -96,7 +96,7 @@ $page = [
     'description'=>'Checkout',
     'noindex'=>true,
     'body_class'=>'page-checkout',
-    'extra_css'=>['/assets/css/checkout.css?v=20261125b'],
+    'extra_css'=>['/assets/css/checkout.css?v=20261125c'],
 ];
 require APP_ROOT . '/includes/header.php';
 echo breadcrumbs([['name'=>'Cart','url'=>'/cart'],['name'=>'Checkout']]);
@@ -167,10 +167,34 @@ if (!$needsShipping) {
     }
 }
 echo '</div></div>';
-echo '<div class="checkout-step pay-step"><div class="step-head"><span class="step-num">4</span><h3>Payment</h3><span class="step-sub">Three ways to pay</span></div>';
+$directPay = count($payMethods) === 1
+    && in_array((string)($payMethods[0]['kind'] ?? ''), ['full', 'advance'], true)
+    && count((array)($payMethods[0]['wallets'] ?? [])) === 1;
+$payStepSub = 'Three ways to pay';
+if ($directPay) { $payStepSub = (string)(((array)($payMethods[0]['wallets'] ?? []))[(string)array_key_first((array)$payMethods[0]['wallets'])]['label'] ?? 'Mobile wallet') . ' only · instant confirmation'; }
+echo '<div class="checkout-step pay-step"><div class="step-head"><span class="step-num">4</span><h3>Payment</h3><span class="step-sub">' . Helpers::e($payStepSub) . '</span></div>';
 if ($payMethods === []) {
     echo '<div class="pay-empty">'.icon('info',18).'<div><strong>No payment option is open right now.</strong><p>Message us and we will take your order directly.</p></div></div>';
 } else {
+    if ($directPay) {
+        $dMethod = $payMethods[0];
+        $dWallets = (array)$dMethod['wallets'];
+        $dKey = (string)array_key_first($dWallets);
+        $dWallet = (array)$dWallets[$dKey];
+        $dNow = (int)$dMethod['pay_now_cents'];
+        $dLater = (int)$dMethod['due_later_cents'];
+        echo '<div class="pay-direct" data-pay-card="' . Helpers::e((string)$dMethod['id']) . '" data-kind="' . Helpers::e((string)$dMethod['kind']) . '">';
+        echo '<input type="radio" class="pay-radio pay-radio-hidden" name="payment_method" value="' . Helpers::e((string)$dMethod['id']) . '" checked>';
+        echo '<input type="hidden" name="wallet" value="' . Helpers::e($dKey) . '" data-wallet-input>';
+        echo '<div class="pay-direct-head">' . wallet_logo($dKey, 'is-lg') . '<div class="pay-direct-text"><h4>Pay with ' . Helpers::e((string)$dWallet['label']) . '</h4><p>'
+            . ((string)$dMethod['kind'] === 'advance'
+                ? 'Send the delivery charge now, then pay <span data-pay-due="' . $dLater . '">' . Helpers::money($dLater) . '</span> to the rider when the parcel arrives.'
+                : 'Send the full total to our ' . Helpers::e((string)$dWallet['label']) . ' number, then type the TrxID below. We check every transfer by hand before the parcel leaves.')
+            . '</p></div></div>';
+        checkout_wallet_numbers([$dKey => $dWallet], $dNow);
+        checkout_trx_fields($oldVal, (string)$dWallet['label']);
+        echo '</div>';
+    } else {
     echo '<div class="pay-list">';
     foreach ($payMethods as $m) {
         $id = (string)$m['id'];
@@ -219,6 +243,7 @@ if ($payMethods === []) {
         echo '</div></div>';
     }
     echo '</div>';
+    }
     if ($payNote !== '') { echo '<p class="pay-store-note">'.icon('info',15).'<span>'.Helpers::e($payNote).'</span></p>'; }
 }
 echo '</div>';

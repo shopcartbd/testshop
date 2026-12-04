@@ -20,30 +20,38 @@ function product_card(array $p, array $opts = []): string
     $compare = (int)($p['compare_cents'] ?? 0);
     $off = Helpers::percentOff($price, $compare);
     $wishlisted = !empty($opts['wishlisted_ids']) && in_array($id, $opts['wishlisted_ids'], true);
+    $isVariable = (string)($p['product_type'] ?? 'simple') === 'variable';
+    $soldOut = !$isVariable && isset($p['stock']) && (int)$p['stock'] <= 0;
+    $isFlash = !empty($p['flash_sale_id']);
+
     $badges = '';
+    if ($isFlash) { $badges .= '<span class="badge badge-flash">' . icon('sparkles',11) . 'Flash</span>'; }
     if ($off > 0) { $badges .= '<span class="badge badge-sale">-' . $off . '%</span>'; }
-    if (!empty($p['is_new_arrival'])) { $badges .= '<span class="badge badge-new">New</span>'; }
-    if (!empty($p['is_featured']) && $off === 0) { $badges .= '<span class="badge badge-featured">Featured</span>'; }
+    if (!$isFlash && !empty($p['is_new_arrival'])) { $badges .= '<span class="badge badge-new">New</span>'; }
+
     $rating = '';
     if ((int)($p['rating_count'] ?? 0) > 0) {
-        $rating = '<div class="product-rating">' . stars((float)$p['rating_avg']) . '<span>' . number_format((float)$p['rating_avg'],1) . ' (' . (int)$p['rating_count'] . ')</span></div>';
+        $rating = '<div class="product-rating">' . stars((float)$p['rating_avg'])
+            . '<span>' . number_format((float)$p['rating_avg'], 1) . '</span>'
+            . '<span class="product-reviews">(' . (int)$p['rating_count'] . ')</span></div>';
+    } else {
+        $rating = '<div class="product-rating is-empty"><span class="product-reviews">New in store</span></div>';
     }
-    // A variable product (sizes) can only be added once the shopper picks an
-    // option, so the card links to the product page instead of quick-adding.
-    $isVariable = (string)($p['product_type'] ?? 'simple') === 'variable';
-    $stock = (!$isVariable && isset($p['stock']) && (int)$p['stock'] <= 0) ? '<div class="product-stock text-danger">Out of stock</div>' : '';
-    return '<article class="product-card" itemscope itemtype="https://schema.org/Product">'
+
+    $cta = $soldOut
+        ? '<button type="button" class="product-cta is-muted" disabled>Out of stock</button>'
+        : ($isVariable
+            ? '<a class="product-cta" href="' . Helpers::e($href) . '">' . icon('sliders',15) . 'Choose ' . Helpers::e(mb_strtolower((string)($p['variant_label'] ?? 'options'))) . '</a>'
+            : '<button type="button" class="product-cta" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1">' . icon('cart',15) . 'Add to cart</button>');
+
+    return '<article class="product-card' . ($soldOut ? ' is-sold-out' : '') . '" itemscope itemtype="https://schema.org/Product">'
         . '<div class="product-media">'
-        . '<a href="' . Helpers::e($href) . '" itemprop="url"><img ' . Helpers::imgAttrs($img, '(max-width: 560px) 46vw, (max-width: 960px) 30vw, 300px') . ' alt="' . Helpers::e($p['name']) . '" itemprop="image"></a>'
+        . '<a class="product-link" href="' . Helpers::e($href) . '" itemprop="url"><img ' . Helpers::imgAttrs($img, '(max-width: 560px) 46vw, (max-width: 960px) 30vw, 300px') . ' alt="' . Helpers::e($p['name']) . '" itemprop="image"></a>'
         . '<div class="badges">' . $badges . '</div>'
         . '<div class="product-quick">'
-        . '<button type="button" data-wishlist="' . Helpers::e($id) . '" class="' . ($wishlisted ? 'active' : '') . '" aria-label="Add ' . Helpers::e($p['name']) . ' to wishlist">' . icon('heart',17) . '</button>'
-        . '<button type="button" data-quick-view="' . Helpers::e((string)$p['slug']) . '" aria-label="Quick view ' . Helpers::e($p['name']) . '" title="Quick view">' . icon('eye',17) . '</button>'
+        . '<button type="button" class="product-wish' . ($wishlisted ? ' active' : '') . '" data-wishlist="' . Helpers::e($id) . '" aria-label="Add ' . Helpers::e($p['name']) . ' to wishlist">' . icon('heart',16) . '</button>'
+        . '<button type="button" data-quick-view="' . Helpers::e((string)$p['slug']) . '" aria-label="Quick view ' . Helpers::e($p['name']) . '" title="Quick view">' . icon('eye',16) . '</button>'
         . '</div>'
-        . '<div class="product-add">' . ($isVariable
-            ? '<a class="btn btn-dark btn-sm btn-block" href="' . Helpers::e($href) . '">Choose ' . Helpers::e(mb_strtolower((string)($p['variant_label'] ?? 'options'))) . '</a>'
-            : '<button type="button" class="btn btn-dark btn-sm btn-block" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1"' . (isset($p['stock']) && (int)$p['stock'] <= 0 ? ' disabled' : '') . '>Add to cart</button>')
-            . '</div>'
         . '</div>'
         . '<div class="product-body">'
         . '<span class="product-brand" itemprop="brand">' . Helpers::e($p['brand_name'] ?? '') . '</span>'
@@ -52,7 +60,7 @@ function product_card(array $p, array $opts = []): string
         . '<div class="product-price"><span class="now" itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="' . Helpers::e((string)\AllStore\Core\Config::get('app.currency')) . '"><span itemprop="price" content="' . number_format($price/100,2,'.','') . '">' . Helpers::money($price) . '</span></span>'
         . ($compare > $price ? '<span class="was">' . Helpers::money($compare) . '</span>' : '')
         . ($off > 0 ? '<span class="off">-' . $off . '%</span>' : '') . '</div>'
-        . $stock
+        . '<div class="product-add">' . $cta . '</div>'
         . '</div></article>';
 }
 
@@ -180,17 +188,54 @@ function skeleton_grid(int $n = 4): string
     return $out . '</div>';
 }
 
+if (!function_exists('wallet_logo')) {
+    /** Brand logo for a mobile wallet (inline file so it works offline). */
+    function wallet_logo(string $key, string $class = ''): string
+    {
+        $map = [
+            'nagad' => ['file' => '/assets/img/pay/nagad.svg', 'label' => 'Nagad'],
+            'bkash' => ['file' => '/assets/img/pay/bkash.svg', 'label' => 'bKash'],
+        ];
+        $k = strtolower(trim($key));
+        if (!isset($map[$k])) {
+            return '<span class="wallet-logo-fallback">' . Helpers::e(ucfirst($k)) . '</span>';
+        }
+        return '<img class="wallet-logo ' . Helpers::e($class) . '" src="' . $map[$k]['file'] . '" alt="' . Helpers::e($map[$k]['label']) . '" width="72" height="24" loading="lazy" decoding="async">';
+    }
+}
 if (!function_exists('checkout_wallet_numbers')) {
-    /** Receiving numbers the shopper has to send money to, with a copy button. */
+    /**
+     * The "where do I send the money" block: brand logo, exact amount, the
+     * receiving number with a copy button, and three short steps.
+     */
     function checkout_wallet_numbers(array $wallets, int $amountCents): void
     {
+        $dials = ['nagad' => '*167#', 'bkash' => '*247#'];
         foreach ($wallets as $key => $w) {
-            $label = (string)($w['label'] ?? ucfirst((string)$key));
+            $key = strtolower((string)$key);
+            $label = (string)($w['label'] ?? ucfirst($key));
             $number = (string)($w['number'] ?? '');
             if ($number === '') { continue; }
-            echo '<span class="pay-number wallet-'.Helpers::e((string)$key).'"><span class="pay-number-brand">'.$label.'</span><span class="pay-number-digits">'.Helpers::e($number).'<em>'.Helpers::e((string)($w['type'] ?? 'Personal')).'</em></span><button type="button" class="pay-copy" data-copy="'.Helpers::e($number).'" aria-label="Copy '.$label.' number">'.icon('copy',15).'<span>Copy</span></button></span>';
+            $dial = $dials[$key] ?? '';
+            echo '<div class="wallet-panel wallet-' . Helpers::e($key) . '" data-wallet-panel="' . Helpers::e($key) . '">';
+            echo '<div class="wallet-head">' . wallet_logo($key)
+                . '<span class="wallet-pill is-solid">' . Helpers::e((string)($w['type'] ?? 'Personal')) . '</span>'
+                . '<span class="wallet-pill">Send Money</span></div>';
+            echo '<div class="wallet-amount"><span class="wallet-amount-label">Amount to send — exactly</span>'
+                . '<strong class="wallet-amount-value" data-pay-now="' . $amountCents . '">' . Helpers::money($amountCents) . '</strong></div>';
+            echo '<div class="wallet-number"><span class="wallet-number-text"><span class="wallet-number-label">' . Helpers::e($label) . ' number</span>'
+                . '<strong class="wallet-number-digits">' . Helpers::e($number) . '</strong></span>'
+                . '<button type="button" class="wallet-copy pay-copy" data-copy="' . Helpers::e($number) . '">' . icon('copy', 15) . '<span>Copy</span></button></div>';
+            echo '<ol class="wallet-steps">';
+            if ($dial !== '') {
+                echo '<li>Open the ' . Helpers::e($label) . ' app, or dial <strong>' . Helpers::e($dial) . '</strong> and pick <strong>Send Money</strong>.</li>';
+            } else {
+                echo '<li>Open the ' . Helpers::e($label) . ' app and pick <strong>Send Money</strong>.</li>';
+            }
+            echo '<li>Send <strong data-pay-now="' . $amountCents . '">' . Helpers::money($amountCents) . '</strong> to the number above.</li>';
+            echo '<li>Type the <strong>TrxID</strong> from the confirmation message below.</li>';
+            echo '</ol></div>';
         }
-        echo '<span class="pay-line pay-line-soft">'.icon('clock',16).'<span>Send exactly <span data-pay-now="'.$amountCents.'">'.Helpers::money($amountCents).'</span> — the amount must match, otherwise we cannot verify it.</span></span>';
     }
 }
 if (!function_exists('checkout_trx_fields')) {
@@ -199,10 +244,32 @@ if (!function_exists('checkout_trx_fields')) {
     {
         echo '<span class="pay-fields">'
             . '<label class="pay-field"><span>Transaction ID (TrxID)</span>'
-            . '<input type="text" name="trx_id" value="'.$oldVal('trx_id').'" placeholder="e.g. 9F7K2LQ1ZX" maxlength="40" autocomplete="off" spellcheck="false" inputmode="text"></label>'
+            . '<input type="text" name="trx_id" value="'.$oldVal('trx_id').'" placeholder="9F7K2LQ1ZX" maxlength="40" autocomplete="off" spellcheck="false" inputmode="text"></label>'
             . '<label class="pay-field"><span>Number you sent from</span>'
             . '<input type="tel" name="sender_number" value="'.$oldVal('sender_number').'" placeholder="01XXXXXXXXX" maxlength="20" autocomplete="tel" inputmode="numeric"></label>'
             . '</span>'
             . '<span class="pay-line pay-line-soft">'.icon('info',16).'<span>Found in the '.Helpers::e($walletName).' message or app — it is the reference of your transfer.</span></span>';
+    }
+}
+
+if (!function_exists('manual_pay_trust_label')) {
+    /** Trust-chip text that follows whichever wallets are switched on. */
+    function manual_pay_trust_label(): string
+    {
+        $labels = [];
+        foreach (\AllStore\Services\ManualPayService::wallets() as $w) { $labels[] = (string)($w['label'] ?? ''); }
+        $labels = array_values(array_filter($labels));
+        if ($labels === []) { return \AllStore\Services\ManualPayService::codEnabled() ? 'Cash on delivery' : 'Secure checkout'; }
+        return implode(' & ', $labels) . (count($labels) === 1 ? ' payment' : ' payments');
+    }
+}
+if (!function_exists('manual_pay_badges')) {
+    /** Footer payment chips: the live wallets first, then the usual placeholders. */
+    function manual_pay_badges(): array
+    {
+        $out = [];
+        foreach (\AllStore\Services\ManualPayService::wallets() as $w) { $out[] = (string)($w['label'] ?? ''); }
+        if (\AllStore\Services\ManualPayService::codEnabled()) { $out[] = 'COD'; }
+        return array_values(array_filter($out));
     }
 }

@@ -220,3 +220,8 @@ html.js-reveal .page-home [data-reveal].is-in { opacity: 1; transform: none; }
   .page-home .section-head h2 { font-size: 1.2rem; }
   .page-home .flash-shell { border-radius: 20px; }
 }
+
+/* product card price row: keep it on one line inside narrow flash cards */
+.page-home .flash-shell .product-price .was { display: none; }
+.page-home .flash-shell .product-price { gap: 6px; }
+.page-home .flash-shell .product-price .now { font-size: 15px; }

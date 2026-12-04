@@ -66,7 +66,7 @@ function render_catalog_page(array $o): void
           <h1><?= Helpers::e($o['heading']) ?></h1>
           <p><?= Helpers::e($o['intro'] ?? 'A curated selection, ready to ship.') ?></p>
           <ul class="hero-facts">
-            <li><?= icon('truck', 15) ?><span>Cash on delivery</span></li>
+            <li><?= icon('shield', 15) ?><span><?= Helpers::e(manual_pay_trust_label()) ?></span></li>
             <li><?= icon('map-pin', 15) ?><span>Nationwide delivery</span></li>
             <li><?= icon('shield', 15) ?><span>Secure checkout</span></li>
           </ul>
@@ -136,7 +136,7 @@ function render_catalog_page(array $o): void
             </div>
           </div>
           <?php if (!empty($result['did_you_mean'])): ?><?= alert_box('info','No exact match — showing the closest products instead.') ?><?php endif; ?>
-          <?= product_grid($result['items'], '3', ['wishlisted_ids'=>$wishIds]) ?>
+          <?= product_grid($result['items'], '4', ['wishlisted_ids'=>$wishIds]) ?>
           <?php if ($result['total'] > count($result['items']) && $result['page'] < $result['pages']): ?>
           <div class="text-center" style="margin-top:var(--sp-6)"><button type="button" class="btn btn-outline" data-load-more data-page="<?= $result['page']+1 ?>" data-per-page="<?= $result['per_page'] ?>">Load more products</button></div>
           <?php endif; ?>

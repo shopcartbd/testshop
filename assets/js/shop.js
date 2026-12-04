@@ -71,15 +71,22 @@
     const image = esc(cvUrl(p.image_url || '/assets/img/products/headphones.jpg', 480));
     const href = '/product/' + encodeURIComponent(p.slug);
     const off = p.compare_cents > p.price_cents ? Math.round((p.compare_cents - p.price_cents) / p.compare_cents * 100) : 0;
+    const ratingCount = Number(p.rating_count || 0);
+    const rating = ratingCount > 0
+      ? '<div class="product-rating"><span class="product-reviews">' + esc(String(p.rating_avg || '')) + ' ★ (' + ratingCount + ')</span></div>'
+      : '<div class="product-rating is-empty"><span class="product-reviews">New in store</span></div>';
     return '<article class="product-card">' +
-      '<div class="product-media"><a href="' + href + '"><img src="' + image + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async"></a>' +
+      '<div class="product-media"><a class="product-link" href="' + href + '"><img src="' + image + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async"></a>' +
       '<div class="badges">' + (off ? '<span class="badge badge-sale">-' + off + '%</span>' : '') + '</div>' +
-      '<div class="product-quick"><button type="button" data-wishlist="' + esc(p.id) + '" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>' +
-      '<button type="button" data-quick-view="' + esc(p.slug) + '" aria-label="Quick view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
-      '<div class="product-add"><button class="btn btn-dark btn-sm btn-block" data-add-to-cart="' + esc(p.id) + '" data-qty="1">Add to cart</button></div></div>' +
+      '<div class="product-quick"><button type="button" class="product-wish" data-wishlist="' + esc(p.id) + '" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>' +
+      '<button type="button" data-quick-view="' + esc(p.slug) + '" aria-label="Quick view ' + esc(p.name) + '" title="Quick view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button></div></div>' +
       '<div class="product-body"><span class="product-brand">' + esc(p.brand_name || '') + '</span>' +
-      '<a class="product-name" href="' + href + '">' + esc(p.name) + '</a>' +
-      '<div class="product-price"><span class="now">' + money(p.price_cents) + '</span>' + (p.compare_cents > p.price_cents ? '<span class="was">' + money(p.compare_cents) + '</span>' : '') + '</div></div></article>';
+      '<a class="product-name" href="' + href + '">' + esc(p.name) + '</a>' + rating +
+      '<div class="product-price"><span class="now">' + money(p.price_cents) + '</span>' +
+      (p.compare_cents > p.price_cents ? '<span class="was">' + money(p.compare_cents) + '</span>' : '') +
+      (off ? '<span class="off">-' + off + '%</span>' : '') + '</div>' +
+      '<div class="product-add"><button type="button" class="product-cta" data-add-to-cart="' + esc(p.id) + '" data-qty="1">Add to cart</button></div>' +
+      '</div></article>';
   }
 
   /* ------------------------------------------------------------- gallery */
