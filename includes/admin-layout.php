@@ -82,7 +82,7 @@ function admin_header(array $opts = []): void
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261125e">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261125f">
 <link rel="stylesheet" href="/assets/css/admin-compact.css?v=20261203f">
 <link rel="stylesheet" href="/assets/css/responsive.css">
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
@@ -148,7 +148,7 @@ function admin_footer(): void
 </div>
 <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true"><div class="modal"><h3>Please confirm</h3><p data-modal-message>Are you sure?</p><div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div></div></div>
 <script src="/assets/js/app.js?v=20261203b" defer></script>
-<script src="/assets/js/admin.js" defer></script>
+<script src="/assets/js/admin.js?v=20261125a" defer></script>
 </body></html>
 <?php
 }

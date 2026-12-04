@@ -105,7 +105,9 @@ final class CloudinaryService
             throw new AppException('Cloudinary is not configured. Add ' . $missing . ' to the server environment (Vercel → Settings → Environment Variables).', 503);
         }
         // Same allowlist/size checks as every other upload path (JPEG/PNG/WebP/GIF, 5 MB).
-        [, $mime] = Security::validateUpload($file);
+        // HEIC/HEIF are allowed here only: Cloudinary converts them on delivery,
+        // so an iPhone photo straight from the camera roll still works.
+        [, $mime] = Security::validateUpload($file, false, ['image/heic'=>'heic', 'image/heif'=>'heif']);
         $tmp = (string)($file['tmp_name'] ?? '');
         $binary = $tmp !== '' ? (string)@file_get_contents($tmp) : '';
         if ($binary === '') { throw new AppException('The image could not be read. Please try again.', 400); }

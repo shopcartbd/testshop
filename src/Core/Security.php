@@ -144,7 +144,12 @@ final class Security
     }
 
     /** Validate an uploaded file. Returns [safeRelativeName, mime] or throws. */
-    public static function validateUpload(array $file, bool $allowPdf = false): array
+    /**
+     * @param array<string,string> $extraTypes extra mime => extension pairs a
+     *        caller can accept when it converts the file itself (Cloudinary
+     *        converts HEIC/HEIF phone photos to JPEG on delivery).
+     */
+    public static function validateUpload(array $file, bool $allowPdf = false, array $extraTypes = []): array
     {
         if (!isset($file['error']) || is_array($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
             throw new AppException('The file could not be uploaded.', 400);
@@ -157,10 +162,15 @@ final class Security
         if ($tmp === '' || !is_uploaded_file($tmp)) { throw new AppException('Invalid upload source.', 400); }
         $allowed = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'];
         if ($allowPdf) { $allowed['application/pdf'] = 'pdf'; }
+        foreach ($extraTypes as $type => $ext) {
+            if (preg_match('#^image/[a-z0-9.\-]+$#', (string)$type) && preg_match('#^[a-z0-9]{2,5}$#', (string)$ext)) {
+                $allowed[(string)$type] = (string)$ext;
+            }
+        }
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mime = (string)$finfo->file($tmp);
-        if (!isset($allowed[$mime])) { throw new AppException('Only JPEG, PNG, WebP or GIF images are allowed.', 400); }
-        if ($mime !== 'application/pdf') {
+        if (!isset($allowed[$mime])) { throw new AppException('Only JPEG, PNG, WebP or GIF images are allowed. On iPhone, set Camera → Formats → Most Compatible, or pick a photo from the gallery.', 400); }
+        if ($mime !== 'application/pdf' && !in_array($mime, ['image/heic','image/heif'], true)) {
             $info = @getimagesize($tmp);
             if ($info === false) { throw new AppException('The file is not a valid image.', 400); }
         }

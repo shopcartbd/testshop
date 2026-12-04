@@ -82,20 +82,22 @@ if (Request::isPost()) {
                 'short_description'=>mb_substr(trim(Request::str('short_description','',300)), 0, 300),
                 'price'=>$regular,
                 'stock'=>Request::int('stock', 10, 0, 1000000),
-                'status'=>$images === [] ? 'draft' : 'active',
+                'status'=>'active',
                 'is_new_arrival'=>1,
                 'is_verified'=>Request::bool('verified') ? '1' : '0',
                 'rating_avg'=>Request::float('rating_avg', 0),
                 'rating_count'=>Request::int('rating_count', 0, 0, 1000000),
                 'images'=>$images,
             ], null);
+            // Flash-only: this product lives inside the sale and nowhere else.
+            CatalogRepository::saveSystemMeta($pid, 'system-flash-only', '1');
             $offPct = (float)round((($regular - $flash) / $regular) * 100, 2);
             $order = (int)Database::value('SELECT COALESCE(MAX(sort_order),0) FROM flash_sale_items WHERE flash_sale_id=:s', ['s'=>$sale]) + 1;
             Database::insert('flash_sale_items', ['id'=>Helpers::uuid(), 'flash_sale_id'=>$sale, 'product_id'=>$pid,
                 'discount_percent'=>$offPct, 'sale_price_cents'=>(int)round($flash * 100), 'sort_order'=>$order]);
             Logger::audit('admin.flash_sale.product_created', 'products', $pid);
             Session::flash('success', '“' . $name . '” added to the sale.'
-                . ($images === [] ? ' Add a photo from the product editor so it shows on the card.' : '.'));
+                . ($images === [] ? ' No photo yet — the card shows a placeholder until you add one.' : ''));
             Response::redirect('/admin/flash-sales?pick=' . $sale);
         }
 
@@ -127,6 +129,34 @@ if (Request::isPost()) {
             Logger::audit('admin.flash_sale.items_cleared', 'flash_sales', $sale);
             Session::flash('success', 'The campaign is empty now.');
             Response::redirect('/admin/flash-sales?pick=' . $sale);
+        }
+
+        if ($action === 'go_live') {
+            $id = Request::id('sale_id');
+            $s = Database::first('SELECT * FROM flash_sales WHERE id=:i', ['i'=>$id]);
+            if (!$s) { throw new AppException('Flash sale not found.', 404); }
+            $ends = !empty($s['ends_at']) ? strtotime((string)$s['ends_at']) : null;
+            $data = ['is_active'=>1, 'starts_at'=>Helpers::now()];
+            if (!$ends || $ends <= time()) { $data['ends_at'] = gmdate('Y-m-d\TH:i:s\Z', time() + 7 * 86400); }
+            Database::update('flash_sales', $data, 'id=:i', ['i'=>$id]);
+            Session::flash('success', 'The sale is live now' . (empty($s['ends_at']) || ($ends && $ends <= time()) ? ' — it ends in 7 days (change it in Edit).' : '.'));
+            Response::redirect('/admin/flash-sales?pick=' . $id);
+        }
+
+        if ($action === 'delete_sale') {
+            $id = Request::id('sale_id');
+            $s = Database::first('SELECT id,name FROM flash_sales WHERE id=:i', ['i'=>$id]);
+            if (!$s) { throw new AppException('Flash sale not found.', 404); }
+            $products = Database::all("SELECT DISTINCT p.id FROM flash_sale_items fsi JOIN products p ON p.id=fsi.product_id
+                WHERE fsi.flash_sale_id=:s
+                  AND EXISTS (SELECT 1 FROM product_attribute_values fv JOIN attributes fa ON fa.id=fv.attribute_id
+                    WHERE fv.product_id=p.id AND fa.slug='system-flash-only' AND fv.value_text='1')", ['s'=>$id]);
+            foreach ($products as $row) { CatalogRepository::deleteProduct((string)$row['id']); }
+            Database::delete('flash_sale_items', 'flash_sale_id=:s', ['s'=>$id]);
+            Database::delete('flash_sales', 'id=:i', ['i'=>$id]);
+            Logger::audit('admin.flash_sale.deleted', 'flash_sales', $id, ['products_removed'=>count($products)]);
+            Session::flash('success', 'Campaign and its ' . count($products) . ' flash-only product(s) deleted.');
+            Response::redirect('/admin/flash-sales');
         }
 
         if ($action === 'toggle_sale') {
@@ -173,7 +203,16 @@ if ($pick === null) {
         FROM flash_sale_items fi LEFT JOIN products p ON p.id=fi.product_id
         WHERE fi.flash_sale_id=:s ORDER BY fi.sort_order', ['s'=>$pickId]);
 
+    $endsTs = !empty($pick['ends_at']) ? strtotime((string)$pick['ends_at']) : null;
+    $startsTs = !empty($pick['starts_at']) ? strtotime((string)$pick['starts_at']) : null;
+    $liveNow = (int)$pick['is_active'] === 1 && (!$startsTs || $startsTs <= time()) && (!$endsTs || $endsTs > time());
     echo '<div class="card card-pad pick-card"><div class="row-between wrap" style="margin-bottom:12px"><div><h3 style="margin:0">Add product</h3><div class="text-subtle" style="font-size:12px;margin-top:3px">' . Helpers::e((string)$pick['name']) . '</div></div><span class="badge badge-' . $tone . '">' . $label . '</span></div>';
+    if ($liveNow) {
+        echo '<div class="flash-note is-live">' . icon('check', 14) . '<span>This sale is <strong>live</strong> — everything you add here shows on the site instantly, and only here.</span></div>';
+    } else {
+        echo '<div class="flash-note is-off">' . icon('clock', 14) . '<span>This sale is <strong>not live</strong>, so nothing shows on the site yet.</span>'
+            . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="action" value="go_live"><input type="hidden" name="sale_id" value="' . Helpers::e($pickId) . '"><button class="btn btn-primary btn-sm" type="submit">Make it live now</button></form></div>';
+    }
     echo '<form method="post" enctype="multipart/form-data" class="flash-own-form">' . $csrf
         . '<input type="hidden" name="action" value="create_product">'
         . '<input type="hidden" name="sale_id" value="' . Helpers::e($pickId) . '">';
@@ -243,6 +282,7 @@ foreach ($sales as $s) {
         . '<a class="btn btn-outline btn-sm" href="?pick=' . Helpers::e((string)$s['id']) . '">' . ($open ? 'Opened' : 'Open') . '</a>'
         . '<a class="btn btn-outline btn-sm" href="?edit=' . Helpers::e((string)$s['id']) . '">Edit</a>'
         . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="action" value="toggle_sale"><input type="hidden" name="sale_id" value="' . Helpers::e((string)$s['id']) . '"><button class="btn btn-outline btn-sm" type="submit">' . ((int)$s['is_active'] ? 'Switch off' : 'Switch on') . '</button></form>'
+        . '<form method="post" style="display:inline">' . $csrf . '<input type="hidden" name="action" value="delete_sale"><input type="hidden" name="sale_id" value="' . Helpers::e((string)$s['id']) . '"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this campaign with all of its products? Flash-only products created here are deleted too. This cannot be undone.">' . icon('trash', 13) . '</button></form>'
         . '</div></div>';
 }
 echo '</div></div></div>';

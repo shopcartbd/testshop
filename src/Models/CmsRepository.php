@@ -75,6 +75,9 @@ final class CmsRepository
     /** The campaign that is running right now — started, not ended, switched on. */
     public static function flashSale(): ?array
     {
+        // Housekeeping: flash-only products from finished campaigns are archived
+        // here (at most once every five minutes), so nothing stale is left behind.
+        \AllStore\Services\FlashSaleCleanup::run();
         $now = Helpers::now();
         return Database::first('SELECT * FROM flash_sales WHERE is_active=1
             AND (starts_at IS NULL OR starts_at <= :n) AND (ends_at IS NULL OR ends_at > :n2)

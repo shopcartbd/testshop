@@ -765,3 +765,9 @@ html.cmdk-open, html.cmdk-open body { overflow: hidden; }
   .flash-campaign { flex-wrap: wrap; }
   .flash-campaign .flash-item-actions { width: 100%; justify-content: flex-start; }
 }
+
+/* --------------------------------------------------- flash sale: notices */
+.flash-note { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; margin-bottom: 12px; }
+.flash-note.is-live { background: #e9f7ef; color: #14532d; border: 1px solid #bfe6cf; }
+.flash-note.is-off { background: #fff8e6; color: #7a4a06; border: 1px solid #f2dfae; }
+.flash-note .btn { margin-left: auto; }

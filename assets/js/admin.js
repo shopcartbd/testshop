@@ -218,8 +218,32 @@
       const target = input.dataset.mediaTarget ? qs(input.dataset.mediaTarget) : null;
       const box = input.dataset.mediaPreview ? qs(input.dataset.mediaPreview) : null;
       const token = input.dataset.mediaCsrf || document.body.dataset.csrf || '';
+      /* Phone photos are 3–12 MB and often HEIC: shrink them in the browser
+         (max 1600px, JPEG) so an upload always fits the server limits. */
+      const shrink = async (file) => {
+        if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') return file;
+        try {
+          const bmp = typeof createImageBitmap === 'function' ? await createImageBitmap(file) : null;
+          if (!bmp) return file;
+          const biggest = Math.max(bmp.width || 1, bmp.height || 1);
+          const scale = Math.min(1, 1600 / biggest);
+          if (scale === 1 && file.size < 1200 * 1024) { if (bmp.close) bmp.close(); return file; }
+          const w = Math.max(1, Math.round((bmp.width || 1) * scale));
+          const h = Math.max(1, Math.round((bmp.height || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+          if (bmp.close) bmp.close();
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+          if (!blob) return file;
+          return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+        } catch (err) {
+          return file;
+        }
+      };
+      const prepared = await Promise.all(files.slice(0, 12).map(shrink));
       const form = new FormData();
-      files.slice(0, 12).forEach(f => form.append('files[]', f, f.name));
+      prepared.forEach(f => form.append('files[]', f, f.name));
       if (box) {
         box.hidden = false;
         box.innerHTML = '<span class="field-hint">Uploading ' + files.length + ' image(s)…</span>';
