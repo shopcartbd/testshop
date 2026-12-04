@@ -68,7 +68,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <link rel="manifest" href="/assets/img/site.webmanifest">
 <meta name="theme-color" content="#14624f">
 <link rel="stylesheet" href="/assets/css/tokens.css">
-<link rel="stylesheet" href="/assets/css/app.css?v=20261125c">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261125d">
 <link rel="stylesheet" href="/assets/css/responsive.css?v=20261125d">
 <link rel="stylesheet" href="/assets/css/overlay-safety.css?v=20261203b">
 <link rel="stylesheet" href="/assets/css/ui-v2.css?v=20261203b">

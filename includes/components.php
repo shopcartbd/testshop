@@ -41,6 +41,12 @@ function product_card(array $p, array $opts = []): string
         $rating = '<div class="product-rating is-empty"><span class="product-reviews">New in store</span></div>';
     }
 
+    // Marketplace-style scarcity line for the deals that are nearly gone.
+    $stockChip = '';
+    if ($isFlash && !$soldOut && isset($p['stock']) && (int)$p['stock'] <= 8) {
+        $stockChip = '<span class="product-stock-chip">Only ' . (int)$p['stock'] . ' left</span>';
+    }
+
     $cta = $soldOut
         ? '<button type="button" class="product-cta is-muted" disabled>Out of stock</button>'
         : ($isVariable
@@ -65,6 +71,7 @@ function product_card(array $p, array $opts = []): string
         . '<div class="product-price"><span class="now" itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="' . Helpers::e((string)\AllStore\Core\Config::get('app.currency')) . '"><span itemprop="price" content="' . number_format($price/100,2,'.','') . '">' . Helpers::money($price) . '</span></span>'
         . ($compare > $price ? '<span class="was">' . Helpers::money($compare) . '</span>' : '')
         . ($off > 0 ? '<span class="off">-' . $off . '%</span>' : '') . '</div>'
+        . $stockChip
         . '<div class="product-add">' . $cta . '</div>'
         . '</div></article>';
 }
