@@ -23,7 +23,7 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     } > "$PHP_INI_DIR/conf.d/zz-allstore.ini"
 
 COPY . /app
-COPY Caddyfile /etc/caddy/Caddyfile
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
 
 ENV APP_ENV=production \
     APP_DEBUG=false \

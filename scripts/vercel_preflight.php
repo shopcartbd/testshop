@@ -97,18 +97,18 @@ if (function_exists('curl_init')) { ok('curl_init() available for server-side HT
 else { fail('curl_init() unavailable; Storage/Stripe/Mail calls will be disabled.'); }
 
 // --- Repository / container configuration ---------------------------------
-$files = ['Dockerfile', 'Dockerfile.vercel', 'Caddyfile', 'vercel.json', '.dockerignore'];
+$files = ['deploy/Dockerfile.frankenphp', 'deploy/Dockerfile.vercel', 'deploy/Caddyfile', 'vercel.json', '.dockerignore'];
 foreach ($files as $f) {
     if (is_file($root . '/' . $f)) { ok($f . ' present'); }
     else { fail($f . ' missing'); }
 }
-$docker = (string)file_get_contents($root . '/Dockerfile');
+$docker = (string)file_get_contents($root . '/deploy/Dockerfile.frankenphp');
 if (str_contains($docker, 'dunglas/frankenphp:1.14.1-php8.4-alpine')) { ok('Dockerfile base image is pinned'); }
 else { warn('Dockerfile base image is not the pinned 1.14.0-php8.4-trixie tag.'); }
 if (str_contains($docker, 'PORT=80') && str_contains($docker, '"frankenphp", "run"') && str_contains($docker, '/etc/caddy/Caddyfile')) { ok('Dockerfile listens via FrankenPHP on $PORT'); }
 else { fail('Dockerfile CMD/PORT shape changed; verify $PORT handling.'); }
 
-$caddy = (string)file_get_contents($root . '/Caddyfile');
+$caddy = (string)file_get_contents($root . '/deploy/Caddyfile');
 foreach (['order php_server before file_server', ':{$PORT:80}', 'root * /app', 'env REQUEST_URI {http.request.orig_uri}'] as $marker) {
     if (str_contains($caddy, $marker)) { ok('Caddyfile: ' . $marker); }
     else { fail('Caddyfile missing: ' . $marker); }

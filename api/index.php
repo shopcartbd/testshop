@@ -10,6 +10,26 @@ use AllStore\Core\Request;
 use AllStore\Core\Response;
 use AllStore\Core\Logger;
 
+/* Vercel rewrites every non-asset path here as /api/index.php?__p=/the/path,
+ * so the original storefront URL has to be restored before routing. The same
+ * file also backs the local surface, where REQUEST_URI is already correct. */
+$originalPath = '';
+if (isset($_GET['__p']) && is_string($_GET['__p']) && $_GET['__p'] !== '') {
+    $originalPath = (string)$_GET['__p'];
+    unset($_GET['__p']);
+} elseif (!empty($_SERVER['HTTP_X_VERCEL_ORIGINAL_PATH'])) {
+    $originalPath = (string)$_SERVER['HTTP_X_VERCEL_ORIGINAL_PATH'];
+}
+if ($originalPath !== '' && str_starts_with($originalPath, '/')) {
+    $query = trim((string)preg_replace('/(^|&)__p=[^&]*/', '$1', (string)($_SERVER['QUERY_STRING'] ?? '')), '&');
+    $_SERVER['REQUEST_URI'] = $originalPath . ($query !== '' ? '?' . $query : '');
+}
+$requestPath = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+if (!str_starts_with($requestPath, '/api/')) {
+    // Storefront, account and admin pages are served by the normal router.
+    \AllStore\Core\Router::dispatch();
+    return;
+}
 $path = Request::path();
 $original = (string)($_SERVER['HTTP_X_VERCEL_ORIGINAL_PATH'] ?? $path);
 if (str_starts_with($original, '/api/')) { $path = $original; }

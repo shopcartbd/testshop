@@ -4,7 +4,10 @@
 
 ## Architecture decision
 
-Vercel has no first-party PHP runtime. The official Vercel knowledge-base guide recommends deploying PHP with a Docker image containing **FrankenPHP + Caddy**, listening on `$PORT`. The root `Dockerfile` and `Caddyfile` in this repository follow that shape. The `vercel-community/php` runtime is archived and community-maintained; `vercel.vercel-php.example.json` is retained only as a fallback example, not a production recommendation.
+Vercel has no first-party PHP runtime. Two supported shapes ship in this repository:
+
+1. **Serverless PHP (active):** `vercel.json` pins the `vercel-php@0.9.0` runtime and rewrites every non-asset path to `api/index.php`, which dispatches the normal router. No container image is built, so nothing is pushed to a container registry.
+2. **Container image (self-hosting):** `deploy/Dockerfile.frankenphp` + `deploy/Caddyfile` build a FrankenPHP image that listens on `$PORT`. Use this on Railway/Render/Fly/a VPS, or on Vercel if container registry pushes are available to your team.
 
 Official references consulted while writing the configuration:
 
@@ -62,7 +65,7 @@ Vercel injects `PORT`; the `Caddyfile` listens on `:{$PORT:80}` and binds all in
 - `Dockerfile.vercel` — byte-identical copy; a root `Dockerfile.vercel` explicitly selects the Container preset when another framework is detected.
 - `Caddyfile` — compresses responses, sets security headers, denies source/config/docs/secrets/local DB/direct PHP paths, keeps `REQUEST_URI` from the original URI, and rewrites missing files to `/index.php` via `php_server`.
 - `vercel.json` — `version: 2`, edge security headers, revalidatable 1-hour asset caching (no `immutable`, because asset filenames are not content-hashed), and explicit `no-store` for `/api/*`. With root `Dockerfile`/`Dockerfile.vercel` and no other framework, Vercel selects the Container preset; no `functions.runtime` or catch-all `routes` entry is required.
-- `vercel.vercel-php.example.json` — archived community-runtime fallback. Do **not** enable it at the same time as the Container Dockerfile.
+- `deploy/Dockerfile.frankenphp` + `deploy/Caddyfile` — container build for self-hosting. They sit outside the repository root so Vercel does not try to build an image for the serverless deployment.
 - `.dockerignore` — excludes local `.env`, SQLite DBs, generated keys/logs/uploads, VCS metadata and archives from the build context.
 
 If Vercel's framework detection does not select the Container preset, set it explicitly with the Vercel CLI:

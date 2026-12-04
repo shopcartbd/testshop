@@ -34,7 +34,7 @@ php tests/validate.php
 
 echo "== JSON configuration =="
 python3 -m json.tool vercel.json >/dev/null
-python3 -m json.tool vercel.vercel-php.example.json >/dev/null
+python3 -m json.tool vercel.json >/dev/null
 echo "JSON configuration is valid"
 
 echo "== Vercel / Container readiness =="

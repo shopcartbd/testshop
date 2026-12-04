@@ -683,10 +683,10 @@ check(
 
 check(
     "Caddy answers scanner probes before PHP boots",
-    "attackPath" in read("Caddyfile")
-    and "attackBot" in read("Caddyfile")
-    and "request_body" in read("Caddyfile")
-    and "respond @attackPath 403" in read("Caddyfile"),
+    "attackPath" in read("deploy/Caddyfile")
+    and "attackBot" in read("deploy/Caddyfile")
+    and "request_body" in read("deploy/Caddyfile")
+    and "respond @attackPath 403" in read("deploy/Caddyfile"),
 )
 check(
     "Storefront traffic throttle is wired in and spares local tooling",

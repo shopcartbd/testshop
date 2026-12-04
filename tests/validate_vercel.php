@@ -15,9 +15,9 @@ $check = static function (bool $condition, string $label) use (&$errors, &$check
 };
 $read = static fn(string $f): string => is_file($root . '/' . $f) ? (string)file_get_contents($root . '/' . $f) : '';
 
-$docker = $read('Dockerfile');
-$dockerVercel = $read('Dockerfile.vercel');
-$caddy = $read('Caddyfile');
+$docker = $read('deploy/Dockerfile.frankenphp');
+$dockerVercel = $read('deploy/Dockerfile.vercel');
+$caddy = $read('deploy/Caddyfile');
 $vercelRaw = $read('vercel.json');
 $vercel = json_decode($vercelRaw, true);
 $ignore = $read('.dockerignore');
@@ -33,7 +33,7 @@ $apiRoutes = $read('src/Core/ApiRoutes.php');
 $setupHandler = $read('api/handlers/setup-bootstrap.php');
 
 // Container image / build shape.
-$check($docker !== '' && $dockerVercel !== '', 'Dockerfile + Dockerfile.vercel exist');
+$check($docker !== '' && $dockerVercel !== '', 'Container files exist under deploy/');
 $check(hash('sha256', $docker) === hash('sha256', $dockerVercel), 'Dockerfile.vercel is byte-identical to Dockerfile');
 $check(str_contains($docker, 'FROM dunglas/frankenphp:1.14.1-php8.4-alpine'), 'FrankenPHP base image is pinned to patched 1.14.1/PHP 8.4 Alpine');
 $check(str_contains($docker, 'install-php-extensions') && str_contains($docker, 'pdo_pgsql') && str_contains($docker, 'curl'), 'Dockerfile installs pdo_pgsql + curl');
@@ -53,7 +53,9 @@ $check(str_contains($read('router.php'), 'css|js|img|fonts') && str_contains($ca
 
 // vercel.json platform config.
 $check(is_array($vercel) && ($vercel['version'] ?? null) === 2, 'vercel.json is valid version 2');
-$check(!str_contains($vercelRaw, 'functions') && !str_contains($vercelRaw, 'runtime'), 'No archived community PHP runtime is active');
+// Container image pushes started being rejected by the platform registry, so the
+// active deployment path is the pinned PHP serverless runtime instead.
+$check(str_contains($vercelRaw, '"functions"') && str_contains($vercelRaw, 'vercel-php@0.9.0'), 'Pinned PHP serverless runtime is the active deploy path');
 // Cache-busted CSS/JS may be immutable (they carry ?v=<release>); images keep a
 // short, revalidating lifetime because an admin can replace a picture in place.
 $check(str_contains($vercelRaw, '/assets/(css|js)/(.*)') && str_contains($vercelRaw, 'max-age=31536000, immutable'), 'Versioned CSS/JS are cached as immutable');
@@ -82,7 +84,7 @@ $check(str_contains($health, 'session_write_test') && str_contains($health, 'db_
 $check(str_contains($leastPrivilege, 'GRANT SELECT, INSERT, UPDATE ON TABLE settings TO allstore_app'), 'Least-privilege role allows the seeder to insert initial settings');
 $check(!str_contains($health, 'Config::all()') && !str_contains($health, 'password'), 'Health endpoint does not echo environment values');
 $check(is_file($root . '/scripts/vercel_preflight.php'), 'Vercel preflight script is present');
-$check(is_file($root . '/vercel.vercel-php.example.json'), 'Archived community-runtime fallback is kept separate');
+$check(is_file($root . '/deploy/Dockerfile.frankenphp'), 'Container build files are kept under deploy/ for self-hosting');
 
 echo 'Vercel readiness checks: ' . $checks . PHP_EOL;
 if ($errors) {
