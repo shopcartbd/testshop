@@ -79,8 +79,9 @@
   .product-grid, .product-grid.grid-3, .product-grid.grid-5, .product-grid.grid-4 { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
   .product-body { padding: 11px 11px 13px; }
   .product-name { font-size: var(--fs-sm); }
-  .product-price .was { display: none; }
-  .product-price { gap: 6px; }
+  .product-price .was { display: inline; font-size: 11.5px; flex-shrink: 1; min-width: 0; }
+  .product-price .off { display: none; }
+  .product-price { gap: 5px; }
   .product-quick { opacity: 1; transform: none; }
   .product-quick { flex-direction: row; top: auto; bottom: 8px; right: 8px; gap: 6px; }
   .product-quick button { width: 28px; height: 28px; }

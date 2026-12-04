@@ -31,6 +31,10 @@ if (Request::isPost()) {
                 ? $digital : ($digital === '' ? '' : admin_safe_url($digital));
         }
         $in['sizes'] = Request::str('sizes','',400);
+        // Trust signals shown on the product card and the PDP.
+        $in['is_verified'] = Request::bool('is_verified') ? '1' : '0';
+        $in['rating_avg'] = max(0, min(5, Request::float('rating_avg', 0)));
+        $in['rating_count'] = max(0, Request::int('rating_count', 0, 0, 1000000));
         $in['product_kind'] = Request::str('product_kind','physical',40);
         $in['custom_options'] = Request::str('custom_options','',20000);
         $in['bundle_items'] = Request::str('bundle_items','',20000);
@@ -99,6 +103,9 @@ $metaText = static function(string $field, string $metaKey) use ($meta): string 
 };
 $kind = (string)Request::input('product_kind', (string)($meta['kind'] ?? 'physical'));
 $v = static function(string $k, string $d='', int $max=2000) use ($p): string { return Helpers::e(Request::str($k, (string)($p[$k] ?? $d), $max)); };
+$verifiedOn = Request::isPost() ? Request::bool('is_verified') : (!empty($id) && !empty($p['is_verified']));
+$ratingNow = Request::isPost() ? (string)Request::float('rating_avg', 0) : number_format((float)($p['rating_avg'] ?? 0), 2, '.', '');
+$ratingCountNow = Request::isPost() ? (string)Request::int('rating_count', 0, 0, 1000000) : (string)(int)($p['rating_count'] ?? 0);
 $money = static function(string $k, string $col) use ($p): string { return Helpers::e(Request::str($k, number_format(((int)($p[$col] ?? 0))/100,2,'.',''))); };
 $chk = static function(string $k, int $d=0) use ($p): string { return (Request::isPost()?Request::bool($k):(int)($p[$k] ?? $d)) ? 'checked' : ''; };
 $sel = static function(string $k, string $val) use ($p): string { return (string)Request::input($k,(string)($p[$k] ?? ''))===$val ? 'selected' : ''; };
@@ -211,5 +218,9 @@ if ($specDefs === []) { echo '<div class="field span-2"><span class="field-hint"
 echo '</div></div>';
 echo '<div class="card card-pad"><h3 style="margin-bottom:12px">Merchandising</h3><div class="row wrap" style="gap:24px">';
 foreach (['is_featured'=>'Featured','is_best_seller'=>'Best seller','is_new_arrival'=>'New arrival','is_trending'=>'Trending','return_eligible'=>'Return eligible'] as $k=>$label) { echo '<label class="checkbox"><input type="checkbox" name="'.$k.'" value="1" '.$chk($k,$k==='return_eligible'?1:0).'><span>'.$label.'</span></label>'; }
+echo '<label class="checkbox"><input type="checkbox" name="is_verified" value="1" '.($verifiedOn?'checked':'').'><span>' . icon('check',13) . ' Verified badge</span></label>';
+echo '</div><div class="form-grid" style="margin-top:14px">';
+echo '<div class="field"><label for="rating_avg">Rating (0–5)</label><input class="input" type="number" step="0.1" min="0" max="5" id="rating_avg" name="rating_avg" value="'.Helpers::e($ratingNow).'"><span class="field-hint">Shown as gold stars on the card and the product page.</span></div>';
+echo '<div class="field"><label for="rating_count">Review count</label><input class="input" type="number" step="1" min="0" id="rating_count" name="rating_count" value="'.Helpers::e($ratingCountNow).'"><span class="field-hint">0 shows “New in store” instead of stars.</span></div>';
 echo '</div></div><div class="admin-form-actions"><button class="btn btn-primary btn-lg" type="submit">'.icon('check',16).'Save product</button><a class="btn btn-outline btn-lg" href="/admin/products">Cancel</a>'.($id!==''?'<a class="btn btn-outline btn-lg" href="/admin/products/'.Helpers::e($id).'/variants">'.icon('sliders',16).'Manage variants</a>':'').'</div></div></form>';
 admin_footer();

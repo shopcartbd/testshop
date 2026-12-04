@@ -18,6 +18,9 @@ function product_card(array $p, array $opts = []): string
     $img = (string)($p['image_url'] ?: '/assets/img/products/headphones.jpg');
     $price = (int)($p['sale_price_cents'] ?? $p['price_cents']);
     $compare = (int)($p['compare_cents'] ?? 0);
+    // Inside a flash sale the crossed-out price is the regular price, so the
+    // saving is obvious even when the product never had a "compare at" price.
+    if (isset($p['sale_price_cents'])) { $compare = max($compare, (int)$p['price_cents']); }
     $off = Helpers::percentOff($price, $compare);
     $wishlisted = !empty($opts['wishlisted_ids']) && in_array($id, $opts['wishlisted_ids'], true);
     $isVariable = (string)($p['product_type'] ?? 'simple') === 'variable';
@@ -54,7 +57,9 @@ function product_card(array $p, array $opts = []): string
         . '</div>'
         . '</div>'
         . '<div class="product-body">'
-        . '<span class="product-brand" itemprop="brand">' . Helpers::e($p['brand_name'] ?? '') . '</span>'
+        . '<span class="product-brand" itemprop="brand">' . Helpers::e($p['brand_name'] ?? '')
+            . (!empty($p['is_verified']) ? ' <span class="brand-verified" title="Verified product">' . icon('check',11) . 'Verified</span>' : '')
+            . '</span>'
         . '<a class="product-name" href="' . Helpers::e($href) . '" itemprop="name">' . Helpers::e($p['name']) . '</a>'
         . $rating
         . '<div class="product-price"><span class="now" itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="' . Helpers::e((string)\AllStore\Core\Config::get('app.currency')) . '"><span itemprop="price" content="' . number_format($price/100,2,'.','') . '">' . Helpers::money($price) . '</span></span>'

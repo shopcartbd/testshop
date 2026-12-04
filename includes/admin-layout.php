@@ -82,7 +82,7 @@ function admin_header(array $opts = []): void
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261125c">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261125d">
 <link rel="stylesheet" href="/assets/css/admin-compact.css?v=20261203f">
 <link rel="stylesheet" href="/assets/css/responsive.css">
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>

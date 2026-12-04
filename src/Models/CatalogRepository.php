@@ -11,7 +11,9 @@ final class CatalogRepository
 {
     private const SELECT = "SELECT p.*, c.name AS category_name, c.slug AS category_slug,
         b.name AS brand_name, b.slug AS brand_slug,
-        (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url
+        (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url,
+        CASE WHEN EXISTS (SELECT 1 FROM product_attribute_values pv JOIN attributes av ON av.id=pv.attribute_id
+            WHERE pv.product_id=p.id AND av.slug='system-verified' AND pv.value_text='1') THEN 1 ELSE 0 END AS is_verified
         FROM products p
         LEFT JOIN categories c ON c.id=p.category_id
         LEFT JOIN brands b ON b.id=p.brand_id";
@@ -354,6 +356,7 @@ final class CatalogRepository
         'system-digital-file' => 'Digital delivery file',
         'system-bundle-items' => 'Bundle contents',
         'system-service-details' => 'Service details',
+        'system-verified' => 'Verified badge',
     ];
     private const SYSTEM_META_FIELDS = [
         'system-product-kind' => 'product_kind',
@@ -361,6 +364,7 @@ final class CatalogRepository
         'system-digital-file' => 'digital_file_url',
         'system-bundle-items' => 'bundle_items',
         'system-service-details' => 'service_details',
+        'system-verified' => 'is_verified',
     ];
 
     private static function ensureSystemAttribute(string $slug, string $name): string
@@ -834,6 +838,14 @@ final class CatalogRepository
             'video_url'=>(string)($in['video_url'] ?? ''), 'supplier_name'=>(string)($in['supplier_name'] ?? ''),
             'updated_at'=>Helpers::now(),
         ];
+        // Merchant-set trust signals: the storefront rating shown on the card and
+        // the PDP can be set by hand until real reviews arrive.
+        if (array_key_exists('rating_avg', $in)) {
+            $data['rating_avg'] = max(0, min(5, round((float)$in['rating_avg'], 2)));
+        }
+        if (array_key_exists('rating_count', $in)) {
+            $data['rating_count'] = max(0, min(1000000, (int)$in['rating_count']));
+        }
         if ($id) {
             $conf = Database::first('SELECT id FROM products WHERE slug=:s AND id<>:i', ['s'=>$slug,'i'=>$id]);
             if ($conf) { $data['slug'] = $slug . '-' . substr(Helpers::token(3),0,5); }

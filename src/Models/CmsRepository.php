@@ -91,7 +91,9 @@ final class CmsRepository
         $limit = max(1, min(48, $limit));
         $now = Helpers::now();
         return Database::all("SELECT p.*, fsi.sale_price_cents, fsi.discount_percent,
-            (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url
+            (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url,
+            CASE WHEN EXISTS (SELECT 1 FROM product_attribute_values pv JOIN attributes av ON av.id=pv.attribute_id
+                WHERE pv.product_id=p.id AND av.slug='system-verified' AND pv.value_text='1') THEN 1 ELSE 0 END AS is_verified
             FROM flash_sale_items fsi JOIN flash_sales fs ON fs.id=fsi.flash_sale_id JOIN products p ON p.id=fsi.product_id
             WHERE fs.is_active=1 AND (fs.starts_at IS NULL OR fs.starts_at <= :n) AND (fs.ends_at IS NULL OR fs.ends_at > :n2)
               AND p.status='active' AND p.deleted_at IS NULL AND p.stock > 0

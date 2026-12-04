@@ -63,7 +63,7 @@ require APP_ROOT . '/includes/header.php';
   </div>
   <div class="pdp-summary">
     <div class="pdp-head">
-      <div class="pdp-kicker"><span class="pdp-brand-chip"><?= Helpers::e($p['brand_name'] ?? 'AllStore') ?></span><?php if (!empty($p['category_name'])): ?><a class="pdp-cat-chip" href="<?= Helpers::url('/category/'.$p['category_slug']) ?>"><?= Helpers::e($p['category_name']) ?></a><?php endif; ?></div>
+      <div class="pdp-kicker"><span class="pdp-brand-chip"><?= Helpers::e($p['brand_name'] ?? 'AllStore') ?></span><?php if (!empty($p['category_name'])): ?><a class="pdp-cat-chip" href="<?= Helpers::url('/category/'.$p['category_slug']) ?>"><?= Helpers::e($p['category_name']) ?></a><?php endif; ?><?php if (!empty($p['is_verified'])): ?><span class="pdp-verified"><?= icon('check',12) ?>Verified</span><?php endif; ?></div>
       <h1 itemprop="name"><?= Helpers::e($p['name']) ?></h1>
       <div class="pdp-social">
         <?php if ((int)$p['rating_count'] > 0): ?><a class="pdp-rate" href="#reviews"><?= stars((float)$p['rating_avg']) ?><strong><?= number_format((float)$p['rating_avg'],1) ?></strong><span>(<?= (int)$p['rating_count'] ?>)</span></a><?php else: ?><span class="pdp-rate is-empty"><?= icon('star',13) ?> No reviews yet</span><?php endif; ?>

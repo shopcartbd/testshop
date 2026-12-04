@@ -714,3 +714,41 @@ html.cmdk-open, html.cmdk-open body { overflow: hidden; }
   .pick-foot { gap: 8px; }
   .pick-count { margin-right: 0; order: 3; }
 }
+
+/* --------------------------------------------- flash sale: own product form */
+.flash-own-form { display: grid; gap: 14px; }
+.flash-own-media { display: grid; gap: 8px; }
+.flash-own-media input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.flash-photo-drop {
+  display: grid; justify-items: center; gap: 4px; cursor: pointer;
+  padding: 18px 14px; text-align: center;
+  border: 1.5px dashed #cfd8d5; border-radius: 16px;
+  background: linear-gradient(180deg, #f8fbfa, #fff);
+  color: var(--c-muted); transition: border-color .18s ease, background .18s ease;
+}
+.flash-photo-drop:hover { border-color: var(--c-brand); background: #f2f9f6; }
+.flash-photo-drop svg { color: var(--c-brand); }
+.flash-photo-drop strong { font-size: 13.5px; color: var(--c-ink); }
+.flash-photo-drop span { font-size: 12px; }
+.flash-photo-drop em { font-size: 11px; font-style: normal; opacity: .75; }
+.flash-photo-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--c-border); }
+.flash-own-fields .field label { font-size: 12px; }
+.flash-own-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--c-border); padding-top: 12px; }
+.flash-own-actions .field-hint { flex: 1 1 240px; }
+
+/* ------------------------------------------------ flash sale: item rows */
+.flash-item-list { display: grid; gap: 2px; }
+.flash-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--c-border); }
+.flash-item:last-child { border-bottom: 0; }
+.flash-item img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: #f1f3f2; flex: 0 0 auto; }
+.flash-item-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.flash-item-text strong { font-size: 13.5px; line-height: 1.3; }
+.flash-item-text small { font-size: 11.5px; color: var(--c-muted); }
+.flash-item-text s { opacity: .7; }
+.flash-item-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.flash-disc-preview { font-size: 12px; font-weight: 800; color: var(--c-brand); }
+@media (max-width: 640px) {
+  .flash-item { flex-wrap: wrap; }
+  .flash-item-actions { width: 100%; justify-content: flex-start; }
+  .flash-own-actions .btn { width: 100%; }
+}
