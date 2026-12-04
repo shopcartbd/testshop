@@ -752,3 +752,16 @@ html.cmdk-open, html.cmdk-open body { overflow: hidden; }
   .flash-item-actions { width: 100%; justify-content: flex-start; }
   .flash-own-actions .btn { width: 100%; }
 }
+
+/* ------------------------------------------ flash sale: campaign switcher */
+.flash-campaign { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--c-border); }
+.flash-campaign:last-child { border-bottom: 0; }
+.flash-campaign.is-open { background: linear-gradient(90deg, rgba(19,97,74,.05), transparent 62%); box-shadow: inset 3px 0 0 var(--c-brand); }
+.flash-campaign-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.flash-campaign-text strong { font-size: 13px; }
+.flash-campaign-text small { font-size: 11px; color: var(--c-muted); }
+.flash-campaign .flash-item-actions { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .flash-campaign { flex-wrap: wrap; }
+  .flash-campaign .flash-item-actions { width: 100%; justify-content: flex-start; }
+}
