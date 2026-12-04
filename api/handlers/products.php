@@ -17,6 +17,19 @@ $f = [
 $attrs = Request::input('attributes',[]);
 $f['attributes'] = is_array($attrs) ? $attrs : [];
 $r = CatalogRepository::listing($f);
+// Attach the live flash price (when there is one) so cards appended by
+// "Load more" quote the same number the server-rendered cards do.
+$flashMap = \AllStore\Services\FlashPricing::all();
+foreach ($r['items'] as &$row) {
+    $flash = is_array($row) ? ($flashMap[(string)($row['id'] ?? '')] ?? null) : null;
+    if ($flash !== null
+        && (int)$flash['sale_price_cents'] > 0
+        && (int)$flash['sale_price_cents'] < (int)($row['price_cents'] ?? 0)) {
+        $row['sale_price_cents'] = (int)$flash['sale_price_cents'];
+        $row['flash_ends_at'] = (string)$flash['flash_ends_at'];
+    }
+}
+unset($row);
 Response::ok('Products loaded.', [
  'items'=>api_safe_products($r['items']), 'total'=>$r['total'], 'page'=>$r['page'],
  'per_page'=>$r['per_page'], 'pages'=>$r['pages'], 'filters'=>$f,

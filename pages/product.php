@@ -36,15 +36,34 @@ $chain = $p['category_id'] ? CatalogRepository::breadcrumbs((string)$p['category
 $crumbs = [['name'=>'Shop','url'=>'/shop']];
 foreach ($chain as $c) { $crumbs[] = ['name'=>$c['name'],'url'=>'/category/'.$c['slug']]; }
 $crumbs[] = ['name'=>$p['name']];
-$off = Helpers::percentOff((int)$p['price_cents'], (int)$p['compare_cents']);
-$rates = ShippingService::rates((string)(Session::get('checkout_country') ?: Helpers::setting('default_country','US')), (int)$p['weight_grams'], (int)$p['price_cents']);
+// A live flash sale is the price the shopper pays here too. Before this the PDP
+// advertised the regular price while the flash card advertised the deal, and the
+// cart charged the higher of the two.
+$flash = \AllStore\Services\FlashPricing::forProduct((string)$p['id']);
+$flashCents = 0;
+$flashEnds = '';
+if ($flash !== null) {
+    $candidate = (int)($flash['sale_price_cents'] ?? 0);
+    if ($candidate > 0 && $candidate < (int)$p['price_cents']) {
+        $flashCents = $candidate;
+        $flashEnds = (string)($flash['flash_ends_at'] ?? '');
+        $p['sale_price_cents'] = $candidate;
+    }
+}
+$listCents = (int)$p['price_cents'];
+$payCents = $flashCents > 0 ? $flashCents : $listCents;
+// On a flash item the regular price becomes the crossed-out "was" price.
+$wasCents = $flashCents > 0 ? max((int)$p['compare_cents'], $listCents) : (int)$p['compare_cents'];
+$off = Helpers::percentOff($payCents, $wasCents);
+$rates = ShippingService::rates((string)(Session::get('checkout_country') ?: Helpers::setting('default_country','US')), (int)$p['weight_grams'], $payCents);
 $delivery = DeliveryZoneService::publicSummary();
 $page = [
     'title'=>($p['seo_title'] ?: $p['name']) . ' · AllStore',
     'description'=>$p['seo_description'] ?: Helpers::truncate((string)$p['short_description'], 160),
     'og_image'=>$p['image_url'] ?: '/assets/img/hero-marketplace.jpg',
     'body_class'=>'page-product',
-    'extra_css'=>['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261203i'],
+    'extra_css'=>array_merge(['/assets/css/product.css', '/assets/css/pdp-v4.css?v=20261126a'],
+        $flashCents > 0 ? ['/assets/css/flash.css?v=20261126a'] : []),
 ];
 require APP_ROOT . '/includes/header.php';
 ?>
@@ -72,13 +91,32 @@ require APP_ROOT . '/includes/header.php';
       </div>
     </div>
     <div class="pdp-buybox">
+    <?php if ($flashCents > 0): ?>
+    <div class="pdp-flash" data-pdp-flash-wrap>
+      <div class="pdp-flash-top">
+        <span class="pdp-flash-tag"><?= icon('sparkles',13) ?> Flash sale</span>
+        <strong class="pdp-flash-name"><?= Helpers::e((string)($flash['flash_sale_name'] ?? 'Limited-time deal')) ?></strong>
+      </div>
+      <?php if ($flashEnds !== ''): ?>
+      <div class="pdp-flash-timer countdown-wrap">
+        <span class="countdown-label">Price goes back up in</span>
+        <div class="countdown is-mini" data-countdown="<?= Helpers::e($flashEnds) ?>">
+          <div class="cd-box"><strong data-cd>00</strong><span>Days</span></div>
+          <div class="cd-box"><strong data-cd>00</strong><span>Hrs</span></div>
+          <div class="cd-box"><strong data-cd>00</strong><span>Min</span></div>
+          <div class="cd-box"><strong data-cd>00</strong><span>Sec</span></div>
+        </div>
+      </div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
     <div class="pdp-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
       <meta itemprop="priceCurrency" content="<?= Helpers::e((string)Config::get('app.currency')) ?>">
       <div class="pdp-price-main">
-        <span class="now" data-pdp-price itemprop="price" content="<?= number_format($p['price_cents']/100,2,'.','') ?>"><?= Helpers::money((int)$p['price_cents']) ?></span>
-        <?php if ($off > 0): ?><span class="was" data-pdp-compare><?= Helpers::money((int)$p['compare_cents']) ?></span><span class="pdp-off">-<?= $off ?>%</span><?php endif; ?>
+        <span class="now<?= $flashCents > 0 ? ' is-flash' : '' ?>" data-pdp-price itemprop="price" content="<?= number_format($payCents/100,2,'.','') ?>"<?= $flashCents > 0 ? ' data-pdp-flash="' . $flashCents . '"' : '' ?>><?= Helpers::money($payCents) ?></span>
+        <?php if ($off > 0): ?><span class="was" data-pdp-compare><?= Helpers::money($wasCents) ?></span><span class="pdp-off">-<?= $off ?>%</span><?php endif; ?>
       </div>
-      <?php if ($off > 0): ?><div class="pdp-save-line"><?= icon('tag',13) ?> You save <?= Helpers::money((int)$p['compare_cents'] - (int)$p['price_cents']) ?> (<?= $off ?>% off)</div><?php endif; ?>
+      <?php if ($off > 0): ?><div class="pdp-save-line<?= $flashCents > 0 ? ' is-flash' : '' ?>"><?= icon('tag',13) ?> You save <?= Helpers::money($wasCents - $payCents) ?> (<?= $off ?>% off)<?= $flashCents > 0 ? ' — flash price' : '' ?></div><?php endif; ?>
       <link itemprop="availability" href="<?= $effStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' ?>">
     </div>
     <?php if (trim((string)($p['short_description'] ?? '')) !== ''): ?><p class="pdp-short"><?= Helpers::e($p['short_description']) ?></p><?php endif; ?>

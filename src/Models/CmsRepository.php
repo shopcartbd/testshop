@@ -93,8 +93,9 @@ final class CmsRepository
     {
         $limit = max(1, min(48, $limit));
         $now = Helpers::now();
-        return Database::all("SELECT p.*, fsi.sale_price_cents, fsi.discount_percent,
+        return Database::all("SELECT p.*, fsi.sale_price_cents, fsi.discount_percent, fsi.flash_sale_id, fs.ends_at AS flash_ends_at,
             (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url,
+            (SELECT COUNT(*) FROM product_variants pv WHERE pv.product_id=p.id AND pv.is_active=1) AS variant_count,
             CASE WHEN EXISTS (SELECT 1 FROM product_attribute_values pv JOIN attributes av ON av.id=pv.attribute_id
                 WHERE pv.product_id=p.id AND av.slug='system-verified' AND pv.value_text='1') THEN 1 ELSE 0 END AS is_verified
             FROM flash_sale_items fsi JOIN flash_sales fs ON fs.id=fsi.flash_sale_id JOIN products p ON p.id=fsi.product_id

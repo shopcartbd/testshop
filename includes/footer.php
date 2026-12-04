@@ -105,7 +105,7 @@ $flashes = Session::flashes();
   </div>
 </div>
 <script src="/assets/js/app.js?v=20261125a" defer></script>
-<script src="/assets/js/ui-v2.js?v=20261203b" defer></script>
-<script src="/assets/js/shop.js?v=20261125b" defer></script>
+<script src="/assets/js/ui-v2.js?v=20261126a" defer></script>
+<script src="/assets/js/shop.js?v=20261126a" defer></script>
 <?php foreach ((array)($page['extra_js'] ?? []) as $extraJs): ?><script src="<?= Helpers::e((string)$extraJs) ?>" defer></script><?php endforeach; ?>
 </body></html>

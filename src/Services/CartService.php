@@ -118,6 +118,14 @@ final class CartService
             $hasVariant = (string)$r['variant_id'] !== '' && $r['variant_price'] !== null;
             $unit = (int)($hasVariant ? $r['variant_price'] : $r['price_cents']);
             $max = (int)($hasVariant ? $r['variant_stock'] : $r['stock']);
+            // A live flash price applies to the whole line (sizes included) and
+            // replaces the crossed-out catalogue price everywhere downstream —
+            // cart, checkout, order and invoice read this one number.
+            $flashRow = FlashPricing::forProduct((string)$r['product_id']);
+            $flashPrice = ($flashRow !== null) ? (int)$flashRow['sale_price_cents'] : 0;
+            $onFlash = $flashPrice > 0 && $flashPrice < $unit;
+            $catalogueUnit = $unit;
+            if ($onFlash) { $unit = $flashPrice; }
             $qty = min(max(1, (int)$r['quantity']), 99);
             $opts = (array)Helpers::decode($r['variant_options'] ?? null, []);
             $stockVariantId = Helpers::orderStockVariantId(['variant_id'=>(string)$r['variant_id'],'options'=>$opts]);
@@ -138,6 +146,10 @@ final class CartService
                 'saved_for_later'=>(int)$r['saved_for_later'], 'product_type'=>(string)($r['product_type'] ?? 'simple'),
                 'is_digital'=>(int)($r['is_digital'] ?? 0), 'requires_shipping'=>$requiresShipping,
                 'stock_variant_id'=>$stockVariantId,
+                'is_flash'=>$onFlash,
+                'catalogue_price_cents'=>$catalogueUnit,
+                'flash_ends_at'=>$onFlash ? (string)$flashRow['flash_ends_at'] : '',
+                'save_cents'=>$onFlash ? max(0, $catalogueUnit - $unit) : 0,
             ];
         }
         return self::$itemsCache[$cacheKey] = $out;
@@ -205,7 +217,9 @@ final class CartService
             Database::insert('cart_items', $row);
         }
         self::touchCart();
-        return ['count'=>self::count(), 'price_cents'=>$price];
+        // Report the price the shopper will actually be charged, not the sticker
+        // price of a product that is currently on flash sale.
+        return ['count'=>self::count(), 'price_cents'=>FlashPricing::effectiveCents($productId, $price)];
     }
 
     /** Accept only media that really belongs to this product; otherwise ignore it. */

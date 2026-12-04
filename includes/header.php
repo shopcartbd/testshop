@@ -78,6 +78,7 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
 <script src="/assets/js/theme-boot.js?v=20261203b"></script>
 <?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/css/home-v2.css?v=20261125b"><?php else: ?><link rel="stylesheet" href="/assets/css/polish.css?v=20261125a"><?php endif; ?>
 <link rel="stylesheet" href="/assets/css/polish-v3.css?v=20261125b">
+<link rel="stylesheet" href="/assets/css/cards.css?v=20261126a">
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
 </head>
 <body class="<?= Helpers::e((string)$page['body_class']) ?>" data-csrf="<?= Helpers::e(Session::csrfToken()) ?>" data-logged-in="<?= Auth::check() ? '1' : '0' ?>" data-currency-symbol="<?= Helpers::e(Helpers::currencySymbol()) ?>">

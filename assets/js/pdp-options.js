@@ -127,11 +127,17 @@
       }
       clearError();
 
+      // A live flash price caps every size: picking XL must not quietly show the
+      // regular price again, because the cart will charge the flash price.
       const price = document.querySelector('[data-pdp-price]');
-      if (price && chip.dataset.price) price.textContent = money(chip.dataset.price);
+      const flash = price ? parseInt(price.dataset.pdpFlash || '0', 10) : 0;
+      const variantPrice = parseInt(chip.dataset.price || '0', 10);
+      const paid = (flash > 0 && flash <= variantPrice) ? flash : variantPrice;
+      if (price && chip.dataset.price) price.textContent = money(paid);
       const compare = document.querySelector('[data-pdp-compare]');
-      if (compare && chip.dataset.optionCompare && parseInt(chip.dataset.optionCompare, 10) > parseInt(chip.dataset.price || '0', 10)) {
-        compare.textContent = money(chip.dataset.optionCompare);
+      const was = flash > 0 ? Math.max(parseInt(chip.dataset.optionCompare || '0', 10), variantPrice) : parseInt(chip.dataset.optionCompare || '0', 10);
+      if (compare && was > paid) {
+        compare.textContent = money(was);
         compare.hidden = false;
       } else if (compare) {
         compare.hidden = true;

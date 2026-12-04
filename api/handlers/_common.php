@@ -65,7 +65,8 @@ function api_safe_product(array $r): array
         'price_cents','compare_cents','tax_rate','stock','low_stock_threshold','weight_grams',
         'dimensions','warranty','return_eligible','return_days','status','is_featured',
         'is_best_seller','is_new_arrival','is_trending','is_digital','rating_avg','rating_count',
-        'sold_count','seo_title','seo_description','video_url','image_url','created_at','updated_at'
+        'sold_count','seo_title','seo_description','video_url','image_url','created_at','updated_at',
+        'is_verified','sale_price_cents','flash_ends_at'
     ]);
 }
 function api_safe_products(array $rows): array

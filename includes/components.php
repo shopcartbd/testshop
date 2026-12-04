@@ -21,21 +21,29 @@ function product_card(array $p, array $opts = []): string
     // Inside a flash sale the crossed-out price is the regular price, so the
     // saving is obvious even when the product never had a "compare at" price.
     if (isset($p['sale_price_cents'])) { $compare = max($compare, (int)$p['price_cents']); }
+    // A product that sits in a live campaign is sold at the flash price on every
+    // surface — the shop grid must not advertise a price the cart will not honour.
+    $flashRow = \AllStore\Services\FlashPricing::forProduct($id);
+    if ($flashRow !== null && (int)$flashRow['sale_price_cents'] > 0 && (int)$flashRow['sale_price_cents'] < $price) {
+        $compare = max($compare, (int)$p['price_cents']);
+        $price = (int)$flashRow['sale_price_cents'];
+    }
     $off = Helpers::percentOff($price, $compare);
     $wishlisted = !empty($opts['wishlisted_ids']) && in_array($id, $opts['wishlisted_ids'], true);
-    $isVariable = (string)($p['product_type'] ?? 'simple') === 'variable';
+    $isVariable = (string)($p['product_type'] ?? 'simple') === 'variable' || (int)($p['variant_count'] ?? 0) > 0;
+    $variantWord = (string)($p['variant_label'] ?? ((int)($p['variant_count'] ?? 0) > 0 ? 'size' : 'options'));
     $soldOut = !$isVariable && isset($p['stock']) && (int)$p['stock'] <= 0;
     $isFlash = !empty($p['flash_sale_id']);
 
+    // Badges stay minimal: the discount now lives in the price row (marketplace
+    // style), so only genuinely new products keep a chip on the photo.
     $badges = '';
-    if ($isFlash) { $badges .= '<span class="badge badge-flash">' . icon('sparkles',11) . 'Flash</span>'; }
-    if ($off > 0) { $badges .= '<span class="badge badge-sale">-' . $off . '%</span>'; }
     if (!$isFlash && !empty($p['is_new_arrival'])) { $badges .= '<span class="badge badge-new">New</span>'; }
 
     $rating = '';
     if ((int)($p['rating_count'] ?? 0) > 0) {
         $rating = '<div class="product-rating">' . stars((float)$p['rating_avg'])
-            . '<span>' . number_format((float)$p['rating_avg'], 1) . '</span>'
+            . '<span class="mk-rating-num">' . number_format((float)$p['rating_avg'], 1) . '</span>'
             . '<span class="product-reviews">(' . (int)$p['rating_count'] . ')</span></div>';
     } else {
         $rating = '<div class="product-rating is-empty"><span class="product-reviews">New in store</span></div>';
@@ -43,34 +51,52 @@ function product_card(array $p, array $opts = []): string
 
     // Marketplace-style scarcity line for the deals that are nearly gone.
     $stockChip = '';
-    if ($isFlash && !$soldOut && isset($p['stock']) && (int)$p['stock'] <= 8) {
+    if (!$soldOut && isset($p['stock']) && (int)$p['stock'] > 0 && (int)$p['stock'] <= 8) {
         $stockChip = '<span class="product-stock-chip">Only ' . (int)$p['stock'] . ' left</span>';
     }
 
     $cta = $soldOut
         ? '<button type="button" class="product-cta is-muted" disabled>Out of stock</button>'
         : ($isVariable
-            ? '<a class="product-cta" href="' . Helpers::e($href) . '">' . icon('sliders',15) . 'Choose ' . Helpers::e(mb_strtolower((string)($p['variant_label'] ?? 'options'))) . '</a>'
-            : '<button type="button" class="product-cta" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1">' . icon('cart',15) . 'Add to cart</button>');
+            ? '<a class="product-cta is-select" href="' . Helpers::e($href) . '">' . icon('sliders', 15) . 'Choose ' . Helpers::e(mb_strtolower($variantWord)) . '</a>'
+            : '<button type="button" class="product-cta" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1">' . icon('cart', 15) . 'Add to Cart</button>');
 
-    return '<article class="product-card' . ($soldOut ? ' is-sold-out' : '') . '" itemscope itemtype="https://schema.org/Product">'
+    // One trust line above the name: verified chip first, brand otherwise.
+    $eyebrow = '';
+    if (!empty($p['is_verified'])) {
+        $eyebrow = '<span class="mk-verified">' . icon('check', 10) . 'Verified</span>'
+            . (!empty($p['brand_name']) ? '<span class="mk-brand">' . Helpers::e($p['brand_name']) . '</span>' : '');
+    } elseif (!empty($p['brand_name'])) {
+        $eyebrow = '<span class="mk-brand">' . Helpers::e($p['brand_name']) . '</span>';
+    }
+
+    $priceTop = '';
+    if ($compare > $price) {
+        $priceTop = '<span class="mk-deal">'
+            . '<span class="off">' . icon('tag', 10) . $off . '%</span>'
+            . '<span class="was">' . Helpers::money($compare) . '</span>'
+            . '</span>';
+    }
+
+    return '<article class="product-card' . ($isFlash ? ' is-flash-deal' : '') . ($soldOut ? ' is-sold-out' : '')
+            . ($compare > $price ? ' has-deal' : '') . '" itemscope itemtype="https://schema.org/Product">'
         . '<div class="product-media">'
         . '<a class="product-link" href="' . Helpers::e($href) . '" itemprop="url"><img ' . Helpers::imgAttrs($img, '(max-width: 560px) 46vw, (max-width: 960px) 30vw, 300px') . ' alt="' . Helpers::e($p['name']) . '" itemprop="image"></a>'
-        . '<div class="badges">' . $badges . '</div>'
+        . ($isFlash ? '<span class="mk-flash-ribbon">' . icon('sparkles', 10) . 'Flash</span>' : '')
+        . ($badges !== '' ? '<div class="badges">' . $badges . '</div>' : '')
         . '<div class="product-quick">'
-        . '<button type="button" class="product-wish' . ($wishlisted ? ' active' : '') . '" data-wishlist="' . Helpers::e($id) . '" aria-label="Add ' . Helpers::e($p['name']) . ' to wishlist">' . icon('heart',16) . '</button>'
-        . '<button type="button" data-quick-view="' . Helpers::e((string)$p['slug']) . '" aria-label="Quick view ' . Helpers::e($p['name']) . '" title="Quick view">' . icon('eye',16) . '</button>'
+        . '<button type="button" class="product-wish' . ($wishlisted ? ' active' : '') . '" data-wishlist="' . Helpers::e($id) . '" aria-label="Add ' . Helpers::e($p['name']) . ' to wishlist">' . icon('heart', 16) . '</button>'
+        . '<button type="button" data-quick-view="' . Helpers::e((string)$p['slug']) . '" aria-label="Quick view ' . Helpers::e($p['name']) . '" title="Quick view">' . icon('eye', 16) . '</button>'
         . '</div>'
         . '</div>'
         . '<div class="product-body">'
-        . '<span class="product-brand" itemprop="brand">' . Helpers::e($p['brand_name'] ?? '')
-            . (!empty($p['is_verified']) ? ' <span class="brand-verified" title="Verified product">' . icon('check',11) . 'Verified</span>' : '')
-            . '</span>'
+        . ($eyebrow !== '' ? '<div class="mk-eyebrow">' . $eyebrow . '</div>' : '')
         . '<a class="product-name" href="' . Helpers::e($href) . '" itemprop="name">' . Helpers::e($p['name']) . '</a>'
         . $rating
-        . '<div class="product-price"><span class="now" itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="' . Helpers::e((string)\AllStore\Core\Config::get('app.currency')) . '"><span itemprop="price" content="' . number_format($price/100,2,'.','') . '">' . Helpers::money($price) . '</span></span>'
-        . ($compare > $price ? '<span class="was">' . Helpers::money($compare) . '</span>' : '')
-        . ($off > 0 ? '<span class="off">-' . $off . '%</span>' : '') . '</div>'
+        . '<div class="product-price">'
+        . $priceTop
+        . '<span class="now" itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="' . Helpers::e((string)\AllStore\Core\Config::get('app.currency')) . '"><span itemprop="price" content="' . number_format($price/100,2,'.','') . '">' . Helpers::money($price) . '</span></span>'
+        . '</div>'
         . $stockChip
         . '<div class="product-add">' . $cta . '</div>'
         . '</div></article>';

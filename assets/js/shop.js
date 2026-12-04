@@ -67,25 +67,41 @@
     });
   }
 
+  /* Same card the server renders, so "Load more" never appends a card that
+     looks like an older version of the shop. */
   function productCard(p) {
     const image = esc(cvUrl(p.image_url || '/assets/img/products/headphones.jpg', 480));
     const href = '/product/' + encodeURIComponent(p.slug);
-    const off = p.compare_cents > p.price_cents ? Math.round((p.compare_cents - p.price_cents) / p.compare_cents * 100) : 0;
+    const catalogue = Number(p.price_cents || 0);
+    const sale = Number(p.sale_price_cents || 0);
+    const price = (sale > 0 && sale < catalogue) ? sale : catalogue;
+    const compare = (sale > 0 && sale < catalogue) ? Math.max(Number(p.compare_cents || 0), catalogue) : Number(p.compare_cents || 0);
+    const off = compare > price ? Math.round((compare - price) / compare * 100) : 0;
     const ratingCount = Number(p.rating_count || 0);
     const rating = ratingCount > 0
-      ? '<div class="product-rating"><span class="product-reviews">' + esc(String(p.rating_avg || '')) + ' ★ (' + ratingCount + ')</span></div>'
+      ? '<div class="product-rating"><span class="mk-rating-num">' + esc(String(p.rating_avg || '')) + ' ★</span><span class="product-reviews">(' + ratingCount + ')</span></div>'
       : '<div class="product-rating is-empty"><span class="product-reviews">New in store</span></div>';
-    return '<article class="product-card">' +
+    const verified = Number(p.is_verified || 0) > 0
+      ? '<span class="mk-verified"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>Verified</span>'
+      : '';
+    const brand = p.brand_name ? '<span class="mk-brand">' + esc(p.brand_name) + '</span>' : '';
+    const eyebrow = (verified || brand) ? '<div class="mk-eyebrow">' + verified + brand + '</div>' : '';
+    const stock = Number(p.stock || 0);
+    const stockChip = (stock > 0 && stock <= 8) ? '<span class="product-stock-chip">Only ' + stock + ' left</span>' : '';
+    const variable = String(p.product_type || '') === 'variable';
+    const cta = variable
+      ? '<a class="product-cta is-select" href="' + href + '">Choose size</a>'
+      : '<button type="button" class="product-cta" data-add-to-cart="' + esc(p.id) + '" data-qty="1">Add to Cart</button>';
+    return '<article class="product-card' + (off ? ' has-deal' : '') + '">' +
       '<div class="product-media"><a class="product-link" href="' + href + '"><img src="' + image + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async"></a>' +
-      '<div class="badges">' + (off ? '<span class="badge badge-sale">-' + off + '%</span>' : '') + '</div>' +
       '<div class="product-quick"><button type="button" class="product-wish" data-wishlist="' + esc(p.id) + '" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>' +
       '<button type="button" data-quick-view="' + esc(p.slug) + '" aria-label="Quick view ' + esc(p.name) + '" title="Quick view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button></div></div>' +
-      '<div class="product-body"><span class="product-brand">' + esc(p.brand_name || '') + '</span>' +
+      '<div class="product-body">' + eyebrow +
       '<a class="product-name" href="' + href + '">' + esc(p.name) + '</a>' + rating +
-      '<div class="product-price"><span class="now">' + money(p.price_cents) + '</span>' +
-      (p.compare_cents > p.price_cents ? '<span class="was">' + money(p.compare_cents) + '</span>' : '') +
-      (off ? '<span class="off">-' + off + '%</span>' : '') + '</div>' +
-      '<div class="product-add"><button type="button" class="product-cta" data-add-to-cart="' + esc(p.id) + '" data-qty="1">Add to cart</button></div>' +
+      '<div class="product-price">' +
+      (off ? '<span class="mk-deal"><span class="off">' + off + '%</span><span class="was">' + money(compare) + '</span></span>' : '') +
+      '<span class="now">' + money(price) + '</span></div>' + stockChip +
+      '<div class="product-add">' + cta + '</div>' +
       '</div></article>';
   }
 

@@ -386,3 +386,85 @@
   .pdp-ship-zones { flex-direction: column; gap: 4px; }
   .pdp-ship-zone { gap: 8px; }
 }
+
+/* ------------------------------------------------- flash price on the PDP
+   A product that is inside a live flash sale shows the deal price here too,
+   with the campaign name and a live countdown, instead of the regular price
+   the card no longer advertises. */
+.pdp-flash {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid #ffd7e4;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, #fff1f6 0%, rgba(255, 241, 246, 0) 62%),
+    linear-gradient(135deg, #fff8fb, #fffdfe);
+}
+.pdp-flash-top { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.pdp-flash-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--mk-ribbon-1, #f43f5e), var(--mk-ribbon-2, #db2777));
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 18px -12px rgba(219, 39, 119, .9);
+}
+.pdp-flash-tag svg { width: 13px; height: 13px; }
+.pdp-flash-name { font-size: 13.5px; font-weight: 700; color: #9d174d; letter-spacing: -.01em; }
+.pdp-flash-timer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.pdp-flash-timer .countdown-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #9d174d;
+}
+.pdp-flash-timer .countdown { display: flex; gap: 5px; }
+.pdp-flash-timer .countdown.is-mini .cd-box,
+.pdp-flash-timer .cd-box {
+  min-width: 40px;
+  text-align: center;
+  padding: 4px 5px;
+  border-radius: 8px;
+  background: #1f2937;
+  border: 1px solid #111827;
+}
+.pdp-flash-timer .countdown.is-mini .cd-box strong,
+.pdp-flash-timer .cd-box strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.pdp-flash-timer .countdown.is-mini .cd-box span,
+.pdp-flash-timer .cd-box span { display: none; }
+.pdp-flash-timer .countdown.is-mini.is-ended .cd-box { background: #6b7280; border-color: #4b5563; }
+
+.pdp-price .now.is-flash { color: var(--mk-price, #c2185b); }
+.pdp-save-line.is-flash { color: #be123c; }
+
+html[data-theme="dark"] .pdp-flash {
+  background: linear-gradient(135deg, #2a1720, #1b2226);
+  border-color: #4a2434;
+}
+html[data-theme="dark"] .pdp-flash-name,
+html[data-theme="dark"] .pdp-flash-timer .countdown-label { color: #ff9dbb; }
+html[data-theme="dark"] .pdp-price .now.is-flash { color: #ff5d94; }
+html[data-theme="dark"] .pdp-save-line.is-flash { color: #ff9db4; }
+
+@media (max-width: 700px) {
+  .pdp-flash { gap: 8px; padding: 10px 12px; }
+  .pdp-flash-timer { margin-left: 0; }
+}

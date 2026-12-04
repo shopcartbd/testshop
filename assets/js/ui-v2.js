@@ -264,8 +264,14 @@
         qvImage.alt = p.name;
         qvName.textContent = p.name;
         qvBrand.textContent = p.brand_name || p.category_name || '';
-        qvPrice.innerHTML = '<span class="now">' + money(p.price_cents) + '</span>'
-          + (p.compare_cents > p.price_cents ? '<span class="was">' + money(p.compare_cents) + '</span>' : '')
+        // A live flash price wins in the quick view too — the cart will charge it.
+        const sale = Number(p.sale_price_cents || 0);
+        const onFlash = sale > 0 && sale < Number(p.price_cents || 0);
+        const qvNow = onFlash ? sale : Number(p.price_cents || 0);
+        const qvWas = onFlash ? Math.max(Number(p.compare_cents || 0), Number(p.price_cents || 0)) : Number(p.compare_cents || 0);
+        qvPrice.innerHTML = '<span class="now' + (onFlash ? ' is-flash' : '') + '">' + money(qvNow) + '</span>'
+          + (qvWas > qvNow ? '<span class="was">' + money(qvWas) + '</span>' : '')
+          + (onFlash ? '<span class="badge badge-flash">Flash</span>' : '')
           + (p.rating_count > 0 ? '<span class="qv-rating">' + Number(p.rating_avg).toFixed(1) + ' ★ (' + p.rating_count + ')</span>' : '');
         qvDesc.textContent = (p.short_description || '').slice(0, 220);
         if (variants.length) {

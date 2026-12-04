@@ -1,0 +1,356 @@
+/* =====================================================================
+   AllStore :: marketplace product cards  (cards.css, v2 — 2026-11-26)
+
+   One card design for the whole storefront — shop, category, search, deals,
+   new arrivals, trending, home sections, flash sale and the "you may also
+   like" rows on a product page. The look follows the big BD marketplaces:
+   a clean white photo stage, the product name, the discount + struck price on
+   one line, the payable price bold under it, and a pale "Add to Cart" button
+   that is always visible (no hover needed on phones).
+
+   Loaded after every other stylesheet except page extras, so it is the last
+   word on `.product-*` inside a card.
+   ===================================================================== */
+
+:root {
+  --mk-line: #e8ecee;
+  --mk-ink: #1f2a30;
+  --mk-ink-2: #5b6b73;
+  --mk-price: #c2185b;
+  --mk-price-soft: #fdeef5;
+  --mk-cta-bg: #d5eef4;
+  --mk-cta-bg-hover: #c0e5ee;
+  --mk-cta-line: #b6dfe9;
+  --mk-cta-ink: #0b4d5a;
+  --mk-ribbon-1: #f43f5e;
+  --mk-ribbon-2: #db2777;
+  --mk-verified-bg: #eef3ff;
+  --mk-verified-ink: #1d4ed8;
+}
+
+/* ------------------------------------------------------------------ shell */
+.product-card,
+.page-home .product-card,
+body:not(.page-home) .product-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+  border: 1px solid var(--mk-line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: none;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.product-card:hover,
+.page-home .product-card:hover,
+body:not(.page-home) .product-card:hover {
+  transform: translateY(-2px);
+  border-color: #dbe3e7;
+  box-shadow: 0 16px 30px -22px rgba(15, 30, 25, .5);
+}
+.product-card:focus-within { box-shadow: 0 0 0 3px rgba(20, 98, 79, .16); }
+.product-card.is-sold-out .product-link img { opacity: .5; }
+
+/* -------------------------------------------------------------- photo area */
+.product-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #fff;
+  border-bottom: 1px solid #f2f5f6;
+  overflow: hidden;
+}
+.product-media .product-link { display: block; height: 100%; }
+.product-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12px;
+  background: #fff;
+  transition: transform .35s ease;
+}
+.product-card:hover .product-media img { transform: scale(1.03); }
+
+/* badges sit bottom-left so the flash ribbon keeps the top-left corner */
+.product-media .badges {
+  position: absolute;
+  top: auto;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: calc(100% - 16px);
+}
+.product-media .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: 3px 6px;
+  border-radius: 5px;
+  line-height: 1.25;
+}
+.product-media .badge-new { background: #0f766e; color: #fff; }
+.product-media .badge-featured { background: #fff; color: var(--mk-ink); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+
+/* flash corner ribbon */
+.mk-flash-ribbon {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(135deg, var(--mk-ribbon-1), var(--mk-ribbon-2));
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px -8px rgba(219, 39, 119, .9);
+}
+.mk-flash-ribbon svg { width: 10px; height: 10px; }
+
+/* wishlist / quick view */
+.product-quick { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
+.product-quick button {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .95);
+  border: 1px solid rgba(15, 30, 25, .06);
+  box-shadow: 0 2px 6px rgba(15, 30, 25, .1);
+  display: grid; place-items: center;
+  color: #6b7a80;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity .16s ease, transform .16s ease, color .16s ease;
+}
+.product-card:hover .product-quick button,
+.product-quick button:focus-visible,
+.product-quick button.active { opacity: 1; transform: none; }
+.product-quick button:hover { color: var(--mk-price); }
+.product-quick button.active { color: var(--mk-price); }
+@media (hover: none) {
+  .product-quick button { opacity: 1; transform: none; width: 28px; height: 28px; }
+}
+
+/* -------------------------------------------------------------- card body */
+.product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px 12px;
+  flex: 1;
+}
+.mk-eyebrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 15px; }
+.mk-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 5px;
+  border-radius: 5px;
+  background: var(--mk-verified-bg);
+  color: var(--mk-verified-ink);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.3;
+}
+.mk-verified svg { width: 10px; height: 10px; }
+.mk-brand {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #8f9ba1;
+}
+
+.product-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.9em;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--mk-ink);
+}
+.product-name:hover { color: var(--mk-price); }
+
+.product-rating { display: flex; align-items: center; gap: 4px; font-size: 10.5px; min-height: 15px; color: #7b878d; }
+.product-rating .stars svg { width: 11px; height: 11px; }
+.mk-rating-num { font-weight: 700; color: #46555c; }
+.product-reviews { color: #9aa5ab; }
+
+/* ------------------------------------------------------------- price block */
+.product-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 1px;
+  margin-top: 2px;
+  min-height: 34px;
+  white-space: nowrap;
+  overflow: visible;
+}
+.mk-deal { display: flex; align-items: center; gap: 6px; }
+.product-price .off {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mk-price);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+.product-price .off svg { width: 10px; height: 10px; }
+.product-price .was {
+  font-size: 11.5px;
+  color: #9aa5ab;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.product-price .now {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -.015em;
+  color: var(--mk-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.product-card.has-deal .product-price .now,
+.product-card.is-flash-deal .product-price .now { color: var(--mk-price); }
+
+.product-stock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+.product-stock-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e11d48;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, .14);
+}
+
+/* -------------------------------------------------------------------- CTA */
+.product-add { margin-top: auto; padding-top: 8px; }
+.product-cta,
+.product-card .product-cta {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--mk-cta-line);
+  border-radius: 8px;
+  background: var(--mk-cta-bg);
+  color: var(--mk-cta-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background .16s ease, border-color .16s ease, transform .12s ease;
+}
+.product-cta svg { width: 15px; height: 15px; }
+.product-cta:hover,
+.product-card .product-cta:hover { background: var(--mk-cta-bg-hover); border-color: #a3d3e0; color: #083b46; }
+.product-cta:active { transform: scale(.99); }
+.product-cta[aria-busy="true"] { opacity: .75; }
+.product-cta.is-muted,
+.product-cta.is-muted:hover {
+  background: #f2f5f6;
+  border-color: #e6ebed;
+  color: #93a1a8;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------- the grid */
+.product-grid { gap: 14px; align-items: stretch; }
+
+/* the flash band on the home page keeps the same card, no heavy shadow */
+.page-home .flash-shell .product-card { border: 1px solid var(--mk-line); box-shadow: none; }
+.page-home .flash-shell .product-price .was { display: inline; }
+.page-home .flash-shell .product-price .now { font-size: 16.5px; }
+
+/* --------------------------------------------------------------- phones */
+@media (max-width: 640px) {
+  .product-grid,
+  .product-grid.grid-3,
+  .product-grid.grid-5,
+  .product-grid.grid-4 { gap: 9px; }
+  .product-media img { padding: 8px; }
+  .product-body { padding: 8px 9px 10px; gap: 4px; }
+  .mk-eyebrow { min-height: 14px; gap: 4px; }
+  .product-name { font-size: 12px; min-height: 2.9em; }
+  .product-price { min-height: 32px; }
+  .product-price .was { display: inline; font-size: 10.5px; }
+  .product-price .off { display: inline-flex; font-size: 10px; }
+  .product-price .now { font-size: 15px; }
+  .product-cta,
+  .product-card .product-cta { min-height: 34px; font-size: 11.5px; border-radius: 7px; }
+  .mk-flash-ribbon { font-size: 8.5px; padding: 3px 7px 3px 6px; }
+  .product-quick { top: 6px; right: 6px; }
+}
+
+/* ---------------------------------------------------------------- dark UI */
+html[data-theme="dark"] {
+  --mk-line: #2a363b;
+  --mk-ink: #eef3f4;
+  --mk-price: #ff5d94;
+  --mk-cta-bg: #12333b;
+  --mk-cta-bg-hover: #17414b;
+  --mk-cta-line: #1d4b56;
+  --mk-cta-ink: #8fdfef;
+  --mk-verified-bg: #17233d;
+  --mk-verified-ink: #93b4ff;
+}
+html[data-theme="dark"] .product-card,
+html[data-theme="dark"] .page-home .product-card,
+html[data-theme="dark"] body:not(.page-home) .product-card {
+  background: #182327;
+  border-color: #2a363b;
+}
+html[data-theme="dark"] .product-media,
+html[data-theme="dark"] .product-media img { background: #1d2a2f; }
+html[data-theme="dark"] .product-price .was { color: #8b979d; }
+html[data-theme="dark"] .product-price .now { color: var(--mk-ink); }
+html[data-theme="dark"] .product-card.has-deal .product-price .now,
+html[data-theme="dark"] .product-card.is-flash-deal .product-price .now { color: var(--mk-price); }
+html[data-theme="dark"] .product-quick button { background: rgba(30, 44, 49, .92); border-color: #2f3d43; color: #b9c6cb; }
+html[data-theme="dark"] .product-stock-chip { background: #3a1b25; color: #ff9db4; }
+html[data-theme="dark"] .product-cta.is-muted,
+html[data-theme="dark"] .product-cta.is-muted:hover { background: #212d32; border-color: #2c393f; color: #7d8a90; }
+
+/* quick view reuses the same price colours */
+.qv-price .now.is-flash { color: var(--mk-price); }
+.qv-price .badge-flash { background: linear-gradient(135deg, var(--mk-ribbon-1), var(--mk-ribbon-2)); color: #fff; border-radius: 5px; }

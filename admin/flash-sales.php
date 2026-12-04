@@ -82,6 +82,10 @@ if (Request::isPost()) {
                 'short_description'=>mb_substr(trim(Request::str('short_description','',300)), 0, 300),
                 'price'=>$regular,
                 'stock'=>Request::int('stock', 10, 0, 1000000),
+                // Optional "S, M, L" / "40, 41, 42" list. Sizes become real
+                // variants, so the product page shows a size chooser and the
+                // order keeps the size the shopper picked.
+                'sizes'=>Request::str('sizes', '', 400),
                 'status'=>'active',
                 'is_new_arrival'=>1,
                 'is_verified'=>Request::bool('verified') ? '1' : '0',
@@ -202,6 +206,12 @@ if ($pick === null) {
     $items = Database::all('SELECT fi.*, p.name, p.price_cents, p.stock, (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url
         FROM flash_sale_items fi LEFT JOIN products p ON p.id=fi.product_id
         WHERE fi.flash_sale_id=:s ORDER BY fi.sort_order', ['s'=>$pickId]);
+    // Sizes live on the product as variants; one lookup per row keeps the list honest.
+    $sizesOf = [];
+    foreach ($items as $row) {
+        $pid = (string)($row['product_id'] ?? '');
+        if ($pid !== '' && !array_key_exists($pid, $sizesOf)) { $sizesOf[$pid] = CatalogRepository::sizeFieldValue($pid); }
+    }
 
     $endsTs = !empty($pick['ends_at']) ? strtotime((string)$pick['ends_at']) : null;
     $startsTs = !empty($pick['starts_at']) ? strtotime((string)$pick['starts_at']) : null;
@@ -229,7 +239,11 @@ if ($pick === null) {
     echo '<div class="field span-2"><label for="fp_name">Product name *</label><input class="input" id="fp_name" name="name" required maxlength="180" placeholder="e.g. Cotton Panjabi — Blue"></div>';
     echo '<div class="field"><label for="fp_price">Regular price *</label><input class="input" type="number" step="0.01" min="0" id="fp_price" name="price" required placeholder="900"></div>';
     echo '<div class="field"><label for="fp_sale">Flash price *</label><input class="input" type="number" step="0.01" min="0" id="fp_sale" name="sale_price" required placeholder="650"></div>';
-    echo '<div class="field"><label for="fp_stock">Stock</label><input class="input" type="number" step="1" min="0" id="fp_stock" name="stock" value="10"></div>';
+    echo '<div class="field"><label for="fp_stock">Stock</label><input class="input" type="number" step="1" min="0" id="fp_stock" name="stock" value="10">'
+        . '<span class="field-hint">Used for every size unless you set one per size.</span></div>';
+    echo '<div class="field span-2"><label for="fp_sizes">Sizes (optional)</label>'
+        . '<input class="input" id="fp_sizes" name="sizes" maxlength="400" placeholder="S, M, L, XL — or 40, 41, 42">'
+        . '<span class="field-hint">Leave empty for one size / no size choice. Need different stock per size? Write it as <strong>40:5, 41:3, 42:2</strong>. The product page then asks the shopper to pick a size before adding to the cart.</span></div>';
     echo '<div class="field"><label for="fp_cat">Category</label><select class="select" id="fp_cat" name="category_id"><option value="">No category</option>';
     foreach ($categories as $c) { echo '<option value="' . Helpers::e((string)$c['id']) . '">' . Helpers::e((string)$c['name']) . '</option>'; }
     echo '</select></div>';
@@ -250,7 +264,11 @@ if ($pick === null) {
             if ($img === '') { $img = '/assets/img/products/headphones.jpg'; }
             echo '<div class="flash-item"><img src="' . Helpers::e($img) . '" alt="">'
                 . '<div class="flash-item-text"><strong>' . Helpers::e((string)$it['name']) . '</strong>'
-                . '<small><s>' . Helpers::money((int)($it['price_cents'] ?? 0)) . '</s> ' . Helpers::money((int)$it['sale_price_cents']) . ' · ' . (float)$it['discount_percent'] . '% off</small></div>'
+                . '<small><s>' . Helpers::money((int)($it['price_cents'] ?? 0)) . '</s> ' . Helpers::money((int)$it['sale_price_cents']) . ' · ' . (float)$it['discount_percent'] . '% off</small>'
+                . (($sizesOf[(string)$it['product_id']] ?? '') !== ''
+                    ? '<small class="flash-item-sizes">' . icon('sliders', 11) . 'Sizes: ' . Helpers::e((string)$sizesOf[(string)$it['product_id']]) . '</small>'
+                    : '')
+                . '</div>'
                 . '<div class="flash-item-actions">'
                 . '<form method="post">' . $csrf . '<input type="hidden" name="action" value="delete_item"><input type="hidden" name="item_id" value="' . Helpers::e((string)$it['id']) . '"><input type="hidden" name="back" value="' . Helpers::e($pickId) . '"><button class="btn btn-outline btn-sm" type="submit" data-confirm="Remove this product from the sale? It goes back to the normal shop.">Remove</button></form>'
                 . '<form method="post">' . $csrf . '<input type="hidden" name="action" value="delete_product"><input type="hidden" name="product_id" value="' . Helpers::e((string)$it['product_id']) . '"><input type="hidden" name="back" value="' . Helpers::e($pickId) . '"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this product completely? It disappears from the sale and the shop. This cannot be undone.">' . icon('trash', 13) . '</button></form>'
