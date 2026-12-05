@@ -1,0 +1,64 @@
+# Render blueprint — one-click, NO-CARD host for AllStore.
+#
+# Use this because Vercel paused the whole account (402 / DEPLOYMENT_DISABLED)
+# and no payment card is available. Render's free tier needs NO card.
+# Same code, same Supabase database, same Cloudinary images; only the URL changes.
+#
+# Free-tier facts that matter here (checked Dec 2026):
+#   - 750 instance hours per month = one always-on service (a month is ~744 h)
+#   - sleeps after 15 min idle, ~1 min to wake; sessions are DB-backed, so
+#     nobody is logged out by a spin-down
+#   - 5 GB bandwidth/month; without a card, exceeding it suspends free services
+#     until the 1st of next month -> put Cloudflare (free) in front for caching
+#   - outbound SMTP ports are blocked; this app mails through the Gmail bridge
+#     over HTTPS, so nothing breaks
+#
+# 1. render.com → New → Blueprint → pick the shopcartbd/testshop repo.
+# 2. Render asks for the env vars marked sync:false — paste the same values
+#    that are in Vercel → Settings → Environment Variables.
+# 3. First build takes ~3 minutes; then https://<name>.onrender.com is live.
+
+services:
+  - type: web
+    name: allstore
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Dhaka
+      - key: APP_CURRENCY
+        value: BDT
+      - key: APP_LOCALE
+        value: en
+      - key: APP_URL
+        sync: false
+      - key: APP_KEY
+        sync: false
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_UPLOAD_FOLDER
+        value: allstore/products
+      - key: PHP_CLI_SERVER_WORKERS
+        value: "4"
+      - key: MAIL_PROVIDER
+        sync: false
+      - key: MAIL_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_PROVIDER_URL
+        sync: false
