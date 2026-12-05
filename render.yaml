@@ -22,7 +22,7 @@ services:
   - type: web
     name: allstore
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./deploy/Dockerfile.frankenphp
     plan: free
     region: singapore
     healthCheckPath: /api/health
@@ -52,8 +52,6 @@ services:
         sync: false
       - key: CLOUDINARY_UPLOAD_FOLDER
         value: allstore/products
-      - key: PHP_CLI_SERVER_WORKERS
-        value: "4"
       - key: MAIL_PROVIDER
         sync: false
       - key: MAIL_API_KEY

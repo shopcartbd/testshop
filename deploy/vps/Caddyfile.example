@@ -1,0 +1,19 @@
+# /etc/caddy/Caddyfile — put Caddy in front of the app.
+# Replace shop.example.com with your domain, then: systemctl reload caddy
+{
+    email admin@shop.example.com
+}
+
+shop.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
+# HTTPS certificate is issued and renewed automatically; nothing else to install.

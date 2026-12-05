@@ -1,0 +1,23 @@
+# /etc/systemd/system/allstore.service — keeps the shop running across reboots.
+# The app is served by its own router.php (the same front controller used in
+# development), so src/, includes/, storage/, database/ and .env stay unreadable
+# from the browser. PHP_CLI_SERVER_WORKERS gives it concurrency.
+[Unit]
+Description=AllStore PHP app
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/allstore
+Environment=PORT=8080
+Environment=PHP_CLI_SERVER_WORKERS=8
+ExecStart=/usr/bin/php -d display_errors=0 -d log_errors=1 -d memory_limit=256M -S 127.0.0.1:8080 router.php
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/www/allstore/storage/logs/server.log
+StandardError=append:/var/www/allstore/storage/logs/server.log
+
+[Install]
+WantedBy=multi-user.target
