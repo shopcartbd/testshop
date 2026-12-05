@@ -146,6 +146,16 @@ ${DOMAIN} {
 CADDYEOF
 systemctl restart caddy
 
+# Oracle Cloud's Ubuntu images ship with iptables rules that accept only SSH,
+# so opening ufw alone is not enough there. Add the rules and persist them.
+if command -v iptables >/dev/null 2>&1; then
+  for p in 80 443; do
+    iptables -C INPUT -p tcp --dport "$p" -j ACCEPT 2>/dev/null \
+      || iptables -I INPUT 5 -p tcp --dport "$p" -j ACCEPT || true
+  done
+  if command -v netfilter-persistent >/dev/null 2>&1; then netfilter-persistent save >/dev/null 2>&1 || true; fi
+fi
+
 ufw allow 22/tcp >/dev/null || true
 ufw allow 80/tcp >/dev/null || true
 ufw allow 443/tcp >/dev/null || true
