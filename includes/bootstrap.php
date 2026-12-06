@@ -21,10 +21,14 @@ use AllStore\Core\Logger;
 use AllStore\Core\Response;
 use AllStore\Core\AppException;
 use AllStore\Core\Request;
+use AllStore\Core\Profiler;
 
+Profiler::start();
 Env::load(APP_ROOT . '/.env');
+Profiler::mark('env');
 try {
     Config::init();
+    Profiler::mark('config');
 } catch (\Throwable $bootError) {
     // Nothing below can run without configuration, so this is the only place a
     // bootstrap failure can be reported. Without this guard a bad DSN or an
@@ -122,14 +126,19 @@ set_error_handler(static function (int $severity, string $message, string $file,
 });
 
 Security::sendHeaders();
+Profiler::mark('headers');
 // Cheap emergency brake: keep crawlers/scrapers from holding a billed instance
 // awake. Loopback and private clients are exempt, so tests are unaffected.
 Security::throttleTraffic();
+Profiler::mark('throttle');
 // /api/health must be able to report database/schema problems without first
 // requiring a sessions table. All other routes keep DB-backed sessions.
 $isHealthCheck = PHP_SAPI !== 'cli' && str_starts_with(Request::path(), '/api/health');
 if (!$isHealthCheck) {
     Session::start();
+    Profiler::mark('session');
     Session::prune();
+    Profiler::mark('prune');
 }
 if (Config::get('app.debug')) { Response::noCache(); }
+Profiler::mark('boot');

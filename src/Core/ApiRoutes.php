@@ -7,6 +7,7 @@ final class ApiRoutes
     public static function map(): array
     {
         return [
+            'diag' => 'diag.php',
             'products' => 'products.php',
             'products/{id}' => 'product.php',
             'categories' => 'categories.php',
