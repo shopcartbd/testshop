@@ -100,13 +100,15 @@
 
   /* -------------------------------------------------------- payment switching */
   var payInputs = form ? Array.prototype.slice.call(form.querySelectorAll('input[name="payment_method"]')) : [];
-  var nagadBox = document.querySelector('[data-lp-nagad]');
+  var walletBoxes = Array.prototype.slice.call(document.querySelectorAll('[data-lp-wallet]'));
   var trxField = document.querySelector('[data-lp-trx]');
   function refreshPayment() {
     var selected = 'cod';
     payInputs.forEach(function (i) { if (i.checked) { selected = i.value; } });
-    if (nagadBox) { nagadBox.classList.toggle('lp-hidden', selected !== 'nagad'); }
-    if (trxField) { trxField.classList.toggle('lp-hidden', selected !== 'nagad'); }
+    walletBoxes.forEach(function (box) {
+      box.classList.toggle('lp-hidden', box.getAttribute('data-lp-wallet') !== selected);
+    });
+    if (trxField) { trxField.classList.toggle('lp-hidden', selected === 'cod'); }
   }
   payInputs.forEach(function (input) { input.addEventListener('change', refreshPayment); });
   refreshPayment();

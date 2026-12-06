@@ -903,6 +903,13 @@ check(
     and "currentDelta" in landing_js,
 )
 check(
+    "The landing page offers the same wallets as the checkout, per page",
+    "'bkash_enabled'" in landing_repo
+    and "in_array($payMethod, ['nagad', 'bkash'], true)" in landing_repo
+    and "manual_pay_bkash_on" in landing_repo
+    and "bkash_enabled" in read("admin/landing-page-form.php"),
+)
+check(
     "Each landing page carries its own payment, delivery and expiry settings",
     "cod_enabled" in landing_repo and "nagad_enabled" in landing_repo
     and "delivery_inside_cents" in landing_repo and "delivery_outside_cents" in landing_repo

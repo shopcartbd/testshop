@@ -42,6 +42,7 @@ if (Request::isPost()) {
         'options_label' => (string)Request::input('options_label', ''),
         'cod_enabled' => !empty(Request::input('cod_enabled')),
         'nagad_enabled' => !empty(Request::input('nagad_enabled')),
+        'bkash_enabled' => !empty(Request::input('bkash_enabled')),
         'free_delivery' => !empty(Request::input('free_delivery')),
         'delivery_inside_cents' => (int)round(((float)Request::input('delivery_inside', 0)) * 100),
         'delivery_outside_cents' => (int)round(((float)Request::input('delivery_outside', 0)) * 100),
@@ -196,6 +197,7 @@ echo '<div class="card card-pad" style="margin-bottom:16px"><h3 class="lp-admin-
 echo '<div class="field"><span class="lp-label-strong">পেমেন্ট অপশন</span>';
 echo '<label class="checkbox"><input type="checkbox" name="cod_enabled" value="1"' . ((int)$page['cod_enabled'] === 1 ? ' checked' : '') . '><span>ক্যাশ অন ডেলিভারি চালু</span></label>';
 echo '<label class="checkbox"><input type="checkbox" name="nagad_enabled" value="1"' . ((int)$page['nagad_enabled'] === 1 ? ' checked' : '') . '><span>Nagad ফুল পেমেন্ট চালু (মেইন সাইটের Nagad নম্বর ব্যবহার হবে)</span></label>';
+echo '<label class="checkbox"><input type="checkbox" name="bkash_enabled" value="1"' . ((int)$page['bkash_enabled'] === 1 ? ' checked' : '') . '><span>বিকাশ (bKash) ফুল পেমেন্ট চালু — সাইট সেটিংসে বিকাশ বন্ধ থাকলে এটি দেখাবে না</span></label>';
 if (!empty($errors['payments'])) { echo '<p class="field-error">' . Helpers::e((string)$errors['payments']) . '</p>'; }
 echo '</div>';
 echo '<div class="field" style="margin-top:6px"><label class="checkbox"><input type="checkbox" name="free_delivery" value="1"' . ((int)$page['free_delivery'] === 1 ? ' checked' : '') . '><span>ফ্রি ডেলিভারি (চার্জ ০৳)</span></label></div>';

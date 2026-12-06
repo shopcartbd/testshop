@@ -30,6 +30,9 @@ if ($lp === null || (int)$lp['is_active'] !== 1) {
 $brandName = (string)Config::get('app.name', 'AllStore');
 $wallet = ManualPayService::all();
 $nagadNumber = (string)($wallet['nagad_number'] ?? '');
+$bkashNumber = (string)($wallet['bkash_number'] ?? '');
+$walletNumbers = ['nagad' => $nagadNumber, 'bkash' => $bkashNumber];
+$walletNames = ['nagad' => 'Nagad', 'bkash' => 'বিকাশ'];
 $currency = (string)Config::get('app.currency');
 
 /* -------------------------------------------------------------- expired offer */
@@ -113,6 +116,16 @@ $price = (int)$lp['price_cents'];
 $compare = (int)$lp['compare_cents'];
 $saving = $compare > $price ? $compare - $price : 0;
 $images = $lp['images'];
+
+/** 123 -> ১২৩ (shoppers read Bengali digits, so prices and counts match the copy) */
+$bn = static fn (string|int $n): string => strtr((string)$n, '0123456789', '০১২৩৪৫৬৭৮৯');
+
+// A merchant who types "50" in the badge means "৫০% ছাড়", not a bare number.
+$badgeText = trim((string)$lp['badge']);
+if ($badgeText !== '' && preg_match('/^\D{0,3}\d{1,3}\D{0,3}$/u', $badgeText) === 1) {
+    $badgeText = $bn((int)preg_replace('/\D+/', '', $badgeText)) . '% ছাড়';
+}
+if ($badgeText === '' && $lp['discount_percent'] > 0) { $badgeText = $bn($lp['discount_percent']) . '% ছাড়'; }
 $jsonld = [
     '@context' => 'https://schema.org',
     '@type' => 'Product',
@@ -147,11 +160,12 @@ if ($placed !== null) {
     echo '<div><span>অর্ডার নম্বর</span><strong>' . Helpers::e((string)$placed['number']) . '</strong></div>';
     echo '<div><span>মোট</span><strong>' . Helpers::e(Helpers::money((int)$placed['total_cents'])) . '</strong></div>';
     echo '</div>';
-    if ($paidWith === 'nagad') {
-        echo '<div class="lp-paybox"><h2>পেমেন্ট (Nagad)</h2>';
+    if (isset($walletNumbers[$paidWith])) {
+        $wNumber = $walletNumbers[$paidWith];
+        echo '<div class="lp-paybox"><h2>পেমেন্ট (' . Helpers::e($walletNames[$paidWith]) . ')</h2>';
         echo '<p>নিচের নম্বরে <b>' . Helpers::e(Helpers::money((int)$placed['total_cents'])) . '</b> সেন্ড মানি করে অর্ডার নম্বরটি রেফারেন্সে লিখুন। টাকা পাঠানোর পর TrxID ফোনে জানালেও চলবে।</p>';
-        if ($nagadNumber !== '') {
-            echo '<button type="button" class="lp-copy" data-copy="' . Helpers::e($nagadNumber) . '">' . Helpers::e($nagadNumber) . '<span data-copy-label>কপি</span></button>';
+        if ($wNumber !== '') {
+            echo '<button type="button" class="lp-copy" data-copy="' . Helpers::e($wNumber) . '">' . Helpers::e($wNumber) . '<span data-copy-label>কপি</span></button>';
         }
         echo '</div>';
     } else {
@@ -174,9 +188,9 @@ if ($placed !== null) {
       <?php if ($images !== []): ?>
         <div class="lp-shot">
           <?php if ($lp['discount_percent'] > 0): ?>
-            <span class="lp-flag"><?= (int)$lp['discount_percent'] ?>% ছাড়</span>
-          <?php elseif ($lp['badge'] !== ''): ?>
-            <span class="lp-flag lp-flag-off"><?= Helpers::e($lp['badge']) ?></span>
+            <span class="lp-flag"><?= $bn($lp['discount_percent']) ?>% ছাড়</span>
+          <?php elseif ($badgeText !== ''): ?>
+            <span class="lp-flag lp-flag-off"><?= Helpers::e($badgeText) ?></span>
           <?php endif; ?>
           <img data-lp-main <?= Helpers::imgAttrs($images[0], '(max-width: 1000px) 100vw, 560px', [480, 720, 960, 1200], true) ?> alt="<?= Helpers::e($lp['title']) ?>">
         </div>
@@ -195,7 +209,7 @@ if ($placed !== null) {
     </div>
 
     <div class="lp-order-card">
-      <?php if ($lp['badge'] !== ''): ?><span class="lp-eyebrow"><?= icon('sparkles', 12) ?><?= Helpers::e($lp['badge']) ?></span><?php endif; ?>
+      <?php if ($badgeText !== ''): ?><span class="lp-eyebrow"><?= icon('sparkles', 12) ?><?= Helpers::e($badgeText) ?></span><?php endif; ?>
       <h1 class="lp-h1"><?= Helpers::e($lp['headline'] !== '' ? $lp['headline'] : $lp['title']) ?></h1>
       <?php if ($lp['subheadline'] !== ''): ?><p class="lp-sub"><?= Helpers::e($lp['subheadline']) ?></p><?php endif; ?>
 
@@ -227,7 +241,7 @@ if ($placed !== null) {
         <input type="hidden" name="form_started" value="">
         <div class="lp-hidden" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-        <h2 class="lp-form-title">অর্ডার করতে তথ্য দিন</h2>
+        <h2 class="lp-form-title">অর্ডার করতে নিচের তথ্য দিন</h2>
         <p class="lp-form-sub">লগইন লাগবে না — মোবাইল নম্বর দিলেই অর্ডার হয়ে যাবে।</p>
 
         <?php if (!empty($errors['form'])): ?>
@@ -303,22 +317,26 @@ if ($placed !== null) {
                 <span><strong>ক্যাশ অন ডেলিভারি</strong><small>পণ্য হাতে পেয়ে টাকা দিন</small></span>
               </label>
             <?php endif; ?>
-            <?php if ((int)$lp['nagad_enabled'] === 1): ?>
+            <?php foreach ($lp['payment_methods'] as $method): ?>
+              <?php if ($method === 'cod') { continue; } ?>
               <label class="lp-pay-option">
-                <input type="radio" name="payment_method" value="nagad" <?= ($old['payment_method'] ?? '') === 'nagad' ? 'checked' : '' ?>>
-                <span><strong>Nagad — ফুল পেমেন্ট</strong><small>সেন্ড মানি করে অর্ডার কনফার্ম করুন</small></span>
+                <input type="radio" name="payment_method" value="<?= Helpers::e($method) ?>" <?= ($old['payment_method'] ?? '') === $method ? 'checked' : '' ?>>
+                <span><strong><?= Helpers::e($walletNames[$method]) ?> — ফুল পেমেন্ট</strong><small>সেন্ড মানি করে অর্ডার কনফার্ম করুন</small></span>
               </label>
-            <?php endif; ?>
+            <?php endforeach; ?>
           </div>
-          <div class="lp-pay-hint lp-hidden" data-lp-nagad>
-            <?= icon('phone', 13) ?>
-            <span>নিচের নম্বরে <b data-lp-total><?= Helpers::e(Helpers::money($price)) ?></b> সেন্ড মানি করুন (Personal), তারপর TrxID লিখুন — না পারলে পরে ফোনেও জানাতে পারবেন।</span>
-            <?php if ($nagadNumber !== ''): ?>
-              <button type="button" class="lp-copy lp-copy-sm" data-copy="<?= Helpers::e($nagadNumber) ?>"><?= Helpers::e($nagadNumber) ?><span data-copy-label>কপি</span></button>
-            <?php endif; ?>
-          </div>
+          <?php foreach ($lp['payment_methods'] as $method): ?>
+            <?php if ($method === 'cod') { continue; } ?>
+            <div class="lp-pay-hint lp-hidden" data-lp-wallet="<?= Helpers::e($method) ?>">
+              <?= icon('phone', 13) ?>
+              <span><?= Helpers::e($walletNames[$method]) ?>-এ নিচের নম্বরে <b data-lp-total><?= Helpers::e(Helpers::money($price)) ?></b> সেন্ড মানি করুন (Personal), তারপর TrxID লিখুন — না পারলে পরে ফোনেও জানাতে পারবেন।</span>
+              <?php if (($walletNumbers[$method] ?? '') !== ''): ?>
+                <button type="button" class="lp-copy lp-copy-sm" data-copy="<?= Helpers::e($walletNumbers[$method]) ?>"><?= Helpers::e($walletNumbers[$method]) ?><span data-copy-label>কপি</span></button>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
           <div class="lp-field lp-hidden" data-lp-trx style="margin:10px 0 0">
-            <label for="lpTrx">Nagad TrxID (ঐচ্ছিক)</label>
+            <label for="lpTrx">TrxID (ঐচ্ছিক)</label>
             <input class="lp-input" id="lpTrx" name="trx_id" value="<?= Helpers::e($old['trx_id']) ?>" placeholder="যেমন 8N7A2K9Q1" maxlength="40">
             <?php if (!empty($errors['trx_id'])): ?><p class="lp-err"><?= Helpers::e((string)$errors['trx_id']) ?></p><?php endif; ?>
           </div>
@@ -391,7 +409,7 @@ if ($placed !== null) {
       <ul class="lp-side-list">
         <li><?= icon('truck', 15) ?><span><?= Helpers::e($lp['delivery_note'] !== '' ? $lp['delivery_note'] : 'ঢাকায় ১–২ দিন, ঢাকার বাইরে ২–৪ দিন') ?></span></li>
         <li><?= icon('banknote', 15) ?><span>ডেলিভারি চার্জ: ঢাকায় <?= Helpers::e(Helpers::money((int)$lp['delivery_inside_cents'])) ?>, বাইরে <?= Helpers::e(Helpers::money((int)$lp['delivery_outside_cents'])) ?><?= (int)$lp['free_delivery'] === 1 ? ' (এখন ফ্রি!)' : '' ?></span></li>
-        <li><?= icon('credit-card', 15) ?><span>পেমেন্ট: <?= (int)$lp['cod_enabled'] === 1 ? 'ক্যাশ অন ডেলিভারি' : '' ?><?= ((int)$lp['cod_enabled'] === 1 && (int)$lp['nagad_enabled'] === 1) ? ' · ' : '' ?><?= (int)$lp['nagad_enabled'] === 1 ? 'Nagad ফুল পেমেন্ট' : '' ?></span></li>
+        <li><?= icon('credit-card', 15) ?><span>পেমেন্ট: <?= (int)$lp['cod_enabled'] === 1 ? 'ক্যাশ অন ডেলিভারি' : '' ?><?= ((int)$lp['cod_enabled'] === 1 && (int)$lp['nagad_enabled'] === 1) ? ' · ' : '' ?><?= in_array('nagad', $lp['payment_methods'], true) ? 'Nagad' : '' ?><?= in_array('bkash', $lp['payment_methods'], true) ? (in_array('nagad', $lp['payment_methods'], true) ? '/বিকাশ' : 'বিকাশ') : '' ?><?= (in_array('nagad', $lp['payment_methods'], true) || in_array('bkash', $lp['payment_methods'], true)) ? ' ফুল পেমেন্ট' : '' ?></span></li>
         <li><?= icon('rotate', 15) ?><span>পণ্য ভুল বা ক্ষতিগ্রস্ত হলে রিটার্ন/এক্সচেঞ্জ</span></li>
       </ul>
       <p class="lp-side-note">অর্ডার করার পর আমাদের টিম ফোন করে কনফার্ম করবে — তারপরই কুরিয়ারে যাবে।</p>

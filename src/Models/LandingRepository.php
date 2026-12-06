@@ -119,7 +119,10 @@ final class LandingRepository
 
         $cod = !empty($in['cod_enabled']);
         $nagad = !empty($in['nagad_enabled']);
-        if (!$cod && !$nagad) { throw new AppException('ক্যাশ অন ডেলিভারি বা Nagad — অন্তত একটা পেমেন্ট অপশন চালু রাখুন।', 422, ['payments' => 'অন্তত একটা']); }
+        // bKash rides on the shop-wide manual-payment switch: if the merchant has
+        // bKash off in settings, a page never advertises it.
+        $bkash = !empty($in['bkash_enabled']) && (string)Helpers::setting('manual_pay_bkash_on', '0') === '1';
+        if (!$cod && !$nagad && !$bkash) { throw new AppException('ক্যাশ অন ডেলিভারি, Nagad বা বিকাশ — অন্তত একটা পেমেন্ট অপশন চালু রাখুন।', 422, ['payments' => 'অন্তত একটা']); }
 
         $freeDelivery = !empty($in['free_delivery']);
         $inside = max(0, (int)($in['delivery_inside_cents'] ?? 0));
@@ -155,6 +158,7 @@ final class LandingRepository
             'options_label' => mb_substr(trim((string)($in['options_label'] ?? '')) ?: 'সাইজ বেছে নিন', 0, 60),
             'cod_enabled' => $cod ? 1 : 0,
             'nagad_enabled' => $nagad ? 1 : 0,
+            'bkash_enabled' => $bkash ? 1 : 0,
             'free_delivery' => $freeDelivery ? 1 : 0,
             'delivery_inside_cents' => $inside,
             'delivery_outside_cents' => $outside,
@@ -315,7 +319,7 @@ final class LandingRepository
             'id' => '', 'slug' => '', 'title' => '', 'badge' => '', 'headline' => '', 'subheadline' => '',
             'description' => '', 'price_cents' => 0, 'compare_cents' => 0, 'product_id' => '',
             'gallery' => [], 'features' => [], 'faq' => [], 'options' => [], 'options_label' => 'সাইজ বেছে নিন',
-            'cod_enabled' => 1, 'nagad_enabled' => 1, 'free_delivery' => 0,
+            'cod_enabled' => 1, 'nagad_enabled' => 1, 'bkash_enabled' => 0, 'free_delivery' => 0,
             'delivery_inside_cents' => 6000, 'delivery_outside_cents' => 12000,
             'expires_at' => '', 'duration_days' => 0,
             'delivery_note' => '', 'cta_label' => 'অর্ডার করুন',
@@ -348,6 +352,7 @@ final class LandingRepository
         $page['payment_methods'] = array_values(array_filter([
             (int)$page['cod_enabled'] === 1 ? 'cod' : null,
             (int)$page['nagad_enabled'] === 1 ? 'nagad' : null,
+            ((int)($page['bkash_enabled'] ?? 0) === 1 && (string)Helpers::setting('manual_pay_bkash_on', '0') === '1') ? 'bkash' : null,
         ]));
         return $page;
     }
@@ -450,7 +455,8 @@ final class LandingRepository
             $payMethod = $page['payment_methods'][0] ?? 'cod';
             if ($payMethod === '') { throw new AppException('এই পেজে কোনো পেমেন্ট অপশন নেই।', 409); }
         }
-        if ($payMethod === 'nagad' && $trx !== '' && preg_match('/^[A-Za-z0-9]{6,40}$/', $trx) !== 1) {
+        $isWallet = in_array($payMethod, ['nagad', 'bkash'], true);
+        if ($isWallet && $trx !== '' && preg_match('/^[A-Za-z0-9]{6,40}$/', $trx) !== 1) {
             $errors['trx_id'] = 'TrxID ঠিক নেই (৬–৪০ অক্ষর/সংখ্যা)';
         }
 
@@ -491,6 +497,8 @@ final class LandingRepository
         Database::tx(static function () use ($page, $orderId, $orderNumber, $now, $unit, $subtotal, $delivery, $total,
             $qty, $lineName, $image, $sku, $product, $optionLabel, $area, $payMethod, $trx, $name, $phone, $address,
             $note, $email, $currency, $wallet): void {
+            // Wallet payments (Nagad / bKash) are paid in full up front; COD is not.
+            $isWallet = in_array($payMethod, ['nagad', 'bkash'], true);
             if ($product) {
                 $affected = Database::exec(
                     "UPDATE products SET stock = stock - :q, sold_count = COALESCE(sold_count,0) + :q2, updated_at=:t
@@ -545,15 +553,15 @@ final class LandingRepository
 
             Database::insert('payments', [
                 'id' => Helpers::uuid(), 'order_id' => $orderId,
-                'provider' => $payMethod === 'nagad' ? 'nagad' : 'cod', 'method' => $payMethod,
+                'provider' => $isWallet ? $payMethod : 'cod', 'method' => $payMethod,
                 'status' => 'pending', 'amount_cents' => $total, 'currency' => $currency,
-                'transaction_ref' => ($payMethod === 'nagad' && $trx !== '') ? $trx : null,
+                'transaction_ref' => ($isWallet && $trx !== '') ? $trx : null,
                 'payload' => Helpers::json([
-                    'kind' => $payMethod === 'nagad' ? 'full' : 'cod',
-                    'wallet' => $payMethod === 'nagad' ? 'nagad' : '',
-                    'sender_number' => $payMethod === 'nagad' ? $phone : '',
+                    'kind' => $isWallet ? 'full' : 'cod',
+                    'wallet' => $isWallet ? $payMethod : '',
+                    'sender_number' => $isWallet ? $phone : '',
                     'expected_total_cents' => $total,
-                    'receive_number' => $payMethod === 'nagad' ? (string)($wallet['nagad_number'] ?? '') : '',
+                    'receive_number' => $isWallet ? (string)($wallet[$payMethod . '_number'] ?? '') : '',
                     'source' => 'landing', 'submitted_at' => $now,
                 ]),
                 'created_at' => $now, 'updated_at' => $now,
