@@ -21,9 +21,9 @@ final class DeliveryZoneService
     public const KEY = 'delivery_zone_config_json';
 
     public const ZONES = [
-        'dhaka_city' => 'ঢাকা সিটি / Dhaka city',
-        'dhaka_sub_area' => 'ঢাকা সাব-এরিয়া / Dhaka sub-area',
-        'outside_dhaka' => 'ঢাকার বাহিরে / Outside Dhaka',
+        'dhaka_city' => 'Dhaka city',
+        'dhaka_sub_area' => 'Dhaka sub-area',
+        'outside_dhaka' => 'Outside Dhaka',
     ];
 
     public static function defaultConfig(): array

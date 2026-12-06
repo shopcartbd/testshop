@@ -28,20 +28,20 @@ $divisionSelected = (string)($old['division_id'] ?? ($default['division_id'] ?? 
   <input type="hidden" id="region" name="region" value="">
   <div class="form-grid">
     <div class="field">
-      <label for="division_id">Division / বিভাগ *</label>
+      <label for="division_id">Division *</label>
       <select class="select" id="division_id" name="division_id" data-selected="<?= Helpers::e($divisionSelected) ?>"<?= $needsShipping ? ' required' : '' ?>>
         <option value="">Select division</option>
         <?php foreach ($bd['divisions'] as $d): ?>
-        <option value="<?= Helpers::e($d['id']) ?>"><?= Helpers::e($d['name']) ?></option>
+        <option value="<?= Helpers::e($d['id']) ?>"><?= Helpers::e($d['en'] !== '' ? $d['en'] : $d['name']) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
     <div class="field">
-      <label for="district_id">District / জেলা *</label>
+      <label for="district_id">District *</label>
       <select class="select" id="district_id" name="district_id" data-selected="<?= Helpers::e($districtSelected) ?>"<?= $needsShipping ? ' required' : '' ?>>
         <option value="">Select district</option>
         <?php foreach ($bd['divisions'] as $d): foreach ($d['districts'] as $x): ?>
-        <option value="<?= Helpers::e($x['id']) ?>" data-division="<?= Helpers::e($d['id']) ?>"><?= Helpers::e($x['name']) ?><?= $x['en'] !== '' ? ' · '.Helpers::e($x['en']) : '' ?></option>
+        <option value="<?= Helpers::e($x['id']) ?>" data-division="<?= Helpers::e($d['id']) ?>"><?= Helpers::e($x['en'] !== '' ? $x['en'] : $x['name']) ?></option>
         <?php endforeach; endforeach; ?>
       </select>
     </div>

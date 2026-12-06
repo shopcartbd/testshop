@@ -21,15 +21,15 @@ $jsV = (string)(is_file($jsPath) ? filemtime($jsPath) : '1');
           <span class="lp-brand-mark"><?= icon('layers', 16) ?></span>
           <strong><?= Helpers::e($brandName) ?></strong>
         </div>
-        <p class="lp-foot-note"><?= Helpers::e(Helpers::setting('footer_about', 'বিশ্বস্ত অনলাইন শপ — সারাদেশে ডেলিভারি।')) ?></p>
+        <p class="lp-foot-note"><?= Helpers::e(Helpers::setting('footer_about', 'Trusted online store — nationwide delivery in Bangladesh.')) ?></p>
       </div>
       <div class="lp-foot-links">
-        <a href="/terms">শর্তাবলী</a>
-        <a href="/return-refund-policy">রিটার্ন ও রিফান্ড</a>
-        <a href="/shipping-policy">ডেলিভারি নীতি</a>
-        <a href="/privacy-policy">প্রাইভেসি</a>
-        <a href="/track">অর্ডার ট্র্যাক</a>
-        <a href="/contact">যোগাযোগ</a>
+        <a href="/terms">Terms</a>
+        <a href="/return-refund-policy">Returns & refunds</a>
+        <a href="/shipping-policy">Delivery policy</a>
+        <a href="/privacy-policy">Privacy</a>
+        <a href="/track">Track order</a>
+        <a href="/contact">Contact</a>
       </div>
       <div class="lp-foot-help">
         <?php if ($phone !== ''): ?><a href="tel:<?= Helpers::e(preg_replace('/\s+/', '', $phone)) ?>"><?= icon('phone', 14) ?> <?= Helpers::e($phone) ?></a><?php endif; ?>
@@ -37,9 +37,9 @@ $jsV = (string)(is_file($jsPath) ? filemtime($jsPath) : '1');
       </div>
     </div>
     <div class="lp-foot-bottom">
-      <span>© <?= gmdate('Y') ?> <?= Helpers::e($brandName) ?>. সর্বস্বত্ব সংরক্ষিত।</span>
+      <span>© <?= gmdate('Y') ?> <?= Helpers::e($brandName) ?>. All rights reserved.</span>
       <span class="lp-foot-pay">
-        <?php foreach (['ক্যাশ অন ডেলিভারি', 'Nagad', 'নিরাপদ অর্ডার'] as $badge): ?><span><?= Helpers::e($badge) ?></span><?php endforeach; ?>
+        <?php foreach (['Cash on delivery', 'Nagad', 'Secure order'] as $badge): ?><span><?= Helpers::e($badge) ?></span><?php endforeach; ?>
       </span>
     </div>
   </div>

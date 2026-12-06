@@ -119,7 +119,7 @@ html { scroll-behavior: smooth; }
   color: var(--c-muted);
 }
 .product-grid:empty::after {
-  content: "আরো পণ্য শীঘ্রই আসছে";
+  content: "More products coming soon";
   display: block;
   grid-column: 1 / -1;
   text-align: center;

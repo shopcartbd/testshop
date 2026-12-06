@@ -49,9 +49,9 @@ echo '<form method="post">'.$csrf.'<input type="hidden" name="action" value="sav
 echo '<div class="card card-pad" style="margin-bottom:16px"><div class="row-between wrap" style="margin-bottom:14px"><h3>Zone charges</h3><label class="checkbox"><input type="checkbox" name="enabled" value="1" '.((int)$config['enabled']===1?'checked':'').'><span>Enable</span></label></div>';
 echo '<div class="delivery-rate-grid">';
 foreach ([
-    'dhaka_city'=>['charge_dhaka_city','ঢাকা সিটি / Dhaka city'],
-    'dhaka_sub_area'=>['charge_dhaka_sub_area','ঢাকা সাব-এরিয়া / Dhaka sub-area'],
-    'outside_dhaka'=>['charge_outside_dhaka','ঢাকার বাহিরে / Outside Dhaka'],
+    'dhaka_city'=>['charge_dhaka_city','Dhaka city'],
+    'dhaka_sub_area'=>['charge_dhaka_sub_area','Dhaka sub-area'],
+    'outside_dhaka'=>['charge_outside_dhaka','Outside Dhaka'],
 ] as $key=>[$field,$label]) {
     $eta = (array)($config['etas'][$key] ?? ['min' => 1, 'max' => 3]);
     echo '<div class="delivery-rate-card"><div class="zone-title">'.icon('truck',17).Helpers::e($label).'</div>'

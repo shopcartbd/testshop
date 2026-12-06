@@ -132,7 +132,7 @@ check("Simple BD checkout shows visible division before district, thana and addr
       and 'id="division_id" name="division_id" data-selected' in simple_checkout
       and 'id="division_id" name="division_id" data-selected="..." hidden' not in simple_checkout
       and 'type="email"' not in simple_checkout
-      and simple_checkout.index('Division / বিভাগ') < simple_checkout.index('District / জেলা')
+      and simple_checkout.index('>Division *<') < simple_checkout.index('>District *<')
       < simple_checkout.index('Thana / Upazila') < simple_checkout.index('Full address'))
 check("BD cascade uses the visible division-first flow for simple checkout too",
       "fillDistrictsSimple" not in bd_js and "populateSimple" not in bd_js
@@ -921,7 +921,7 @@ check(
     "An expired offer shows a notice and sends the shopper to the shop",
     "lp-expired" in landing_page
     and "LandingRepository::homeFor" in landing_page
-    and "দোকানে যান" in landing_page,
+    and "Go to the shop" in landing_page,
 )
 check(
     "A landing page order stores a full BD address the admin can read",
@@ -941,7 +941,8 @@ check(
     "Delivery charge follows the division picked by the shopper",
     "isInsideZone" in landing_js
     and "BD30" in landing_js
-    and "Deliver" not in read("pages/landing.php")
+    and "Select your area" in landing_page
+    and "data-lp-delivery" in landing_page
     and "data-lp-zone" in landing_page,
 )
 check(

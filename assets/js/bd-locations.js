@@ -40,7 +40,7 @@
     o.textContent = text;
     return o;
   };
-  const label = (row) => row.name + (row.en && row.en !== row.name ? ' · ' + row.en : '');
+  const label = (row) => (row.en || row.name || '');
   const divisions = () => (hierarchy && Array.isArray(hierarchy.divisions) ? hierarchy.divisions : []);
   const findDivision = (id) => divisions().find((d) => d.id === id) || null;
   const findDistrict = (divisionId, id) => {
@@ -146,13 +146,13 @@
   };
   const updateAreas = (preferred) => {
     const x = findDistrict(division.value, district.value);
-    fill(area, x ? x.areas || [] : [], 'Select upazila / থানা', preferred || selected.area || '');
+    fill(area, x ? x.areas || [] : [], 'Select upazila / thana', preferred || selected.area || '');
     selected.area = '';
     autoFill(true);
   };
   const updateDistricts = (preferred) => {
     const d = findDivision(division.value);
-    fill(district, d ? d.districts || [] : [], 'Select district / জেলা', preferred || selected.district || '');
+    fill(district, d ? d.districts || [] : [], 'Select district', preferred || selected.district || '');
     selected.district = '';
     updateAreas(preferred ? '' : selected.area);
   };
@@ -172,7 +172,7 @@
       const [d] = findDistrictAny(currentDistrict);
       if (d) { currentDivision = d.id; }
     }
-    fill(division, divisions(), 'Select division / বিভাগ', currentDivision);
+    fill(division, divisions(), 'Select division', currentDivision);
     selected.division = '';
     selected.district = currentDistrict;
     selected.area = currentArea;
@@ -190,8 +190,8 @@
     division.required = district.required = area.required = false;
     if (!isBd) {
       division.value = district.value = area.value = '';
-      fill(district, [], 'Select district / জেলা', '');
-      fill(area, [], 'Select upazila / থানা', '');
+      fill(district, [], 'Select district', '');
+      fill(area, [], 'Select upazila / thana', '');
       changed();
       return;
     }

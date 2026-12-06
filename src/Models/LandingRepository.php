@@ -100,7 +100,7 @@ final class LandingRepository
         if ($id !== '' && $existing === null) { throw new AppException('That landing page no longer exists.', 404); }
 
         $title = trim((string)($in['title'] ?? ''));
-        if ($title === '') { throw new AppException('প্রোডাক্টের নাম লিখুন।', 422, ['title' => 'আবশ্যক']); }
+        if ($title === '') { throw new AppException('Enter a product name.', 422, ['title' => 'Required']); }
 
         $slug = strtolower(trim((string)($in['slug'] ?? '')));
         $slug = preg_replace('/[^a-z0-9\-]+/', '-', $slug) ?? '';
@@ -110,7 +110,7 @@ final class LandingRepository
         if ($slug === '' || preg_match('/^item-[0-9a-f]{6,}$/', $slug) === 1) { $slug = 'offer-' . substr(bin2hex(random_bytes(3)), 0, 6); }
         $slug = mb_substr($slug, 0, 80);
         if (self::slugTaken($slug, $existing['id'] ?? '')) {
-            throw new AppException('এই লিংকের নাম আগেই ব্যবহার হয়েছে, অন্যটা দিন।', 409, ['slug' => 'আগেই ব্যবহৃত']);
+            throw new AppException('That link name is taken, choose another.', 409, ['slug' => 'Already used']);
         }
 
         $price = max(0, (int)($in['price_cents'] ?? 0));
@@ -124,7 +124,7 @@ final class LandingRepository
         // bKash rides on the shop-wide manual-payment switch: if the merchant has
         // bKash off in settings, a page never advertises it.
         $bkash = !empty($in['bkash_enabled']) && (string)Helpers::setting('manual_pay_bkash_on', '0') === '1';
-        if (!$cod && !$codAdvance && !$nagad && !$bkash) { throw new AppException('ক্যাশ অন ডেলিভারি, Nagad বা বিকাশ — অন্তত একটা পেমেন্ট অপশন চালু রাখুন।', 422, ['payments' => 'অন্তত একটা']); }
+        if (!$cod && !$codAdvance && !$nagad && !$bkash) { throw new AppException('Keep at least one payment option on: cash on delivery, Nagad or bKash.', 422, ['payments' => 'At least one']); }
 
         $freeDelivery = !empty($in['free_delivery']);
         $inside = max(0, (int)($in['delivery_inside_cents'] ?? 0));
@@ -157,7 +157,7 @@ final class LandingRepository
             'features' => self::cleanList($in['features'] ?? [], 10, 140),
             'faq' => self::cleanFaq($in['faq'] ?? []),
             'options' => self::cleanOptions($in['options'] ?? []),
-            'options_label' => mb_substr(trim((string)($in['options_label'] ?? '')) ?: 'সাইজ বেছে নিন', 0, 60),
+            'options_label' => mb_substr(trim((string)($in['options_label'] ?? '')) ?: 'Select size', 0, 60),
             'cod_enabled' => $cod ? 1 : 0,
             'cod_advance_enabled' => $codAdvance ? 1 : 0,
             'nagad_enabled' => $nagad ? 1 : 0,
@@ -168,7 +168,7 @@ final class LandingRepository
             'expires_at' => $expires,
             'duration_days' => $durationDays,
             'delivery_note' => mb_substr(trim((string)($in['delivery_note'] ?? '')), 0, 120),
-            'cta_label' => mb_substr(trim((string)($in['cta_label'] ?? '')) ?: 'অর্ডার করুন', 0, 40),
+            'cta_label' => mb_substr(trim((string)($in['cta_label'] ?? '')) ?: 'Order now', 0, 40),
             'phone' => mb_substr(preg_replace('/[^\d\+\-\s]/', '', (string)($in['phone'] ?? '')) ?: '', 0, 24),
             'whatsapp' => mb_substr(preg_replace('/[^\d]/', '', (string)($in['whatsapp'] ?? '')) ?: '', 0, 20),
             'is_active' => !empty($in['is_active']) ? 1 : 0,
@@ -205,7 +205,7 @@ final class LandingRepository
         if ($page === null) { return null; }
         $copy = $page;
         unset($copy['id']);
-        $copy['title'] = $page['title'] . ' (কপি)';
+        $copy['title'] = $page['title'] . ' (copy)';
         $copy['slug'] = $page['slug'] . '-' . substr(bin2hex(random_bytes(2)), 0, 4);
         $copy['is_active'] = 0;
         $copy['orders'] = 0;
@@ -321,11 +321,11 @@ final class LandingRepository
         $defaults = [
             'id' => '', 'slug' => '', 'title' => '', 'badge' => '', 'headline' => '', 'subheadline' => '',
             'description' => '', 'price_cents' => 0, 'compare_cents' => 0, 'product_id' => '',
-            'gallery' => [], 'features' => [], 'faq' => [], 'options' => [], 'options_label' => 'সাইজ বেছে নিন',
+            'gallery' => [], 'features' => [], 'faq' => [], 'options' => [], 'options_label' => 'Select size',
             'cod_enabled' => 1, 'cod_advance_enabled' => 1, 'nagad_enabled' => 1, 'bkash_enabled' => 0, 'free_delivery' => 0,
             'delivery_inside_cents' => 6000, 'delivery_outside_cents' => 12000,
             'expires_at' => '', 'duration_days' => 0,
-            'delivery_note' => '', 'cta_label' => 'অর্ডার করুন',
+            'delivery_note' => '', 'cta_label' => 'Order now',
             'phone' => '', 'whatsapp' => '', 'is_active' => 1, 'orders' => 0,
             'created_at' => '', 'updated_at' => '',
         ];
@@ -415,9 +415,9 @@ final class LandingRepository
      */
     public static function placeOrder(array $page, array $in): array
     {
-        if ((int)$page['is_active'] !== 1) { throw new AppException('এই অফারটি এখন বন্ধ আছে।', 410); }
-        if (self::isExpired($page)) { throw new AppException('এই অফারের সময় শেষ হয়েছে।', 410); }
-        if ((int)$page['price_cents'] <= 0) { throw new AppException('এই অফারে দাম দেওয়া হয়নি।', 409); }
+        if ((int)$page['is_active'] !== 1) { throw new AppException('This offer is closed.', 410); }
+        if (self::isExpired($page)) { throw new AppException('This offer has expired.', 410); }
+        if ((int)$page['price_cents'] <= 0) { throw new AppException('This offer has no price yet.', 409); }
 
         $name = trim((string)($in['name'] ?? ''));
         $phoneRaw = preg_replace('/[^\d\+\-]/', '', (string)($in['phone'] ?? '')) ?? '';
@@ -447,10 +447,10 @@ final class LandingRepository
         $area = $zone;
 
         $errors = [];
-        if (mb_strlen($name) < 2) { $errors['name'] = 'আপনার নাম লিখুন'; }
-        if (preg_match('/^01[3-9]\d{8}$/', $phone) !== 1) { $errors['phone'] = '১১ ডিজিটের সঠিক মোবাইল নম্বর দিন (যেমন ০১৭…)'; }
-        if (mb_strlen($address) < 8) { $errors['address'] = 'সম্পূর্ণ ঠিকানা লিখুন (বাসা/রোড, থানা, জেলা)'; }
-        if (!$hasLocation) { $errors['area_id'] = 'বিভাগ, জেলা ও থানা/উপজেলা বেছে নিন'; }
+        if (mb_strlen($name) < 2) { $errors['name'] = 'Enter your name'; }
+        if (preg_match('/^01[3-9]\d{8}$/', $phone) !== 1) { $errors['phone'] = 'Enter a valid 11-digit mobile number (e.g. 017…)'; }
+        if (mb_strlen($address) < 8) { $errors['address'] = 'Enter the full address (house/road, area)'; }
+        if (!$hasLocation) { $errors['area_id'] = 'Select division, district and thana/upazila'; }
 
         // Option must be one the merchant offers — the delta is taken from the
         // stored page, never from the request.
@@ -460,7 +460,7 @@ final class LandingRepository
             foreach ($page['options'] as $o) {
                 if ($o['label'] === $optionLabel) { $match = $o; break; }
             }
-            if ($match === null) { $errors['option'] = 'সাইজ/অপশন বেছে নিন'; }
+            if ($match === null) { $errors['option'] = 'Choose a size/option'; }
             else { $delta = (int)$match['delta_cents']; }
         } else {
             $optionLabel = '';
@@ -468,15 +468,15 @@ final class LandingRepository
 
         if (!in_array($payMethod, $page['payment_methods'], true)) {
             $payMethod = $page['payment_methods'][0] ?? 'cod';
-            if ($payMethod === '') { throw new AppException('এই পেজে কোনো পেমেন্ট অপশন নেই।', 409); }
+            if ($payMethod === '') { throw new AppException('This page has no payment option.', 409); }
         }
         $isWallet = in_array($payMethod, ['nagad', 'bkash'], true);
         $isAdvance = $payMethod === 'cod_advance';
         if (($isWallet || $isAdvance) && $trx !== '' && preg_match('/^[A-Za-z0-9]{6,40}$/', $trx) !== 1) {
-            $errors['trx_id'] = 'TrxID ঠিক নেই (৬–৪০ অক্ষর/সংখ্যা)';
+            $errors['trx_id'] = 'Transaction ID looks wrong (6–40 letters/digits)';
         }
 
-        if ($errors !== []) { throw new AppException('কিছু তথ্য ঠিক নেই।', 422, $errors); }
+        if ($errors !== []) { throw new AppException('Some details need attention.', 422, $errors); }
 
         $unit = (int)$page['price_cents'] + $delta;
         if ($unit < 0) { $unit = 0; }
@@ -499,9 +499,9 @@ final class LandingRepository
         $product = null;
         if ((string)$page['product_id'] !== '') {
             $product = Database::first("SELECT id, name, sku, stock, low_stock_threshold FROM products WHERE id=:i AND deleted_at IS NULL", ['i' => $page['product_id']]);
-            if ($product === null) { throw new AppException('পণ্যটি আর পাওয়া যাচ্ছে না।', 409); }
+            if ($product === null) { throw new AppException('This product is no longer available.', 409); }
             if ((int)$product['stock'] < $qty) {
-                throw new AppException((int)$product['stock'] > 0 ? 'স্টকে মাত্র ' . (int)$product['stock'] . 'টি আছে।' : 'পণ্যটি স্টক আউট হয়েছে।', 409, ['form' => 'stock']);
+                throw new AppException((int)$product['stock'] > 0 ? 'Only ' . (int)$product['stock'] . ' left.' : 'This product is out of stock.', 409, ['form' => 'stock']);
             }
         }
 
@@ -545,7 +545,7 @@ final class LandingRepository
                      WHERE id=:i AND status='active' AND deleted_at IS NULL AND stock >= :q3",
                     ['q' => $qty, 'q2' => $qty, 'q3' => $qty, 't' => Helpers::now(), 'i' => $product['id']]
                 );
-                if ($affected !== 1) { throw new AppException('পণ্যটি এইমাত্র স্টক আউট হয়েছে।', 409); }
+                if ($affected !== 1) { throw new AppException('This product just went out of stock.', 409); }
                 $newStock = (int)Database::value('SELECT stock FROM products WHERE id=:i', ['i' => $product['id']]);
                 Database::insert('stock_movements', [
                     'id' => Helpers::uuid(), 'product_id' => $product['id'], 'variant_id' => '',
@@ -581,7 +581,7 @@ final class LandingRepository
                 'options' => Helpers::json([
                     '__landing_id' => $page['id'], '__landing_slug' => $page['slug'],
                     'Option' => $optionLabel,
-                    'Area' => $areaText !== '' ? $areaText : ($zone === 'outside' ? 'ঢাকার বাইরে' : 'ঢাকার ভিতরে'),
+                    'Area' => $areaText !== '' ? $areaText : ($zone === 'outside' ? 'Outside Dhaka' : 'Inside Dhaka'),
                 ]),
                 'unit_price_cents' => $unit, 'quantity' => $qty, 'discount_cents' => 0, 'tax_cents' => 0,
                 'total_cents' => $subtotal, 'created_at' => $now,

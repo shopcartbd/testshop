@@ -148,10 +148,10 @@ if ($simpleBd) {
     echo '<div id="bdLocationFields" class="checkout-step bd-location-card"'.($country==='BD'?'':' hidden').'><div class="step-head"><span class="step-num">2</span><h3>Delivery area</h3></div>';
     echo '<div id="checkoutDeliveryZone" class="delivery-zone-note"'.($zoneLabel!==''?'':' hidden').'>'.Helpers::e($zoneLabel !== '' ? ($zoneCost !== '' ? $zoneLabel.' · '.$zoneCost : $zoneLabel) : '').'</div>';
     echo '<div class="form-grid">';
-    echo '<div class="field"><label for="division_id">Division / বিভাগ *</label><select class="select" id="division_id" name="division_id" data-selected="'.$oldVal('division_id').'"><option value="">Select division</option>';
-    foreach ($bd['divisions'] as $d) { echo '<option value="'.Helpers::e($d['id']).'">'.Helpers::e($d['name']).'</option>'; }
+    echo '<div class="field"><label for="division_id">Division *</label><select class="select" id="division_id" name="division_id" data-selected="'.$oldVal('division_id').'"><option value="">Select division</option>';
+    foreach ($bd['divisions'] as $d) { echo '<option value="'.Helpers::e($d['id']).'">'.Helpers::e(($d['en'] ?? '') !== '' ? $d['en'] : $d['name']).'</option>'; }
     echo '</select></div>';
-    echo '<div class="field"><label for="district_id">District / জেলা *</label><select class="select" id="district_id" name="district_id" data-selected="'.$oldVal('district_id').'"><option value="">Select district</option></select></div>';
+    echo '<div class="field"><label for="district_id">District *</label><select class="select" id="district_id" name="district_id" data-selected="'.$oldVal('district_id').'"><option value="">Select district</option></select></div>';
     echo '<div class="field"><label for="area_id">Upazila / Thana *</label><select class="select" id="area_id" name="area_id" data-selected="'.$oldVal('area_id').'"><option value="">Select thana</option></select></div>';
     echo '</div></div>';
 }

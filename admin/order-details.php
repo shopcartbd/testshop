@@ -234,8 +234,8 @@ if (in_array($payMethod, ['bkash', 'nagad', 'cod_advance'], true)) {
 }
 
 $statusHint = $isCodOrder
-    ? 'COD orders can be confirmed while payment is Pending — no online payment is needed. Cash is marked received after delivery. / COD অর্ডার পেমেন্ট Pending থাকতেই Confirmed করা যাবে; নগদ সংগ্রহের পর “Cash received” চাপুন।'
-    : 'Only valid next statuses are shown. Payment status is separate from order status. / শুধু বৈধ পরবর্তী status দেখানো হয়; পেমেন্ট status আলাদা।';
+    ? 'COD orders can be confirmed while payment is Pending — no online payment is needed. Cash is marked received after delivery.'
+    : 'Only valid next statuses are shown. Payment status is separate from order status.';
 echo '<hr><h4 style="margin-bottom:10px">Status transition / COD confirmation</h4><form method="post">'.Session::csrfField().'<input type="hidden" name="action" value="status"><div class="form-grid"><div class="field"><label>New status</label><select class="select" name="status">';
 foreach ($statusChoices as $s) {
     $label = ucwords(str_replace('_',' ',$s));

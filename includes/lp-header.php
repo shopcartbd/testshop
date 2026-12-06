@@ -65,8 +65,8 @@ $landingV = (string)(is_file($landingCss) ? filemtime($landingCss) : '1');
       <?php if ($phone !== ''): ?>
         <a class="lp-top-phone" href="tel:<?= Helpers::e(preg_replace('/\s+/', '', $phone)) ?>"><?= icon('phone', 15) ?> <?= Helpers::e($phone) ?></a>
       <?php endif; ?>
-      <a class="lp-top-link" href="/track"><?= icon('package', 14) ?> ট্র্যাক</a>
-      <a class="lp-top-link" href="/">মূল সাইট</a>
+      <a class="lp-top-link" href="/track"><?= icon('package', 14) ?> Track</a>
+      <a class="lp-top-link" href="/">Main site</a>
     </div>
   </div>
 </header>

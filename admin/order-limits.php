@@ -23,7 +23,7 @@ if (Request::isPost()) {
         'min_seconds' => Request::int('min_seconds', 3, 0, 120),
     ]);
     Logger::audit('admin.order_limits.updated', 'settings');
-    Session::flash('success', 'অর্ডার লিমিট আপডেট হয়েছে।');
+    Session::flash('success', 'Order limits updated.');
     Response::redirect('/admin/order-limits');
 }
 
@@ -35,49 +35,49 @@ $blockedPhone = (int)Database::value(
 
 admin_header([
     'title' => 'Order limits',
-    'subtitle' => 'একই নম্বর বা একই ডিভাইস থেকে বার বার অর্ডার আটকায়',
+    'subtitle' => 'Blocks repeat orders from the same number or device',
     'active' => 'order-limits',
 ]);
 
 echo '<div class="alert alert-info" style="margin-bottom:16px">' . icon('shield', 16)
-    . '<span>এই নিয়মগুলো <b>মূল সাইটের চেকআউট ও প্রতিটি ল্যান্ডিং পেজ — দুই জায়গাতেই</b> কাজ করে। '
-    . 'নতুন কাস্টমার স্বাভাবিকভাবে অর্ডার করতে পারবে; শুধু একই নম্বর/ডিভাইস থেকে নির্দিষ্ট সংখ্যার বেশি অর্ডার ব্লক হবে। '
-    . 'ব্লক হলে কাস্টমার বাংলায় মেসেজ দেখবে এবং আপনার নম্বরে ফোন/WhatsApp করার নির্দেশ পাবে।</span></div>';
+    . '<span>These rules apply <b>to main-site checkout and every landing page</b>. '
+    . 'New customers can order normally; only orders above the limit from one number or device are blocked. '
+    . 'A blocked customer sees a clear message and is told to call or WhatsApp your number.</span></div>';
 
 echo '<form method="post">' . Session::csrfField();
 echo '<div class="card card-pad" style="max-width:720px">';
-echo '<h3 class="lp-admin-h">নিয়ম সেট করুন</h3>';
+echo '<h3 class="lp-admin-h">Set the rules</h3>';
 
-echo '<div class="field"><label for="l-phone-max">একই মোবাইল নম্বরে সর্বোচ্চ কতটি অর্ডার</label>';
+echo '<div class="field"><label for="l-phone-max">Max orders per mobile number</label>';
 echo '<input class="input" id="l-phone-max" name="phone_max" type="number" min="1" max="50" value="' . (int)$limits['phone_max'] . '">';
-echo '<p class="field-hint">সুপারিশ: ২ — আসল কাস্টমার ঠিক থাকে, ফেক অর্ডার আটকায়</p></div>';
+echo '<p class="field-hint">Recommended: 2 — real customers are unaffected, fake orders are blocked</p></div>';
 
-echo '<div class="field"><label for="l-phone-hours">কত ঘণ্টার মধ্যে হিসাব হবে</label>';
+echo '<div class="field"><label for="l-phone-hours">Counting window (hours)</label>';
 echo '<input class="input" id="l-phone-hours" name="phone_hours" type="number" min="1" max="720" value="' . (int)$limits['phone_hours'] . '">';
-echo '<p class="field-hint">২৪ = গত এক দিনের মধ্যে</p></div>';
+echo '<p class="field-hint">24 = the last day</p></div>';
 
-echo '<div class="field"><label for="l-same">একই পণ্য সর্বোচ্চ কতবার</label>';
+echo '<div class="field"><label for="l-same">Max times for the same product</label>';
 echo '<input class="input" id="l-same" name="same_product_max" type="number" min="0" max="50" value="' . (int)$limits['same_product_max'] . '">';
-echo '<p class="field-hint">১ = একই পণ্য একবারই। ভিন্ন পণ্য অর্ডারে বাধা নেই। ০ দিলে এই নিয়ম বন্ধ।</p></div>';
+echo '<p class="field-hint">1 = each product once. Other products are unaffected. 0 turns this rule off.</p></div>';
 
-echo '<div class="field"><label for="l-ip">একই IP/ডিভাইস থেকে ঘণ্টায় সর্বোচ্চ অর্ডার</label>';
+echo '<div class="field"><label for="l-ip">Max orders per IP/device per hour</label>';
 echo '<input class="input" id="l-ip" name="ip_hour_max" type="number" min="0" max="500" value="' . (int)$limits['ip_hour_max'] . '">';
-echo '<p class="field-hint">০ দিলে এই নিয়ম বন্ধ। শেয়ার্ড নেটওয়ার্কে (অফিস/হোস্টেল) খুব কম রাখবেন না।</p></div>';
+echo '<p class="field-hint">0 turns this rule off. Do not set it very low on shared networks (office/hostel).</p></div>';
 
-echo '<div class="field"><label for="l-sec">ফর্ম পূরণে ন্যূনতম সময় (সেকেন্ড)</label>';
+echo '<div class="field"><label for="l-sec">Minimum form fill time (seconds)</label>';
 echo '<input class="input" id="l-sec" name="min_seconds" type="number" min="0" max="120" value="' . (int)$limits['min_seconds'] . '">';
-echo '<p class="field-hint">বট সাধারণত ১ সেকেন্ডেই ফর্ম সাবমিট করে। ৩ সেকেন্ড ভালো। ০ দিলে বন্ধ।</p></div>';
+echo '<p class="field-hint">Bots usually submit in about a second. 3 seconds is good. 0 turns it off.</p></div>';
 
-echo '<div class="lp-admin-submit"><button class="btn btn-primary" type="submit">' . icon('check', 16) . 'সেভ করুন</button>';
-echo '<a class="btn btn-outline" href="' . Helpers::url('/admin/landing-pages') . '">ল্যান্ডিং পেজ</a></div>';
+echo '<div class="lp-admin-submit"><button class="btn btn-primary" type="submit">' . icon('check', 16) . 'Save</button>';
+echo '<a class="btn btn-outline" href="' . Helpers::url('/admin/landing-pages') . '">Landing pages</a></div>';
 echo '</div></form>';
 
-echo '<div class="card card-pad" style="max-width:720px;margin-top:16px"><h3 class="lp-admin-h">গত ২৪ ঘণ্টা</h3>';
+echo '<div class="card card-pad" style="max-width:720px;margin-top:16px"><h3 class="lp-admin-h">Last 24 hours</h3>';
 echo '<div class="lp-admin-stats" style="margin:0">';
-echo '<div><span>সর্বমোট অর্ডার</span><strong>' . $blockedPhone . '</strong></div>';
-echo '<div><span>নম্বর লিমিট</span><strong>' . (int)$limits['phone_max'] . 'টি / ' . (int)$limits['phone_hours'] . ' ঘণ্টা</strong></div>';
+echo '<div><span>Total orders</span><strong>' . $blockedPhone . '</strong></div>';
+echo '<div><span>Number limit</span><strong>' . (int)$limits['phone_max'] . ' / ' . (int)$limits['phone_hours'] . 'h</strong></div>';
 echo '</div>';
-echo '<p class="text-muted" style="font-size:12.5px;line-height:1.7;margin:12px 0 0">সন্দেহজনক কিছু দেখলে <a href="' . Helpers::url('/admin/orders') . '">Orders</a> থেকে বাতিল করুন — বাতিল অর্ডার লিমিটে গণনা হয় না।</p>';
+echo '<p class="text-muted" style="font-size:12.5px;line-height:1.7;margin:12px 0 0">If something looks suspicious, cancel it from <a href="' . Helpers::url('/admin/orders') . '">Orders</a> — cancelled orders do not count toward the limits.</p>';
 echo '</div>';
 
 admin_footer();

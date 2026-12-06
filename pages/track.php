@@ -48,21 +48,21 @@ if ($raw !== '') {
 }
 
 $page = [
-    'title' => 'অর্ডার ট্র্যাক করুন · AllStore',
-    'description' => 'অর্ডার নম্বর বা মোবাইল নম্বর দিয়ে আপনার অর্ডার কোথায় আছে দেখুন।',
+    'title' => 'Track your order · AllStore',
+    'description' => 'Track your order with the order number or the mobile number you ordered with.',
     'body_class' => 'page-content',
 ];
 require APP_ROOT . '/includes/header.php';
 
 $statusSteps = [
-    'pending' => ['অর্ডার হয়েছে', 'আমরা অর্ডারটি পেয়েছি'],
-    'confirmed' => ['কনফার্ম হয়েছে', 'ফোনে কনফার্ম করা হয়েছে'],
-    'processing' => ['প্রস্তুত হচ্ছে', 'প্যাকিং চলছে'],
-    'packed' => ['প্যাক হয়েছে', 'কুরিয়ারে দেওয়ার জন্য প্রস্তুত'],
-    'shipped' => ['পথে আছে', 'কুরিয়ারে দেওয়া হয়েছে'],
-    'delivered' => ['ডেলিভারি হয়েছে', 'পণ্য পৌঁছে দেওয়া হয়েছে'],
+    'pending' => ['Order placed', 'We have received your order'],
+    'confirmed' => ['Confirmed', 'Verified over the phone'],
+    'processing' => ['Processing', 'Getting packed'],
+    'packed' => ['Packed', 'Ready for the courier'],
+    'shipped' => ['On the way', 'Handed to the courier'],
+    'delivered' => ['Delivered', 'Parcel handed over'],
 ];
-$terminal = ['cancelled' => 'বাতিল হয়েছে', 'returned' => 'ফেরত এসেছে', 'refunded' => 'রিফান্ড হয়েছে'];
+$terminal = ['cancelled' => 'Cancelled', 'returned' => 'Returned', 'refunded' => 'Refunded'];
 
 $maskName = static function (string $name): string {
     $name = trim($name);
@@ -81,27 +81,27 @@ $money = static fn (int $c): string => Helpers::money($c);
 <section class="page-hero">
   <div class="container">
     <span class="eyebrow">AllStore</span>
-    <h1>অর্ডার ট্র্যাক করুন</h1>
-    <p class="text-muted" style="max-width:640px;margin-top:8px">অর্ডার নম্বর (যেমন AS-20261206-1A2B3C4D) অথবা যে মোবাইল নম্বর দিয়ে অর্ডার করেছিলেন সেটি দিন। লগইন লাগবে না।</p>
+    <h1>Track your order</h1>
+    <p class="text-muted" style="max-width:640px;margin-top:8px">Enter your order number (for example AS-20261206-1A2B3C4D) or the mobile number you ordered with. No login needed.</p>
   </div>
 </section>
 
 <section class="section">
   <div class="container-narrow">
     <form class="card card-pad" method="get" action="/track" style="margin-bottom:22px">
-      <label for="trackQ" style="display:block;font-weight:600;font-size:13px;margin-bottom:8px">অর্ডার নম্বর অথবা মোবাইল নম্বর</label>
+      <label for="trackQ" style="display:block;font-weight:600;font-size:13px;margin-bottom:8px">Order number or mobile number</label>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <input class="input" id="trackQ" name="q" value="<?= Helpers::e($raw) ?>" placeholder="AS-20261206-1A2B3C4D অথবা 01XXXXXXXXX" style="flex:1;min-width:240px" autocomplete="off" required>
-        <button class="btn btn-primary" type="submit"><?= icon('search', 15) ?> খুঁজুন</button>
+        <input class="input" id="trackQ" name="q" value="<?= Helpers::e($raw) ?>" placeholder="AS-20261206-1A2B3C4D or 01XXXXXXXXX" style="flex:1;min-width:240px" autocomplete="off" required>
+        <button class="btn btn-primary" type="submit"><?= icon('search', 15) ?> Track</button>
       </div>
-      <p class="text-subtle" style="font-size:12px;margin-top:10px">আপনার অর্ডার নম্বরটি অর্ডার করার পরেই স্ক্রিনে ও SMS-এ দেখানো হয়।</p>
+      <p class="text-subtle" style="font-size:12px;margin-top:10px">Your order number is shown right after you order and sent by SMS.</p>
     </form>
 
 <?php if ($notFound): ?>
   <div class="card card-pad" style="border-color:#f0d6b4;background:#fff8ee">
-    <h3 style="font-size:var(--fs-md);margin-bottom:6px"><?= icon('search', 16) ?> এই তথ্য দিয়ে কোনো অর্ডার পাওয়া যায়নি</h3>
-    <p class="text-muted" style="font-size:13.5px;line-height:1.8">অর্ডার নম্বরটি হুবহু লিখুন, অথবা যে নম্বর দিয়ে অর্ডার করেছিলেন সেটি দিন (১১ ডিজিট)। খুব দ্রুত বারবার খুঁজলে কিছুক্ষণ অপেক্ষা করতে হতে পারে।</p>
-    <a class="btn btn-outline btn-sm" href="/contact" style="margin-top:10px"><?= icon('message', 14) ?> আমাদের সাথে যোগাযোগ করুন</a>
+    <h3 style="font-size:var(--fs-md);margin-bottom:6px"><?= icon('search', 16) ?> No order found with that information</h3>
+    <p class="text-muted" style="font-size:13.5px;line-height:1.8">Check the order number, or enter the 11-digit mobile number you ordered with. Searching too often is rate limited.</p>
+    <a class="btn btn-outline btn-sm" href="/contact" style="margin-top:10px"><?= icon('message', 14) ?> Contact us</a>
   </div>
 <?php endif; ?>
 
@@ -120,21 +120,21 @@ $money = static fn (int $c): string => Helpers::money($c);
   <div class="card card-pad" style="margin-bottom:18px">
     <div class="row-between wrap" style="gap:12px;align-items:flex-start">
       <div>
-        <span class="text-subtle" style="font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:700">অর্ডার নম্বর</span>
+        <span class="text-subtle" style="font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:700">Order number</span>
         <h2 style="font-size:clamp(20px,3vw,26px);letter-spacing:.5px;margin-top:2px"><?= Helpers::e((string)$order['order_number']) ?></h2>
-        <p class="text-muted" style="font-size:13px;margin-top:4px">অর্ডার করা হয়েছে <?= Helpers::e(Helpers::dateNice($order['placed_at'])) ?> · <?= Helpers::e(ManualPayService::methodLabel((string)$order['payment_method'])) ?></p>
+        <p class="text-muted" style="font-size:13px;margin-top:4px">Placed <?= Helpers::e(Helpers::dateNice($order['placed_at'])) ?> · <?= Helpers::e(ManualPayService::methodLabel((string)$order['payment_method'])) ?></p>
       </div>
       <div style="text-align:right">
         <?= status_badge($status) ?>
         <div style="font-size:20px;font-weight:800;margin-top:8px"><?= Helpers::e($money((int)$order['total_cents'])) ?></div>
-        <div class="text-subtle" style="font-size:12px">সর্বমোট</div>
+        <div class="text-subtle" style="font-size:12px">Total</div>
       </div>
     </div>
 
     <?php if ($isTerminal): ?>
       <div class="card card-pad" style="margin-top:14px;background:#fff5f5;border-color:#f3d0d0">
         <strong><?= Helpers::e($terminal[$status]) ?></strong>
-        <p class="text-muted" style="font-size:13px;margin-top:4px">এই অর্ডারটি আর চলমান নেই। বিস্তারিত জানতে আমাদের সাথে যোগাযোগ করুন।</p>
+        <p class="text-muted" style="font-size:13px;margin-top:4px">This order is no longer active. Contact us for details.</p>
       </div>
     <?php else: ?>
       <div class="timeline" style="margin-top:18px">
@@ -149,12 +149,12 @@ $money = static fn (int $c): string => Helpers::money($c);
 
     <?php if ($shipment): ?>
       <div style="margin-top:8px;padding:12px 14px;border-radius:12px;background:#f6faf8;border:1px dashed #cfe8dc;font-size:13px;line-height:1.9">
-        <?= icon('package', 14) ?> কুরিয়ার: <strong><?= Helpers::e((string)($shipment['courier_name'] ?? 'শীঘ্রই দেওয়া হবে')) ?></strong>
+        <?= icon('package', 14) ?> Courier: <strong><?= Helpers::e((string)($shipment['courier_name'] ?? 'To be assigned')) ?></strong>
         <?php if (!empty($shipment['tracking_number'])): ?>
-          · ট্র্যাকিং নম্বর: <strong><?= Helpers::e((string)$shipment['tracking_number']) ?></strong>
+          · Tracking number: <strong><?= Helpers::e((string)$shipment['tracking_number']) ?></strong>
         <?php endif; ?>
         <?php if (!empty($shipment['estimated_delivery'])): ?>
-          <br>সম্ভাব্য ডেলিভারি: <strong><?= Helpers::e(Helpers::dateNice($shipment['estimated_delivery'])) ?></strong>
+          <br>Estimated delivery: <strong><?= Helpers::e(Helpers::dateNice($shipment['estimated_delivery'])) ?></strong>
         <?php endif; ?>
       </div>
     <?php endif; ?>
@@ -162,7 +162,7 @@ $money = static fn (int $c): string => Helpers::money($c);
 
   <div class="form-grid" style="margin-bottom:18px">
     <div class="card card-pad">
-      <h3 style="font-size:var(--fs-md);margin-bottom:12px"><?= icon('box', 15) ?> পণ্য</h3>
+      <h3 style="font-size:var(--fs-md);margin-bottom:12px"><?= icon('box', 15) ?> Items</h3>
       <?php foreach ($items as $it):
         $details = OrderRepository::itemDetails($it);
         $qty = (int)$it['quantity'];
@@ -171,23 +171,23 @@ $money = static fn (int $c): string => Helpers::money($c);
           <img src="<?= Helpers::e((string)$details['image_url']) ?>" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--c-border)" loading="lazy">
           <div style="flex:1;min-width:0">
             <strong style="font-size:13px;display:block"><?= Helpers::e((string)$it['name']) ?></strong>
-            <span class="text-subtle" style="font-size:11.5px">পরিমাণ <?= $qty ?> · <?= Helpers::e($money((int)$it['unit_price_cents'])) ?> প্রতিটি</span>
+            <span class="text-subtle" style="font-size:11.5px">Qty <?= $qty ?> · <?= Helpers::e($money((int)$it['unit_price_cents'])) ?> each</span>
           </div>
           <strong style="font-size:13px"><?= Helpers::e($money((int)$it['total_cents'])) ?></strong>
         </div>
       <?php endforeach; ?>
       <div style="margin-top:12px;font-size:13px">
-        <div class="summary-line"><span>সাবটোটাল</span><strong><?= Helpers::e($money((int)$order['subtotal_cents'])) ?></strong></div>
-        <div class="summary-line"><span>ডেলিভারি চার্জ</span><strong><?= ((int)$order['shipping_cents'] > 0) ? Helpers::e($money((int)$order['shipping_cents'])) : 'ফ্রি' ?></strong></div>
+        <div class="summary-line"><span>Subtotal</span><strong><?= Helpers::e($money((int)$order['subtotal_cents'])) ?></strong></div>
+        <div class="summary-line"><span>Delivery</span><strong><?= ((int)$order['shipping_cents'] > 0) ? Helpers::e($money((int)$order['shipping_cents'])) : 'Free' ?></strong></div>
         <?php if ((int)$order['discount_cents'] > 0): ?>
-          <div class="summary-line"><span>ডিসকাউন্ট</span><strong>−<?= Helpers::e($money((int)$order['discount_cents'])) ?></strong></div>
+          <div class="summary-line"><span>Discount</span><strong>−<?= Helpers::e($money((int)$order['discount_cents'])) ?></strong></div>
         <?php endif; ?>
-        <div class="summary-line total"><span>সর্বমোট</span><strong><?= Helpers::e($money((int)$order['total_cents'])) ?></strong></div>
+        <div class="summary-line total"><span>Total</span><strong><?= Helpers::e($money((int)$order['total_cents'])) ?></strong></div>
       </div>
     </div>
 
     <div class="card card-pad">
-      <h3 style="font-size:var(--fs-md);margin-bottom:12px"><?= icon('map-pin', 15) ?> ডেলিভারি তথ্য</h3>
+      <h3 style="font-size:var(--fs-md);margin-bottom:12px"><?= icon('map-pin', 15) ?> Delivery details</h3>
       <p style="font-size:13px;line-height:1.9">
         <strong><?= Helpers::e((string)($addr['full_name'] ?? $order['customer_name'])) ?></strong><br>
         <?= Helpers::e((string)($addr['phone'] ?? $order['customer_phone'])) ?><br>
@@ -197,22 +197,22 @@ $money = static fn (int $c): string => Helpers::money($c);
         ], static fn ($v) => $v !== '')))) ?>
       </p>
       <div style="margin-top:12px;font-size:13px;line-height:1.9">
-        <span class="text-subtle">পেমেন্ট: </span><?= Helpers::e(ManualPayService::methodLabel((string)$order['payment_method'])) ?><br>
-        <span class="text-subtle">পেমেন্ট অবস্থা: </span><?= payment_badge($order, (string)($payment['status'] ?? '')) ?>
+        <span class="text-subtle">Payment: </span><?= Helpers::e(ManualPayService::methodLabel((string)$order['payment_method'])) ?><br>
+        <span class="text-subtle">Payment status: </span><?= payment_badge($order, (string)($payment['status'] ?? '')) ?>
         <?php if ($payment && (int)$payment['amount_cents'] > 0): ?>
-          <br><span class="text-subtle">অনলাইনে পাঠানো: </span><strong><?= Helpers::e($money((int)$payment['amount_cents'])) ?></strong>
+          <br><span class="text-subtle">Paid online: </span><strong><?= Helpers::e($money((int)$payment['amount_cents'])) ?></strong>
         <?php endif; ?>
       </div>
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-outline btn-sm" href="/contact"><?= icon('message', 13) ?> সাহায্য নিন</a>
-        <a class="btn btn-ghost btn-sm" href="/track">আরেকটি অর্ডার খুঁজুন</a>
+        <a class="btn btn-outline btn-sm" href="/contact"><?= icon('message', 13) ?> Get help</a>
+        <a class="btn btn-ghost btn-sm" href="/track">Look up another order</a>
       </div>
     </div>
   </div>
 
   <?php if ($history !== []): ?>
     <div class="card card-pad">
-      <h3 style="font-size:var(--fs-md);margin-bottom:10px"><?= icon('clock', 15) ?> অর্ডার ইতিহাস</h3>
+      <h3 style="font-size:var(--fs-md);margin-bottom:10px"><?= icon('clock', 15) ?> Order history</h3>
       <?php foreach (array_reverse($history) as $h): ?>
         <div class="order-row" style="padding:7px 0;align-items:center;gap:10px">
           <?= status_badge((string)$h['to_status']) ?>
@@ -225,8 +225,8 @@ $money = static fn (int $c): string => Helpers::money($c);
 
 <?php elseif ($orders !== []): ?>
   <div class="card card-pad" style="margin-bottom:14px;background:#f6faf8;border-color:#cfe8dc">
-    <?= icon('shield', 15) ?> <strong style="font-size:13.5px">এই নম্বরে <?= count($orders) ?>টি অর্ডার পাওয়া গেছে</strong>
-    <p class="text-muted" style="font-size:12.5px;margin-top:4px">নিরাপত্তার জন্য পুরো ঠিকানা ও নাম আংশিক দেখা যাচ্ছে। বিস্তারিত দেখতে অর্ডার নম্বরে ক্লিক করুন।</p>
+    <?= icon('shield', 15) ?> <strong style="font-size:13.5px">Found <?= count($orders) ?> order(s) on this number</strong>
+    <p class="text-muted" style="font-size:12.5px;margin-top:4px">For privacy the name and street are partly hidden. Open an order number for the full detail.</p>
   </div>
   <div class="card card-pad">
     <?php foreach ($orders as $o):
@@ -246,16 +246,16 @@ $money = static fn (int $c): string => Helpers::money($c);
         <strong style="font-size:13.5px;min-width:84px;text-align:right"><?= Helpers::e($money((int)$o['total_cents'])) ?></strong>
       </div>
     <?php endforeach; ?>
-    <p class="text-subtle" style="font-size:12px;margin-top:12px">নম্বর দেখিয়ে অর্ডার শনাক্ত করা হচ্ছে — কেউ আপনার নম্বর জানলে অর্ডারের বিস্তারিত ঠিকানা দেখতে পাবে না।</p>
+    <p class="text-subtle" style="font-size:12px;margin-top:12px">Lookups by phone stay masked — knowing your number does not expose your address.</p>
   </div>
 
 <?php elseif ($raw === ''): ?>
   <div class="card card-pad" style="background:#f8fbfa">
-    <h3 style="font-size:var(--fs-md);margin-bottom:8px"><?= icon('package', 16) ?> কিভাবে খুঁজবেন</h3>
+    <h3 style="font-size:var(--fs-md);margin-bottom:8px"><?= icon('package', 16) ?> How to find your order</h3>
     <ol style="font-size:13.5px;line-height:2;padding-left:20px;color:var(--c-text-muted)">
-      <li>অর্ডার করার পর স্ক্রিনে যে অর্ডার নম্বর দেখেছেন সেটি লিখুন (AS- দিয়ে শুরু)।</li>
-      <li>নম্বর না থাকলে যে মোবাইল নম্বর দিয়ে অর্ডার করেছেন সেটি দিন — ওই নম্বরের সব অর্ডার দেখাবে।</li>
-      <li>সমস্যা হলে আমাদের হটলাইনে কল করুন, অর্ডার নম্বর বললেই হবে।</li>
+      <li>Type the order number shown after checkout (it starts with AS-).</li>
+      <li>No order number? Enter the mobile number you ordered with to see its orders.</li>
+      <li>If anything is unclear, call our hotline with the order number.</li>
     </ol>
   </div>
 <?php endif; ?>

@@ -115,10 +115,10 @@ final class OrderGuard
         $count = count($same);
         if ($count >= $limits['phone_max']) {
             throw new AppException(
-                'এই মোবাইল নম্বর থেকে ইতিমধ্যে অর্ডার করা হয়েছে (' . $count . 'টি)। আমাদের টিম শীঘ্রই কল দেবে। '
-                . 'বাড়তি অর্ডার দরকার হলে সরাসরি ফোন করুন বা WhatsApp করুন।',
+                'This mobile number has already placed an order (' . $count . '). Our team will call you shortly. '
+                . 'Call or WhatsApp us if you need more orders.',
                 429,
-                ['phone' => 'এই নম্বরেই অর্ডার আছে']
+                ['phone' => 'This number already has an order']
             );
         }
 
@@ -141,10 +141,10 @@ final class OrderGuard
             foreach ($productIds as $pid) {
                 if (($perProduct[$pid] ?? 0) >= $limits['same_product_max']) {
                     throw new AppException(
-                        'এই পণ্যটি আপনি ইতিমধ্যে অর্ডার করেছেন। একই পণ্য বার বার অর্ডার করা যাবে না — '
-                        . 'নতুন অর্ডার দরকার হলে আমাদের টিমকে ফোন করুন।',
+                        'You have already ordered this product in the last 24 hours. '
+                        . 'Call our team if you need to place another order.',
                         429,
-                        ['phone' => 'এই পণ্যে ইতিমধ্যে অর্ডার আছে']
+                        ['phone' => 'This product already has an order from you']
                     );
                 }
             }
@@ -162,7 +162,7 @@ final class OrderGuard
             }
             if ($ipCount >= $limits['ip_hour_max']) {
                 throw new AppException(
-                    'একই ডিভাইস থেকে অনেকগুলো অর্ডার এসেছে। একটু পরে আবার চেষ্টা করুন, অথবা সরাসরি ফোন করুন।',
+                    'Many orders came from this device. Try again a little later, or call us directly.',
                     429,
                     ['form' => 'temporarily-limited']
                 );
@@ -180,14 +180,14 @@ final class OrderGuard
     public static function assertHuman(array $in): void
     {
         if (trim((string)($in['website'] ?? '')) !== '') {
-            throw new AppException('অর্ডারটি নেওয়া যায়নি। আবার চেষ্টা করুন।', 422, ['form' => 'rejected']);
+            throw new AppException('The order could not be placed. Please try again.', 422, ['form' => 'rejected']);
         }
         $limits = self::limits();
         $started = (int)($in['form_started'] ?? 0);
         if ($limits['min_seconds'] > 0 && $started > 0) {
             $elapsed = time() - $started;
             if ($elapsed < $limits['min_seconds'] || $elapsed > 86400) {
-                throw new AppException('ফর্মটি একটু ধীরে পূরণ করুন, তারপর আবার সাবমিট করুন।', 422, ['form' => 'too-fast']);
+                throw new AppException('Please take a moment to fill the form, then submit again.', 422, ['form' => 'too-fast']);
             }
         }
     }
