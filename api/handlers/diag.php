@@ -152,6 +152,23 @@ $http = static function (string $url): array {
     return ['ms' => $ms, 'code' => $code, 'error' => $err !== '' ? $err : null];
 };
 $out['https_google'] = $http('https://www.google.com/generate_204');
+$out['tcp_control'] = [
+    'google_443' => $probe('www.google.com', 443),
+    'naver_443' => $probe('www.naver.com', 443),
+    'aws_seoul_s3_443' => $probe('s3.ap-northeast-2.amazonaws.com', 443),
+    'supabase_api_443' => $probe('uwoleipgiwwthiihjerb.supabase.co', 443),
+];
+$out['pooler_ips'] = [];
+if ($host !== '') {
+    foreach (['A', 'AAAA'] as $type) {
+        $recs = @dns_get_record($host, $type === 'A' ? DNS_A : DNS_AAAA) ?: [];
+        foreach ($recs as $r) {
+            $ip = (string)($r['ip'] ?? $r['ipv6'] ?? '');
+            if ($ip === '') { continue; }
+            $out['pooler_ips'][$ip] = $probe($ip, $poolPort);
+        }
+    }
+}
 $out['https_supabase_rest'] = $http('https://uwoleipgiwwthiihjerb.supabase.co/rest/v1/');
 
 Response::ok('Diagnostics', $out);
