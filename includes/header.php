@@ -106,7 +106,7 @@ $__bundleV = $__assetMtime('/assets/min/site.min.css') ?: '20261206a';
     <div class="search-wrap">
       <form class="search-form" action="/search" method="get" role="search" autocomplete="off">
         <?= icon('search',19) ?>
-        <input type="search" name="q" data-search-input value="<?= Helpers::e(Request::str('q','',120)) ?>" placeholder="Search products, brands and categories" aria-label="Search products" maxlength="120">
+        <input type="search" name="q" data-search-input value="<?= Helpers::e(Request::str('q','',120)) ?>" placeholder="Search products" aria-label="Search products" maxlength="120">
         <button type="submit">Search</button>
       </form>
       <div class="search-suggest" id="searchSuggest" hidden aria-live="polite"></div>

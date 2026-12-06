@@ -6,6 +6,53 @@ use AllStore\Core\Helpers;
 use AllStore\Core\Config;
 require_once __DIR__ . '/components.php';
 
+if (!function_exists('home_shop_bar')) {
+    /**
+     * Four facts a shopper wants before they start browsing: how long delivery
+     * takes, how they can pay, where the money goes and how to reach a human.
+     * Everything is read from the live settings, so it can never contradict the
+     * checkout.
+     */
+    function home_shop_bar(): string
+    {
+        $zones = \AllStore\Services\DeliveryZoneService::publicSummary()['zones'] ?? [];
+        $eta = static function (string $key) use ($zones): string {
+            foreach ($zones as $z) {
+                if ($z['key'] === $key) { return $z['eta_min'] . '–' . $z['eta_max'] . ' days'; }
+            }
+            return '';
+        };
+        $inside = $eta('dhaka_city');
+        $outside = $eta('outside_dhaka');
+        $cod = \AllStore\Core\Helpers::setting('cod_enabled', '0') === '1';
+        $wallets = \AllStore\Services\ManualPayService::wallets();
+        $walletLabel = $wallets === [] ? '' : implode(' / ', array_map(static fn ($w) => (string)$w['label'], $wallets));
+        $phone = trim((string)\AllStore\Core\Helpers::setting('contact_phone', ''));
+
+        $items = [];
+        if ($inside !== '') {
+            $items[] = ['truck', 'Nationwide delivery', 'Dhaka ' . $inside . ($outside !== '' ? ' · outside ' . $outside : '')];
+        }
+        if ($cod) {
+            $items[] = ['banknote', 'Cash on delivery', 'Pay when the parcel arrives'];
+        }
+        if ($walletLabel !== '') {
+            $items[] = ['credit-card', $walletLabel . ' payment', 'Send money, we verify the TrxID'];
+        }
+        if ($phone !== '') {
+            $items[] = ['phone', 'Order by phone', $phone];
+        }
+        if ($items === []) { return ''; }
+
+        $out = '<div class="shop-bar">';
+        foreach (array_slice($items, 0, 4) as $it) {
+            $out .= '<div class="shop-bar-item"><span class="shop-bar-ico">' . icon($it[0], 16) . '</span>'
+                . '<span><strong>' . Helpers::e($it[1]) . '</strong><em>' . Helpers::e($it[2]) . '</em></span></div>';
+        }
+        return $out . '</div>';
+    }
+}
+
 function render_home_section(array $s): string
 {
     $key = $s['key'];
@@ -19,15 +66,20 @@ function render_home_section(array $s): string
             $banners = $d['banners'] ?? [];
             if ($banners === []) { return ''; }
             $b = $banners[0];
+            // A shop banner, not a landing hero: one clear action, a short line of
+            // copy, and enough left over that the first product row is visible on
+            // a phone without scrolling.
             $out .= '<div class="hero">'
-                . '<div class="hero-copy"><span class="eyebrow">' . Helpers::e((string)Config::get('app.name')) . ' selection</span>'
+                . '<div class="hero-copy"><span class="eyebrow">' . icon('sparkles', 12) . ' ' . Helpers::e((string)Config::get('app.name')) . ' selection</span>'
                 . '<h1>' . Helpers::e($b['title']) . '</h1><p>' . Helpers::e($b['subtitle']) . '</p>'
-                . '<div class="hero-actions"><a class="btn btn-primary btn-lg" href="' . Helpers::e(Helpers::url($b['link_url'] ?: '/shop')) . '">Shop the collection ' . icon('arrow-right',17) . '</a>'
-                . '<a class="btn btn-outline btn-lg" href="/new-arrivals">New arrivals</a></div>'
-                . '<div class="row" style="margin-top:18px;gap:18px;font-size:12px;color:var(--c-muted)"><span>' . icon('shield',16) . ' Secure checkout</span><span>' . icon('rotate',16) . ' 30-day returns</span></div>'
+                . '<div class="hero-actions"><a class="btn btn-primary btn-lg" href="' . Helpers::e(Helpers::url($b['link_url'] ?: '/shop')) . '">Shop now ' . icon('arrow-right',17) . '</a>'
+                . '<a class="hero-more" href="/new-arrivals">New arrivals ' . icon('arrow-right',14) . '</a></div>'
                 . '</div><div class="hero-media"><img ' . Helpers::imgAttrs($b['image_url'], '(max-width: 900px) 100vw, 56vw', [640, 960, 1280, 1600], true) . ' alt="' . Helpers::e($b['title']) . '"></div>'
                 . (count($banners) > 1 ? '<div class="hero-dots">' . implode('', array_map(static fn($i) => '<button type="button" class="' . ($i === 0 ? 'active' : '') . '" aria-label="Slide ' . ($i+1) . '"></button>', array_keys($banners))) . '</div>' : '')
                 . '</div>';
+            // Trust + delivery facts sit next to the banner, where a shopper looks
+            // before deciding whether the shop is worth their phone number.
+            $out .= home_shop_bar();
             break;
         case 'categories':
         case 'featured_categories':
