@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace AllStore\Services;
 
+use AllStore\Core\Cache;
 use AllStore\Core\Database;
 use AllStore\Core\Helpers;
 use AllStore\Core\Auth;
@@ -24,6 +25,8 @@ final class CartService
     /** Forget cached rows after an external mutation (e.g. checkout). */
     public static function invalidate(): void
     {
+        Cache::forget('cart:u:' . (string)Auth::id());
+        Cache::forget('cart:s:' . Session::id());
         self::$cartCache = null;
         self::$cartLoaded = false;
         self::$itemsCache = [];
@@ -45,9 +48,17 @@ final class CartService
         }
         $uid = Auth::id();
         $key = Session::id();
-        $row = $uid
-            ? Database::first("SELECT * FROM carts WHERE user_id=:u AND status='open' ORDER BY created_at ASC LIMIT 1", ['u'=>$uid])
-            : Database::first("SELECT * FROM carts WHERE session_key=:s AND user_id IS NULL AND status='open' ORDER BY created_at ASC LIMIT 1", ['s'=>$key]);
+        // The open cart row is read on every page (header badge). It changes only
+        // through this service, which invalidates the entry, so a short TTL keeps
+        // the extra database round trip away without ever serving a stale cart.
+        $cacheKey = 'cart:' . ($uid ? 'u:' . $uid : 's:' . $key);
+        $row = Cache::get($cacheKey, $found);
+        if (!$found) {
+            $row = $uid
+                ? Database::first("SELECT * FROM carts WHERE user_id=:u AND status='open' ORDER BY created_at ASC LIMIT 1", ['u'=>$uid])
+                : Database::first("SELECT * FROM carts WHERE session_key=:s AND user_id IS NULL AND status='open' ORDER BY created_at ASC LIMIT 1", ['s'=>$key]);
+            Cache::set($cacheKey, $row, 60);
+        }
         if (!$row && $create) {
             $now = Helpers::now();
             $row = ['id'=>Helpers::uuid(),'session_key'=>$key,'user_id'=>$uid,'coupon_code'=>null,

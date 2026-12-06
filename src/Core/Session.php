@@ -17,6 +17,8 @@ final class Session
     private static string $csrf = '';
     private static bool $started = false;
     private static bool $dirty = false;
+    /** False while the visitor still has no row in `sessions` (lazy creation). */
+    private static bool $persisted = false;
 
     public static function start(): void
     {
@@ -36,29 +38,47 @@ final class Session
             self::$data = (array)Helpers::decode((string)$row['data'], []);
             self::$csrf = (string)$row['csrf_token'];
             self::$data['user_id'] = $row['user_id'] ?? null;
+            self::$persisted = true;
         } else {
-            self::create();
+            // A visitor who has not signed in or filled a cart does not need a
+            // database row: the identifier and the CSRF token are derived from
+            // the cookie, so browsing costs no writes at all. The row is created
+            // the moment something is actually stored (login, cart, flashes).
+            self::$token = preg_match('/^[a-f0-9]{64}$/', $raw) === 1 ? $raw : Helpers::token(32);
+            self::$id = hash('sha256', self::$token);
+            self::$csrf = self::derivedCsrf(self::$token);
+            self::$data = ['user_id' => null, 'checkout_idem' => null];
+            self::$persisted = false;
+            self::setCookie(self::$token);
+            self::$dirty = false;
         }
         register_shutdown_function([self::class, 'save']);
     }
 
-    private static function create(): void
+    /**
+     * CSRF token for a session that has no database row yet. Both the page that
+     * renders a form and the request that submits it derive the same value from
+     * the cookie, so no storage is required. Once the row exists the stored
+     * token replaces this one.
+     */
+    private static function derivedCsrf(string $token): string
     {
-        self::$token = Helpers::token(32);
-        self::$id = hash('sha256', self::$token);
-        self::$csrf = Helpers::token(24);
-        self::$data = ['user_id' => null, 'checkout_idem' => null];
+        return substr(hash_hmac('sha256', 'csrf|' . $token, Config::secretKey()), 0, 48);
+    }
+
+    /** Create the database row on demand (first real write of the session). */
+    private static function ensureRow(): void
+    {
+        if (self::$persisted) { return; }
         try {
             Database::insert('sessions', [
-                'id'=>self::$id, 'user_id'=>null, 'data'=>Helpers::json(self::$data),
+                'id'=>self::$id, 'user_id'=>self::$data['user_id'] ?? null, 'data'=>Helpers::json(self::$data),
                 'csrf_token'=>self::$csrf, 'ip_address'=>Request::ip(), 'user_agent'=>Request::ua(),
                 'created_at'=>Helpers::now(), 'last_activity'=>Helpers::now(),
                 'expires_at'=>Helpers::fromOffset((int)Config::get('security.session_idle')),
             ]);
+            self::$persisted = true;
         } catch (\Throwable $e) { Logger::exception($e); throw new AppException('Session storage unavailable.', 500); }
-        self::setCookie(self::$token);
-        // The INSERT above already persisted the initial state.
-        self::$dirty = false;
     }
 
     private static function setCookie(string $value): void
@@ -75,6 +95,7 @@ final class Session
     {
         if (!self::$started || !self::$dirty || self::$id === '') { return; }
         try {
+            if (!self::$persisted) { self::ensureRow(); self::$dirty = false; return; }
             Database::exec('UPDATE sessions SET data=:d, user_id=:u, expires_at=:e, last_activity=:l WHERE id=:id', [
                 'd'=>Helpers::json(self::$data), 'u'=>self::$data['user_id'] ?? null,
                 'e'=>Helpers::fromOffset((int)Config::get('security.session_idle')),
@@ -120,10 +141,18 @@ final class Session
     public static function regenerate(): void
     {
         $old = self::$id;
+        $wasPersisted = self::$persisted;
         $data = self::$data;
         self::$token = Helpers::token(32);
         self::$id = hash('sha256', self::$token);
-        self::$csrf = Helpers::token(24);
+        self::$csrf = $wasPersisted ? Helpers::token(24) : self::derivedCsrf(self::$token);
+        if (!$wasPersisted) {
+            // Nothing to rotate in the database yet: keep the new identity in the
+            // cookie and let the next write create the row.
+            self::setCookie(self::$token);
+            self::$dirty = true;
+            return;
+        }
         try {
             Database::insert('sessions', [
                 'id'=>self::$id, 'user_id'=>$data['user_id'] ?? null, 'data'=>Helpers::json($data),
@@ -138,7 +167,10 @@ final class Session
     }
     public static function destroy(): void
     {
-        try { Database::delete('sessions', 'id=:id', ['id'=>self::$id]); } catch (\Throwable) {}
+        if (self::$persisted) {
+            try { Database::delete('sessions', 'id=:id', ['id'=>self::$id]); } catch (\Throwable) {}
+        }
+        self::$persisted = false;
         self::$data = []; self::$dirty = false;
         self::setCookie('');
         if (isset($_COOKIE[self::COOKIE])) { unset($_COOKIE[self::COOKIE]); }

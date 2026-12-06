@@ -86,15 +86,107 @@ final class Database
         if ($ms > 400.0) {
             Logger::log('warning', 'db.slow_query', ['ms' => (int)$ms, 'sql' => substr(preg_replace('/\s+/', ' ', $sql) ?? '', 0, 120)]);
         }
+        // Any write to catalogue content makes previously cached reads stale.
+        if (!preg_match('/^\s*(SELECT|WITH|SHOW|EXPLAIN)\b/i', $sql) && self::writeTouchesCachedTable($sql)) {
+            Cache::bump();
+        }
         return $st;
     }
 
-    public static function all(string $sql, array $params = []): array { return self::run($sql, $params)->fetchAll(); }
-    public static function first(string $sql, array $params = []): ?array { $r = self::run($sql, $params)->fetch(); return $r === false ? null : $r; }
+    /**
+     * Tables whose contents only change from the admin panel or a checkout.
+     * Reads that touch nothing else may be memoised on disk: a stale row can
+     * never leak, because every write to one of these tables bumps the cache
+     * version and hides all previous entries.
+     */
+    private const VOLATILE_TABLES = [
+        'sessions', 'carts', 'cart_items', 'rate_limits', 'page_views', 'recently_viewed',
+        'orders', 'order_items', 'invoices', 'payments', 'transactions', 'notifications',
+        'audit_logs', 'password_resets', 'profiles', 'addresses', 'wishlists', 'wishlist_items',
+        'newsletter_subscribers', 'contact_messages', 'tickets', 'ticket_messages',
+        'returns', 'refunds', 'login_attempts', 'two_factor_secrets', 'admin_sessions',
+    ];
+
+    /** A read is cacheable only if it cannot observe a per-visitor table. */
+    private static function cacheable(string $sql): bool
+    {
+        if (!preg_match('/^\s*(SELECT|WITH)\b/i', $sql)) { return false; }
+        if (preg_match('/\b(random|gen_random_uuid|clock_timestamp)\s*\(/i', $sql)) { return false; }
+        if (preg_match_all('/\b([a-z_][a-z0-9_]*)\b/i', strtolower($sql), $m) === false) { return false; }
+        $words = array_flip($m[1]);
+        foreach (self::VOLATILE_TABLES as $table) {
+            if (isset($words[$table])) { return false; }
+        }
+        return true;
+    }
+
+    /** Tables that invalidate the read cache when written. */
+    private static function writeTouchesCachedTable(string $sql): bool
+    {
+        if (!preg_match_all('/\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+([a-z_][a-z0-9_]*)/i', $sql, $m)) { return false; }
+        foreach ($m[1] as $table) {
+            if (!in_array(strtolower($table), self::VOLATILE_TABLES, true)) { return true; }
+        }
+        return false;
+    }
+
+    /**
+     * Cache key for a read. Timestamp parameters ("now" comparisons) change on
+     * every request, so they are collapsed to a constant and the entry then
+     * expires within a minute instead of the full TTL: two visitors in the same
+     * minute share one round trip, and a campaign that just ended stops showing
+     * within seconds.
+     */
+    private static function cacheKey(string $sql, array $params): array
+    {
+        $normalized = [];
+        $clocked = false;
+        foreach ($params as $k => $v) {
+            if (is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/', $v) === 1) {
+                $normalized[$k] = '@now';
+                $clocked = true;
+                continue;
+            }
+            $normalized[$k] = $v;
+        }
+        $ttl = (int)Config::get('cache.query_ttl', 180);
+        if ($clocked) { $ttl = min($ttl, 45); }
+        return ['q:' . hash('sha256', preg_replace('/\s+/', ' ', $sql) . '|' . serialize($normalized)), $ttl];
+    }
+
+    public static function all(string $sql, array $params = []): array
+    {
+        if (!self::cacheable($sql)) { return self::run($sql, $params)->fetchAll(); }
+        [$key, $ttl] = self::cacheKey($sql, $params);
+        return (array)Cache::remember($key, $ttl, static fn (): array => self::run($sql, $params)->fetchAll());
+    }
+
+    public static function first(string $sql, array $params = []): ?array
+    {
+        if (!self::cacheable($sql)) {
+            $r = self::run($sql, $params)->fetch();
+            return $r === false ? null : $r;
+        }
+        [$key, $ttl] = self::cacheKey($sql, $params);
+        $value = Cache::remember($key, $ttl, static function () use ($sql, $params): array {
+            $r = self::run($sql, $params)->fetch();
+            return ['row' => $r === false ? null : $r];
+        });
+        return is_array($value) ? ($value['row'] ?? null) : null;
+    }
+
     public static function value(string $sql, array $params = []): mixed
     {
-        $row = self::run($sql, $params)->fetch(PDO::FETCH_NUM);
-        return $row === false ? null : $row[0];
+        if (!self::cacheable($sql)) {
+            $row = self::run($sql, $params)->fetch(PDO::FETCH_NUM);
+            return $row === false ? null : $row[0];
+        }
+        [$key, $ttl] = self::cacheKey($sql, $params);
+        $value = Cache::remember($key, $ttl, static function () use ($sql, $params): array {
+            $row = self::run($sql, $params)->fetch(PDO::FETCH_NUM);
+            return ['v' => $row === false ? null : $row[0]];
+        });
+        return is_array($value) ? ($value['v'] ?? null) : null;
     }
     public static function exec(string $sql, array $params = []): int { return self::run($sql, $params)->rowCount(); }
 

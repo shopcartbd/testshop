@@ -46,7 +46,7 @@ try {
             $publicTables = (int)Database::value("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
         }
 
-        // Reproduce Session::create() inside a rolled-back transaction. This
+        // Reproduce the session row write inside a rolled-back transaction. This
         // catches missing grants, FK/constraint problems and prepare-mode issues
         // without leaving a row behind or exposing secret values.
         try {

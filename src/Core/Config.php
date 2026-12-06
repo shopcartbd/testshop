@@ -61,6 +61,12 @@ final class Config
                 'traffic_admin_max' => max(30, Env::int('TRAFFIC_LIMIT_ADMIN_MAX', 300)),
                 'suggest_burst' => max(20, Env::int('RATE_LIMIT_SUGGEST_MAX', 90)),
             ],
+            'cache' => [
+                // Query memoisation for catalogue reads; see src/Core/Cache.php.
+                // CACHE_ENABLED=0 disables it entirely (tests and debugging).
+                'enabled' => Env::bool('CACHE_ENABLED', true),
+                'query_ttl' => max(30, Env::int('CACHE_QUERY_TTL', 180)),
+            ],
             'db' => [
                 'driver' => $driver,
                 'dsn' => static::buildDsn($driver),
