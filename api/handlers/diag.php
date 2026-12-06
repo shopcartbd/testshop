@@ -151,6 +151,13 @@ $http = static function (string $url): array {
     curl_close($ch);
     return ['ms' => $ms, 'code' => $code, 'error' => $err !== '' ? $err : null];
 };
+$out['supabase_regions'] = [];
+foreach ([
+    'aws-1-ap-northeast-2', 'aws-0-ap-northeast-2', 'aws-0-ap-northeast-1', 'aws-0-ap-southeast-1',
+    'aws-0-ap-south-1', 'aws-0-us-east-1', 'aws-0-eu-central-1', 'aws-0-eu-west-2',
+] as $region) {
+    $out['supabase_regions'][$region] = $probe($region . '.pooler.supabase.com', 6543, 4.0);
+}
 $out['https_google'] = $http('https://www.google.com/generate_204');
 $out['tcp_control'] = [
     'google_443' => $probe('www.google.com', 443),
