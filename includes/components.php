@@ -59,7 +59,9 @@ function product_card(array $p, array $opts = []): string
     $cta = $soldOut
         ? '<button type="button" class="product-cta is-muted" disabled>Out of stock</button>'
         : ($isVariable
-            ? '<a class="product-cta is-select" href="' . Helpers::e($href) . '">' . icon('sliders', 15) . 'Choose ' . Helpers::e(mb_strtolower($variantWord)) . '</a>'
+            // Sizes cannot be guessed: the card sends the shopper to the product
+            // page, where the size is picked before anything is added to the cart.
+            ? '<a class="product-cta is-select" href="' . Helpers::e($href) . '"><span>Select ' . Helpers::e(mb_strtolower($variantWord)) . '</span>' . icon('chevron-right', 15) . '</a>'
             : '<button type="button" class="product-cta" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1">' . icon('cart', 15) . 'Add to Cart</button>');
 
     // One trust line above the name: verified chip first, brand otherwise.

@@ -25,8 +25,6 @@ if (!function_exists('home_shop_bar')) {
         $inside = $eta('dhaka_city');
         $outside = $eta('outside_dhaka');
         $cod = \AllStore\Core\Helpers::setting('cod_enabled', '0') === '1';
-        $wallets = \AllStore\Services\ManualPayService::wallets();
-        $walletLabel = $wallets === [] ? '' : implode(' / ', array_map(static fn ($w) => (string)$w['label'], $wallets));
         $phone = trim((string)\AllStore\Core\Helpers::setting('contact_phone', ''));
 
         $items = [];
@@ -35,9 +33,6 @@ if (!function_exists('home_shop_bar')) {
         }
         if ($cod) {
             $items[] = ['banknote', 'Cash on delivery', 'Pay when the parcel arrives'];
-        }
-        if ($walletLabel !== '') {
-            $items[] = ['credit-card', $walletLabel . ' payment', 'Send money, we verify the TrxID'];
         }
         if ($phone !== '') {
             $items[] = ['phone', 'Order by phone', $phone];

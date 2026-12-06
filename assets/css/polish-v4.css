@@ -31,7 +31,10 @@ html { scroll-behavior: smooth; }
 .btn-outline:hover { border-color: var(--c-primary, #14624f); background: rgba(20, 98, 79, .05); }
 
 /* -------------------------------------------------------------- section heads */
-.section-head { align-items: flex-end; }
+/* Only a *row* head should sit on the baseline. On phones the head becomes a
+   column (responsive.css), and a leftover flex-end here pushed the title, the
+   subtitle and the "View all" pill into the right half of the screen. */
+@media (min-width: 901px) { .section-head { align-items: flex-end; } }
 .section-head h2 { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; }
 .section-head p { color: var(--c-muted); }
 .section-head .section-link {

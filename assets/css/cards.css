@@ -20,10 +20,12 @@
   --mk-price-soft: #eaf6f0;
   --mk-deal-bg: #eaf6f0;
   --mk-deal-ink: #0f7b4f;
-  --mk-cta-bg: #d5eef4;
-  --mk-cta-bg-hover: #c0e5ee;
-  --mk-cta-line: #b6dfe9;
-  --mk-cta-ink: #0b4d5a;
+  /* The primary card action is solid brand green; anything secondary
+     (Select size) is a quiet outlined button — see .is-select below. */
+  --mk-cta-bg: #14624f;
+  --mk-cta-bg-hover: #0e4d3e;
+  --mk-cta-line: #14624f;
+  --mk-cta-ink: #ffffff;
   --mk-ribbon-1: #17805c;
   --mk-ribbon-2: #0d483a;
   --mk-verified-bg: #eef3ff;
@@ -285,7 +287,7 @@ body:not(.page-home) .product-card:hover {
 }
 .product-cta svg { width: 15px; height: 15px; }
 .product-cta:hover,
-.product-card .product-cta:hover { background: var(--mk-cta-bg-hover); border-color: #a3d3e0; color: #083b46; }
+.product-card .product-cta:hover { background: var(--mk-cta-bg-hover); border-color: var(--mk-cta-line); color: #fff; }
 .product-cta:active { transform: scale(.99); }
 .product-cta[aria-busy="true"] { opacity: .75; }
 .product-cta.is-muted,
@@ -331,10 +333,10 @@ html[data-theme="dark"] {
   --mk-price: #57d3a3;
   --mk-deal-bg: #123128;
   --mk-deal-ink: #67dcaa;
-  --mk-cta-bg: #12333b;
-  --mk-cta-bg-hover: #17414b;
-  --mk-cta-line: #1d4b56;
-  --mk-cta-ink: #8fdfef;
+  --mk-cta-bg: #1f8a6b;
+  --mk-cta-bg-hover: #27a07d;
+  --mk-cta-line: #1f8a6b;
+  --mk-cta-ink: #ffffff;
   --mk-verified-bg: #17233d;
   --mk-verified-ink: #93b4ff;
 }
@@ -358,3 +360,76 @@ html[data-theme="dark"] .product-cta.is-muted:hover { background: #212d32; borde
 /* quick view reuses the same price colours */
 .qv-price .now.is-flash { color: var(--mk-price); }
 .qv-price .badge-flash { background: linear-gradient(135deg, var(--mk-ribbon-1), var(--mk-ribbon-2)); color: #fff; border-radius: 5px; }
+
+/* ------------------------------------------------ "Select size" card CTA */
+/* The old light-blue slab read like a disabled button. This is a quiet,
+   secondary action that still looks tappable next to the solid Add to Cart. */
+.product-cta.is-select {
+  justify-content: space-between;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #d5e2dc;
+  color: #0d3b2e;
+  font-weight: 600;
+  letter-spacing: 0;
+  box-shadow: 0 1px 2px rgba(12, 40, 30, .04);
+}
+.product-cta.is-select > span { flex: 1 1 auto; text-align: center; padding-left: 15px; }
+.product-cta.is-select svg { width: 15px; height: 15px; opacity: .55; transition: transform .16s ease, opacity .16s ease; }
+.product-cta.is-select:hover,
+.product-card .product-cta.is-select:hover {
+  background: #f2f8f5;
+  border-color: #a8cbbb;
+  color: #08301f;
+}
+.product-cta.is-select:hover svg { opacity: 1; transform: translateX(2px); }
+@media (max-width: 560px) {
+  .product-cta.is-select { min-height: 36px; font-size: 11.5px; }
+}
+
+/* --------------------------------------------------- wishlist cards */
+.is-wish .product-body { gap: 6px; }
+.is-wish .product-price { font-size: 15px; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
+.is-wish .product-price .was { font-size: 12px; color: #9aa8a2; text-decoration: line-through; white-space: nowrap; }
+.wish-actions { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 10px; }
+.wish-actions form { margin: 0; flex: 1 1 auto; }
+.wish-remove-form { position: absolute; top: 8px; right: 8px; z-index: 3; margin: 0; }
+.is-wish .product-media { position: relative; }
+.wish-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d5e2dc;
+  background: #fff;
+  color: #0d3b2e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .16s ease, border-color .16s ease;
+}
+.wish-cta:hover { background: #f2f8f5; border-color: #a8cbbb; }
+.wish-cta.is-muted { background: #f2f5f6; border-color: #e6ebed; color: #93a1a8; cursor: not-allowed; }
+
+.wish-remove {
+  display: grid;
+  background: rgba(255, 255, 255, .94);
+  backdrop-filter: blur(4px);
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid #ecd7d7;
+  background: #fff;
+  color: #b4453f;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.wish-remove:hover { background: #fdf1f0; border-color: #dfb6b3; }
+@media (hover: none) { .wish-remove-form { position: absolute; } }

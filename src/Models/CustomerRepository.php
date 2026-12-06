@@ -63,7 +63,11 @@ final class CustomerRepository
     public static function wishlistItems(string $userId): array
     {
         $wid = self::ensureWishlist($userId);
-        return Database::all("SELECT wi.*, p.name,p.slug,p.price_cents,p.compare_cents,p.stock,
+        // A saved product with sizes cannot go straight into the cart: the
+        // shopper has to pick one on the product page first, so the row carries
+        // the variant count and the options label for that decision.
+        return Database::all("SELECT wi.*, p.name,p.slug,p.price_cents,p.compare_cents,p.stock,p.product_type,
+            (SELECT COUNT(*) FROM product_variants v WHERE v.product_id=p.id AND v.is_active=1) AS variant_count,
             (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url
             FROM wishlist_items wi JOIN products p ON p.id=wi.product_id
             WHERE wi.wishlist_id=:w AND p.deleted_at IS NULL ORDER BY wi.created_at DESC", ['w'=>$wid]);
