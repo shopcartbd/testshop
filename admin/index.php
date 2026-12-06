@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
-if (!defined('ALLSTORE_BOOTSTRAPPED')) { exit('Forbidden'); }
+if (!defined('ALLSTORE_BOOTSTRAPPED')) {
+    // Some hosts (Pxxl, Apache/nginx with DirectoryIndex) serve /admin/ by
+    // executing this file directly instead of the front controller, which used
+    // to answer plain "Forbidden". Bootstrap and let the router do its job.
+    require dirname(__DIR__) . '/includes/bootstrap.php';
+    \AllStore\Core\Router::dispatch();
+    exit;
+}
 use AllStore\Core\Auth;
 use AllStore\Core\Helpers;
 use AllStore\Core\Request;
