@@ -1,0 +1,286 @@
+/* Product landing page — one link, one order.
+   Deliberately self-contained: it styles only .page-landing so nothing here can
+   leak into the rest of the storefront. Palette follows the shop (deep green +
+   ink); prices never use red or magenta. */
+
+.page-landing { background: var(--c-bg, #f7f8f6); }
+
+.page-landing .lp-hero { padding: clamp(18px, 4vw, 44px) 0 clamp(26px, 5vw, 60px); }
+.page-landing .lp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(18px, 3vw, 42px);
+  align-items: start;
+}
+
+/* ---------- gallery ---------- */
+.page-landing .lp-shot {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 18px 50px rgba(10, 40, 32, .10), 0 2px 6px rgba(10, 40, 32, .06);
+}
+.page-landing .lp-shot img { width: 100%; height: auto; display: block; aspect-ratio: 1 / 1; object-fit: cover; }
+.page-landing .lp-shot-empty {
+  display: grid; place-items: center; aspect-ratio: 1 / 1;
+  color: var(--c-muted, #6b7a72); background: #fff;
+}
+.page-landing .lp-ribbon {
+  position: absolute; top: 14px; left: 14px;
+  background: #17805c; color: #fff; font-weight: 700; font-size: 13px;
+  padding: 7px 12px; border-radius: 999px; letter-spacing: .02em;
+  box-shadow: 0 6px 16px rgba(23, 128, 92, .28);
+}
+.page-landing .lp-badge {
+  position: absolute; bottom: 14px; left: 14px;
+  background: rgba(11, 32, 26, .82); backdrop-filter: blur(6px);
+  color: #eaf6f0; font-size: 12px; font-weight: 600;
+  padding: 6px 11px; border-radius: 999px;
+}
+.page-landing .lp-thumbs { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.page-landing .lp-thumb {
+  width: 74px; height: 74px; padding: 0; border-radius: 14px; overflow: hidden;
+  border: 2px solid transparent; background: #fff; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(10, 40, 32, .08); transition: border-color .18s ease, transform .18s ease;
+}
+.page-landing .lp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.page-landing .lp-thumb:hover { transform: translateY(-2px); }
+.page-landing .lp-thumb.is-active { border-color: var(--c-primary, #14624f); }
+
+/* ---------- buy box ---------- */
+.page-landing .lp-buybox {
+  background: #fff; border-radius: 22px; padding: clamp(18px, 3vw, 30px);
+  box-shadow: 0 18px 50px rgba(10, 40, 32, .08), 0 1px 2px rgba(10, 40, 32, .05);
+  border: 1px solid rgba(20, 98, 79, .07);
+}
+.page-landing .lp-eyebrow {
+  display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: #0f7b4f; background: #eaf6f0;
+  padding: 5px 10px; border-radius: 999px;
+}
+.page-landing .lp-title {
+  font-size: clamp(22px, 3.4vw, 32px); line-height: 1.22; margin: 12px 0 8px;
+  color: var(--c-ink, #0b201a); letter-spacing: -.01em;
+}
+.page-landing .lp-sub { color: var(--c-muted, #5c6b63); font-size: 15px; line-height: 1.6; margin: 0 0 14px; }
+.page-landing .lp-price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
+.page-landing .lp-price { font-size: clamp(26px, 4vw, 34px); font-weight: 800; color: #0b201a; letter-spacing: -.02em; }
+.page-landing .lp-compare { color: #8c9a93; font-size: 16px; }
+.page-landing .lp-saving {
+  background: #eaf6f0; color: #0f7b4f; font-weight: 700; font-size: 12.5px;
+  padding: 5px 10px; border-radius: 999px;
+}
+.page-landing .lp-features { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
+.page-landing .lp-features li { display: flex; gap: 9px; align-items: flex-start; font-size: 14.5px; color: #24352e; }
+.page-landing .lp-features svg { color: #17805c; flex: none; margin-top: 2px; }
+
+/* ---------- order form ---------- */
+.page-landing .lp-form {
+  background: linear-gradient(180deg, #fbfdfc, #f4f8f6);
+  border: 1px solid rgba(20, 98, 79, .12); border-radius: 18px;
+  padding: 16px; margin: 4px 0 16px;
+}
+.page-landing .lp-form-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.page-landing .lp-form-head strong { font-size: 15px; color: #0b201a; }
+.page-landing .lp-form-head span { font-size: 11.5px; color: #0f7b4f; background: #eaf6f0; padding: 4px 9px; border-radius: 999px; font-weight: 600; }
+.page-landing .lp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.page-landing .lp-field { margin-bottom: 10px; }
+.page-landing .lp-label { display: block; font-size: 12.5px; font-weight: 600; color: #3c4a44; margin: 0 0 5px; }
+.page-landing .lp-form .input { width: 100%; background: #fff; }
+.page-landing .lp-error { color: #b3261e; font-size: 12px; margin: 4px 0 0; }
+.page-landing .lp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.page-landing .lp-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.page-landing .lp-chip span {
+  display: inline-block; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid rgba(20, 98, 79, .25); font-size: 13.5px; color: #24352e; background: #fff;
+  transition: all .16s ease;
+}
+.page-landing .lp-chip input:checked + span { background: #14624f; border-color: #14624f; color: #fff; font-weight: 600; }
+.page-landing .lp-qty { display: flex; align-items: center; gap: 6px; }
+.page-landing .lp-qty button {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(20, 98, 79, .22);
+  background: #fff; font-size: 18px; line-height: 1; cursor: pointer; color: #14624f;
+}
+.page-landing .lp-qty input { text-align: center; width: 64px; }
+.page-landing .lp-submit { width: 100%; min-height: 52px; font-size: 16px; font-weight: 700; border-radius: 14px; }
+.page-landing .lp-fineprint { display: flex; gap: 7px; align-items: center; font-size: 12px; color: #6b7a72; margin: 10px 0 0; }
+.page-landing .lp-fineprint svg { color: #17805c; flex: none; }
+
+.page-landing .lp-trust { display: grid; gap: 10px; }
+.page-landing .lp-trust > div {
+  display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+  border-top: 1px dashed rgba(20, 98, 79, .16); padding-top: 9px;
+}
+.page-landing .lp-trust strong { font-size: 13px; color: #0b201a; }
+.page-landing .lp-trust span, .page-landing .lp-trust a { font-size: 12.5px; color: #5c6b63; }
+
+/* ---------- content ---------- */
+.page-landing .lp-section { padding: clamp(22px, 4vw, 52px) 0; }
+.page-landing .lp-prose, .page-landing .lp-faq {
+  background: #fff; border-radius: 20px; padding: clamp(18px, 3vw, 28px);
+  box-shadow: 0 12px 34px rgba(10, 40, 32, .06); margin-bottom: 16px;
+}
+.page-landing .lp-prose h2, .page-landing .lp-faq h2 { font-size: 19px; margin: 0 0 12px; color: #0b201a; }
+.page-landing .lp-prose p { color: #37453f; line-height: 1.75; font-size: 14.5px; margin: 0 0 12px; }
+.page-landing .lp-faq-item { border-bottom: 1px solid rgba(20, 98, 79, .12); padding: 10px 0; }
+.page-landing .lp-faq-item:last-child { border-bottom: 0; }
+.page-landing .lp-faq-item summary { cursor: pointer; font-weight: 600; font-size: 14.5px; color: #0b201a; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+.page-landing .lp-faq-item summary::-webkit-details-marker { display: none; }
+.page-landing .lp-faq-item summary::after { content: "+"; color: #17805c; font-weight: 700; }
+.page-landing .lp-faq-item[open] summary::after { content: "−"; }
+.page-landing .lp-faq-item p { color: #52625a; font-size: 14px; line-height: 1.7; margin: 8px 0 0; }
+
+/* ---------- thank you ---------- */
+.page-landing .lp-thanks { padding: clamp(26px, 6vw, 70px) 0; }
+.page-landing .lp-thanks-card {
+  background: #fff; border-radius: 22px; padding: clamp(22px, 4vw, 36px); text-align: center;
+  box-shadow: 0 20px 60px rgba(10, 40, 32, .10); border: 1px solid rgba(20, 98, 79, .08);
+}
+.page-landing .lp-thanks-badge {
+  display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: #eaf6f0; color: #0f7b4f; margin-bottom: 12px;
+}
+.page-landing .lp-thanks-card h1 { font-size: clamp(21px, 3.4vw, 28px); margin: 0 0 6px; color: #0b201a; }
+.page-landing .lp-muted { color: #5c6b63; font-size: 14.5px; margin: 0 0 18px; }
+.page-landing .lp-thanks-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 18px;
+}
+.page-landing .lp-thanks-grid > div {
+  background: #f4f8f6; border-radius: 14px; padding: 12px; display: grid; gap: 4px;
+}
+.page-landing .lp-thanks-grid span { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: #6b7a72; }
+.page-landing .lp-thanks-grid strong { font-size: 16px; color: #0b201a; }
+.page-landing .lp-paybox { background: #f4f8f6; border-radius: 16px; padding: 16px; text-align: left; margin-bottom: 18px; }
+.page-landing .lp-paybox strong { display: block; font-size: 13px; color: #0b201a; margin-bottom: 4px; }
+.page-landing .lp-paybox p { font-size: 13px; color: #52625a; margin: 0 0 10px; line-height: 1.6; }
+.page-landing .lp-paynumber {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #fff; border: 1.5px dashed rgba(20, 98, 79, .35); border-radius: 12px;
+  padding: 10px 12px; font-weight: 700; font-size: 16px; color: #0b201a; cursor: pointer;
+}
+.page-landing .lp-paynumber span { font-size: 11.5px; color: #0f7b4f; font-weight: 600; }
+.page-landing .lp-thanks-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- sticky mobile bar ---------- */
+.page-landing .lp-stickybar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(20, 98, 79, .14);
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  transform: translateY(0); transition: transform .22s ease;
+  display: none;
+}
+.page-landing .lp-stickybar .container { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.page-landing .lp-stickybar strong { display: block; font-size: 16px; color: #0b201a; }
+.page-landing .lp-stickybar span { font-size: 12px; color: #6b7a72; }
+.page-landing .lp-stickybar .btn { min-height: 44px; padding: 0 20px; border-radius: 12px; }
+
+@media (max-width: 900px) {
+  .page-landing .lp-hero-grid { grid-template-columns: 1fr; }
+  .page-landing .lp-shot img { aspect-ratio: 4 / 3; }
+  .page-landing .lp-stickybar { display: block; }
+  .page-landing .lp-stickybar.is-hidden { transform: translateY(110%); }
+  .page-landing .lp-thanks { padding-bottom: 90px; }
+}
+@media (max-width: 560px) {
+  .page-landing .lp-row { grid-template-columns: 1fr; }
+  .page-landing .lp-buybox { padding: 16px; border-radius: 18px; }
+  .page-landing .lp-title { font-size: 22px; }
+  .page-landing .lp-price { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-landing * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- trust strip + how-to-order ---------- */
+.page-landing .lp-strip { padding: 0 0 clamp(14px, 3vw, 26px); }
+.page-landing .lp-strip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.page-landing .lp-strip-item {
+  display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 16px;
+  padding: 12px 14px; border: 1px solid rgba(20, 98, 79, .09); box-shadow: 0 8px 22px rgba(10, 40, 32, .05);
+}
+.page-landing .lp-strip-ico { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: #eaf6f0; color: #0f7b4f; }
+.page-landing .lp-strip-item strong { display: block; font-size: 13px; color: #0b201a; }
+.page-landing .lp-strip-item span { font-size: 11.5px; color: #6b7a72; }
+
+.page-landing .lp-steps { background: #fff; border-radius: 20px; padding: clamp(18px, 3vw, 28px); box-shadow: 0 12px 34px rgba(10, 40, 32, .06); margin-bottom: 16px; }
+.page-landing .lp-steps h2 { font-size: 19px; margin: 0 0 14px; color: #0b201a; }
+.page-landing .lp-steps ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.page-landing .lp-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.page-landing .lp-steps li b {
+  width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: #14624f; color: #fff; font-size: 13px;
+}
+.page-landing .lp-steps strong { display: block; font-size: 13.5px; color: #0b201a; }
+.page-landing .lp-steps span { font-size: 12.5px; color: #6b7a72; }
+@media (max-width: 760px) {
+  .page-landing .lp-strip-grid { grid-template-columns: 1fr; }
+  .page-landing .lp-steps ol { grid-template-columns: 1fr; }
+}
+
+/* The storefront's mobile tab bar would sit under the order bar — on a
+   focused landing page the order bar wins. */
+@media (max-width: 900px) {
+  .page-landing .bottom-nav { display: none !important; }
+  .page-landing .lp-stickybar { bottom: 0; }
+  .page-landing { padding-bottom: 0; }
+}
+
+/* ---------- dark theme ---------- */
+/* The landing page is deliberately colour-forward, so the dark theme needs its
+   own palette rather than relying on the shared tokens alone. */
+html[data-theme="dark"] .page-landing { background: var(--c-bg); color: var(--c-text); }
+html[data-theme="dark"] .page-landing .lp-buybox,
+html[data-theme="dark"] .page-landing .lp-shot,
+html[data-theme="dark"] .page-landing .lp-thumb,
+html[data-theme="dark"] .page-landing .lp-strip-item,
+html[data-theme="dark"] .page-landing .lp-prose,
+html[data-theme="dark"] .page-landing .lp-faq,
+html[data-theme="dark"] .page-landing .lp-steps,
+html[data-theme="dark"] .page-landing .lp-thanks-card {
+  background: var(--c-surface);
+  border-color: var(--c-border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+}
+html[data-theme="dark"] .page-landing .lp-title,
+html[data-theme="dark"] .page-landing .lp-price,
+html[data-theme="dark"] .page-landing .lp-form-head strong,
+html[data-theme="dark"] .page-landing .lp-prose h2,
+html[data-theme="dark"] .page-landing .lp-faq h2,
+html[data-theme="dark"] .page-landing .lp-steps h2,
+html[data-theme="dark"] .page-landing .lp-steps strong,
+html[data-theme="dark"] .page-landing .lp-strip-item strong,
+html[data-theme="dark"] .page-landing .lp-trust strong,
+html[data-theme="dark"] .page-landing .lp-faq-item summary,
+html[data-theme="dark"] .page-landing .lp-thanks-card h1,
+html[data-theme="dark"] .page-landing .lp-thanks-grid strong,
+html[data-theme="dark"] .page-landing .lp-paybox strong { color: var(--c-ink); }
+html[data-theme="dark"] .page-landing .lp-sub,
+html[data-theme="dark"] .page-landing .lp-features li,
+html[data-theme="dark"] .page-landing .lp-prose p,
+html[data-theme="dark"] .page-landing .lp-faq-item p,
+html[data-theme="dark"] .page-landing .lp-muted,
+html[data-theme="dark"] .page-landing .lp-trust span,
+html[data-theme="dark"] .page-landing .lp-trust a,
+html[data-theme="dark"] .page-landing .lp-fineprint { color: var(--c-muted); }
+html[data-theme="dark"] .page-landing .lp-form { background: var(--c-surface-2); border-color: var(--c-border); }
+html[data-theme="dark"] .page-landing .lp-form .input,
+html[data-theme="dark"] .page-landing .lp-qty button { background: var(--c-surface-3); border-color: var(--c-border-strong); color: var(--c-text); }
+html[data-theme="dark"] .page-landing .lp-label { color: var(--c-muted); }
+html[data-theme="dark"] .page-landing .lp-chip span { background: var(--c-surface-3); border-color: var(--c-border-strong); color: var(--c-text); }
+html[data-theme="dark"] .page-landing .lp-chip input:checked + span { background: var(--c-brand); border-color: var(--c-brand); color: #06110d; }
+html[data-theme="dark"] .page-landing .lp-eyebrow,
+html[data-theme="dark"] .page-landing .lp-form-head span,
+html[data-theme="dark"] .page-landing .lp-saving { background: var(--c-brand-soft); color: var(--c-brand-dark); }
+html[data-theme="dark"] .page-landing .lp-strip-ico,
+html[data-theme="dark"] .page-landing .lp-thanks-badge { background: var(--c-brand-soft); color: var(--c-brand-dark); }
+html[data-theme="dark"] .page-landing .lp-compare { color: var(--c-subtle); }
+html[data-theme="dark"] .page-landing .lp-trust > div { border-color: var(--c-border); }
+html[data-theme="dark"] .page-landing .lp-faq-item { border-color: var(--c-border); }
+html[data-theme="dark"] .page-landing .lp-thanks-grid > div,
+html[data-theme="dark"] .page-landing .lp-paybox { background: var(--c-surface-2); }
+html[data-theme="dark"] .page-landing .lp-paynumber { background: var(--c-surface-3); border-color: var(--c-border-strong); color: var(--c-ink); }
+html[data-theme="dark"] .page-landing .lp-stickybar { background: rgba(19, 28, 27, .96); border-color: var(--c-border); }
+html[data-theme="dark"] .page-landing .lp-stickybar strong { color: var(--c-ink); }
+html[data-theme="dark"] .page-landing .lp-shot-empty { background: var(--c-surface); color: var(--c-muted); }

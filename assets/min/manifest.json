@@ -1,0 +1,40 @@
+{
+  "digest": "68bf3c02a572a6ef",
+  "generated_by": "scripts/bundle_assets.py",
+  "bundles": [
+    {
+      "file": "site.min.css",
+      "sources": [
+        "tokens.css",
+        "app.css",
+        "responsive.css",
+        "overlay-safety.css",
+        "ui-v2.css",
+        "theme-dark.css",
+        "cards.css",
+        "polish.css",
+        "polish-v3.css",
+        "polish-v4.css"
+      ],
+      "bytes": 102398
+    },
+    {
+      "file": "home.min.css",
+      "sources": [
+        "home-v2.css"
+      ],
+      "bytes": 8015
+    },
+    {
+      "file": "site.min.js",
+      "sources": [
+        "app.js",
+        "ui-v2.js",
+        "shop.js"
+      ],
+      "bytes": 31849
+    }
+  ],
+  "raw_css_bytes": 142000,
+  "raw_js_bytes": 53222
+}

@@ -1,0 +1,176 @@
+/* polish-v4 — a deliberate visual pass over the storefront.
+   Only additive refinements on top of the existing sheets: nothing here changes
+   layout structure, so every existing breakpoint keeps working. Loaded on every
+   public page (home and inner pages alike). */
+
+/* ---------------------------------------------------------------- foundation */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+::selection { background: #cdeadd; color: #0b201a; }
+
+:where(h1, h2, h3, .section-head h2) { letter-spacing: -.017em; }
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-primary, #14624f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* a hairline of colour under the header keeps the white bar from floating */
+.site-header { box-shadow: 0 1px 0 rgba(11, 32, 26, .06), 0 6px 24px rgba(11, 32, 26, .04); }
+
+/* ------------------------------------------------------------------- buttons */
+.btn { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease; }
+.btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0));
+  box-shadow: 0 6px 16px rgba(20, 98, 79, .18);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(20, 98, 79, .26); }
+.btn-primary:active { transform: translateY(0); box-shadow: 0 4px 12px rgba(20, 98, 79, .2); }
+.btn-outline:hover { border-color: var(--c-primary, #14624f); background: rgba(20, 98, 79, .05); }
+
+/* -------------------------------------------------------------- section heads */
+.section-head { align-items: flex-end; }
+.section-head h2 { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; }
+.section-head p { color: var(--c-muted); }
+.section-head .section-link {
+  border: 1px solid rgba(20, 98, 79, .16);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 600;
+  background: #fff;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.section-head .section-link:hover { background: #eaf6f0; border-color: rgba(20, 98, 79, .3); transform: translateX(2px); }
+
+/* ------------------------------------------------------------------ the hero */
+.hero { position: relative; overflow: hidden; }
+.hero-copy { position: relative; z-index: 1; }
+.hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: -14% -6% -14% -18%;
+  background: radial-gradient(60% 70% at 30% 45%, rgba(20, 98, 79, .07), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+.hero h1 { letter-spacing: -.03em; }
+
+/* ------------------------------------------------------------------ category strip */
+/* eight tiles used to wrap into an orphan row; one tidy row on wide screens */
+@media (min-width: 1100px) { .category-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (min-width: 780px) and (max-width: 1099px) { .category-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.category-tile {
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
+  border: 1px solid rgba(11, 32, 26, .07);
+  background: linear-gradient(180deg, #fff, #fbfdfc);
+}
+.category-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(20, 98, 79, .22);
+  box-shadow: 0 14px 30px rgba(11, 32, 26, .08);
+}
+.category-tile .cat-icon { transition: transform .2s ease, background-color .2s ease; }
+.category-tile:hover .cat-icon { transform: scale(1.06) rotate(-2deg); background: #e2f3ea; }
+
+/* ---------------------------------------------------------------- product cards */
+.product-card {
+  border: 1px solid rgba(11, 32, 26, .07);
+  border-radius: 18px;
+  background: #fff;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  will-change: transform;
+}
+.product-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(20, 98, 79, .16);
+  box-shadow: 0 20px 44px rgba(11, 32, 26, .11), 0 2px 6px rgba(11, 32, 26, .05);
+}
+.product-media { border-radius: 18px 18px 0 0; overflow: hidden; }
+.product-media img { transition: transform .5s cubic-bezier(.2, .7, .3, 1); }
+.product-card:hover .product-media img { transform: scale(1.045); }
+.product-name { font-weight: 600; line-height: 1.4; }
+.product-name:hover { color: var(--c-primary, #14624f); }
+.product-price .now, .product-price > span { letter-spacing: -.01em; }
+.product-price .now { font-weight: 700; }
+.product-cta {
+  border-radius: 10px;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.product-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(20, 98, 79, .22); }
+.product-quick button { transition: transform .16s ease, background-color .16s ease; }
+.product-quick button:hover { transform: scale(1.06); }
+.mk-flash-ribbon { border-radius: 0 8px 8px 0; letter-spacing: .04em; }
+
+/* ------------------------------------------------------------------- forms */
+.input, .select, textarea.input {
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.input:focus, .select:focus, textarea.input:focus {
+  border-color: var(--c-primary, #14624f);
+  box-shadow: 0 0 0 3px rgba(20, 98, 79, .12);
+  outline: none;
+}
+.input::placeholder, textarea.input::placeholder { color: #9aa7a1; }
+
+/* --------------------------------------------------------------- empty states */
+.empty-state, .product-grid:empty::after {
+  color: var(--c-muted);
+}
+.product-grid:empty::after {
+  content: "আরো পণ্য শীঘ্রই আসছে";
+  display: block;
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 36px 12px;
+  border: 1px dashed rgba(20, 98, 79, .2);
+  border-radius: 16px;
+  font-size: 13.5px;
+}
+
+/* ------------------------------------------------------------------- footer */
+.site-footer { background-image: radial-gradient(120% 90% at 50% 0%, rgba(20, 98, 79, .10), transparent 60%); }
+.footer-col a { transition: color .14s ease, transform .14s ease; display: inline-block; }
+.footer-col a:hover { color: #fff; transform: translateX(2px); }
+
+/* ---------------------------------------------------------------- dark theme */
+[data-theme="dark"] .product-card,
+html.dark .product-card { border-color: rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .03); }
+[data-theme="dark"] .category-tile,
+html.dark .category-tile { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .07); }
+[data-theme="dark"] .section-head .section-link,
+html.dark .section-head .section-link { background: rgba(255, 255, 255, .05); color: inherit; }
+[data-theme="dark"] .site-header,
+html.dark .site-header { box-shadow: 0 1px 0 rgba(255, 255, 255, .06); }
+[data-theme="dark"] .product-grid:empty::after,
+html.dark .product-grid:empty::after { border-color: rgba(255, 255, 255, .12); }
+
+/* ------------------------------------------------------------------ a11y */
+@media (prefers-reduced-motion: reduce) {
+  .product-card, .product-card:hover, .product-media img, .category-tile, .btn { transition: none !important; transform: none !important; }
+}
+@media (hover: none) {
+  .product-card:hover { transform: none; box-shadow: none; }
+  .product-card:hover .product-media img { transform: none; }
+}
+
+/* ------------------------------------------------- home product rows */
+/* The flash-sale panel is dark and only 6 deals exist, while the grid wanted 5
+   columns — the sixth card sat alone on a second row and the empty half showed
+   up as a black band. A single scrolling row keeps the panel tight whatever the
+   deal count is. */
+@media (min-width: 900px) {
+  [data-section="flash_sale"] .product-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 70px) / 6);
+    gap: 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+  [data-section="flash_sale"] .product-grid > .product-card { min-width: 0; scroll-snap-align: start; }
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import re
 import sys
 from pathlib import Path
@@ -515,13 +516,21 @@ check(
 # Storefront polish stays additive and never touches the homepage.
 polish = read("assets/css/polish.css")
 home_v2 = read("assets/css/home-v2.css")
+header_tpl = read("includes/header.php")
+manifest = json.loads(read("assets/min/manifest.json"))
+bundled_css = {name for entry in manifest["bundles"] for name in entry["sources"]}
 check(
     "Homepage and inner pages load separate design layers",
     "body:not(.page-home)" in polish
     and "prefers-reduced-motion" in polish
     and ".page-home" in home_v2
-    and "home-v2.css" in read("includes/header.php")
-    and "polish.css" in read("includes/header.php"),
+    # header loads one shared bundle plus the home-only sheet, and the sources of
+    # both design layers really are inside those bundles
+    and "site.min.css" in header_tpl
+    and "home.min.css" in header_tpl
+    and "polish.css" in bundled_css
+    and "home-v2.css" in bundled_css
+    and "page-home" in header_tpl,
 )
 check(
     "Base stylesheets stay untouched by both design layers",
@@ -584,7 +593,8 @@ check(
     "visibility: hidden" in safety
     and "pointer-events: none" in safety
     and ".drawer.open" in safety
-    and "overlay-safety.css" in read("includes/header.php"),
+    and "overlay-safety.css" in bundled_css
+    and "site.min.css" in read("includes/header.php"),
 )
 check(
     "Drawers reset on every page load and on back/forward restore",
@@ -638,7 +648,7 @@ check(
 check(
     "Dark theme is opt-in, persisted and rendered before first paint",
     "theme-boot.js" in read("includes/header.php")
-    and "theme-dark.css" in read("includes/header.php")
+    and "theme-dark.css" in bundled_css
     and "data-theme-toggle" in read("includes/header.php")
     and 'html[data-theme="dark"]' in read("assets/css/theme-dark.css")
     and "as:theme" in read("assets/js/theme-boot.js")
@@ -783,11 +793,23 @@ def dir_bytes(folder: str, suffixes: tuple[str, ...]) -> int:
     return total
 
 
-css_bytes = dir_bytes("assets/css", (".css",))
-js_bytes = dir_bytes("assets/js", (".js",))
+# What a browser really downloads: the bundles the templates point at, not every
+# stylesheet sitting in the repository (admin.css is admin-only and the source
+# sheets are only used to build the bundles).
+css_bytes = (ROOT / "assets/min/site.min.css").stat().st_size + (ROOT / "assets/min/home.min.css").stat().st_size
+js_bytes = (ROOT / "assets/min/site.min.js").stat().st_size
+source_css_bytes = dir_bytes("assets/css", (".css",))
 biggest_img = max((p for p in (ROOT / "assets/img").rglob("*") if p.is_file()), key=lambda p: p.stat().st_size)
-check("Storefront CSS stays under 260 KB", css_bytes < 260_000, f"{css_bytes} bytes")
-check("Storefront JS stays under 120 KB", js_bytes < 120_000, f"{js_bytes} bytes")
+check("Bundled storefront CSS stays under 140 KB", css_bytes < 140_000, f"{css_bytes} bytes")
+check("Bundled storefront JS stays under 60 KB", js_bytes < 60_000, f"{js_bytes} bytes")
+check("CSS sources stay under 300 KB", source_css_bytes < 300_000, f"{source_css_bytes} bytes")
+check(
+    "The header ships one bundled stylesheet instead of ten links",
+    header_tpl.count('rel="stylesheet" href="/assets/css/') <= 1
+    and header_tpl.count('rel="stylesheet" href="/assets/min/') <= 2
+    and 'rel="stylesheet" href="/assets/min/site.min.css' in header_tpl
+    and read("includes/footer.php").count("/assets/js/") <= 2,
+)
 check("Every shipped image stays under 115 KB", biggest_img.stat().st_size < 115_000, f"{biggest_img.name} {biggest_img.stat().st_size} bytes")
 check(
     "The header hero ships a WebP variant for phones",
@@ -809,6 +831,80 @@ check(
     and "if ($deep) {" in read("api/handlers/health.php"),
 )
 
+
+# --- Landing page builder -------------------------------------------------
+# An admin turns one product into a shareable /lp/<slug> page that takes an order
+# without a cart or an account. These checks keep the whole chain in place:
+# route -> admin screens -> repository -> normal order tables -> bundled assets.
+landing_page = read("pages/landing.php")
+landing_repo = read("src/Models/LandingRepository.php")
+landing_admin = read("admin/landing-pages.php")
+landing_form = read("admin/landing-page-form.php")
+landing_js = read("assets/js/landing.js")
+check(
+    "A landing-page link renders as its own public route",
+    "'/lp/{slug}' => 'pages/landing.php'" in read("src/Core/Router.php")
+    and "LandingRepository::findBySlug" in landing_page
+    and "no_newsletter" in landing_page,
+)
+check(
+    "The admin can create, edit and share a landing page",
+    "'/admin/landing-pages' => 'admin/landing-pages.php'" in read("src/Core/Router.php")
+    and "'/admin/landing-pages/{id}' => 'admin/landing-page-form.php'" in read("src/Core/Router.php")
+    and "['Landing pages','/admin/landing-pages'" in read("includes/admin-layout.php")
+    and "data-copy=" in landing_admin
+    and "UploadService::store" in landing_form
+    and "wa.me/?text=" in landing_form,
+)
+check(
+    "Landing pages are stored without a schema change",
+    "'lp:'" in landing_repo
+    and "Helpers::setSetting" in landing_repo
+    and "CREATE TABLE" not in landing_repo,
+)
+check(
+    "A landing order lands in the normal order pipeline",
+    "Database::insert('orders'" in landing_repo
+    and "Database::insert('order_items'" in landing_repo
+    and "Database::insert('payments'" in landing_repo
+    and "Database::insert('invoices'" in landing_repo
+    and "'payment_status' => 'pending'" in landing_repo
+    and "Database::tx(" in landing_repo,
+)
+check(
+    "Landing ordering needs no account and is rate limited",
+    "Session::csrfField" in landing_page
+    and "Security::rateLimit('landing_order:" in landing_page
+    and "01[3-9]" in landing_repo,
+)
+check(
+    "Landing page scripts obey the CSP (no inline handlers)",
+    "onclick=" not in landing_page
+    and "javascript:" not in landing_page
+    and "data-lp-qty" in landing_js
+    and "navigator.clipboard" in landing_js,
+)
+check(
+    "Landing page styling is self-contained and mobile first",
+    ".page-landing" in read("assets/css/landing.css")
+    and "@media (max-width: 560px)" in read("assets/css/landing.css")
+    and "landing.css" in landing_page,
+)
+check(
+    "Design polish layer ships and is bundled",
+    (ROOT / "assets/css/polish-v4.css").is_file()
+    and "polish-v4.css" in bundled_css
+    and ".product-card" in read("assets/css/polish-v4.css"),
+)
+check(
+    "Asset bundles are regenerated, not stale",
+    subprocess.run(
+        [sys.executable, "scripts/bundle_assets.py", "--check"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+    ).returncode == 0,
+)
 
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:

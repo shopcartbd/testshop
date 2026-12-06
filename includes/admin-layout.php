@@ -48,6 +48,7 @@ function admin_header(array $opts = []): void
         'Content' => [
             ['Homepage builder','/admin/homepage','homepage','grid'],
             ['Banners','/admin/banners','banners','image'],
+            ['Landing pages','/admin/landing-pages','landing-pages','external'],
             ['Pages','/admin/pages','pages','file'],
             ['Blog','/admin/blog','blog','edit'],
             ['Reviews','/admin/reviews','reviews','star'],

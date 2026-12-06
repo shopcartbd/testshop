@@ -9,6 +9,7 @@ use AllStore\Core\Request;
 $appName = (string)Config::get('app.name');
 $flashes = Session::flashes();
 ?></main>
+<?php if (empty($page['no_newsletter'])): ?>
 <section class="section" style="padding-top:0">
   <div class="container">
     <div class="newsletter" id="newsletter">
@@ -26,6 +27,7 @@ $flashes = Session::flashes();
     </div>
   </div>
 </section>
+<?php endif; ?>
 <footer class="site-footer" itemscope itemtype="https://schema.org/Organization">
   <meta itemprop="name" content="<?= Helpers::e($appName) ?>">
   <div class="container footer-top">
@@ -104,8 +106,6 @@ $flashes = Session::flashes();
     <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div>
   </div>
 </div>
-<script src="/assets/js/app.js?v=20261125a" defer></script>
-<script src="/assets/js/ui-v2.js?v=20261126a" defer></script>
-<script src="/assets/js/shop.js?v=20261126a" defer></script>
+<script src="/assets/min/site.min.js?v=<?= Helpers::e((string)(filemtime(APP_ROOT . '/assets/min/site.min.js') ?: '1')) ?>" defer></script>
 <?php foreach ((array)($page['extra_js'] ?? []) as $extraJs): ?><script src="<?= Helpers::e((string)$extraJs) ?>" defer></script><?php endforeach; ?>
 </body></html>

@@ -190,6 +190,13 @@
     reader.readAsText(file.slice(0, 4096));
   });
 
+  /* ------------------------------------------- destructive form confirmation */
+  qsa('form[data-confirm]').forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!window.confirm(form.dataset.confirm || 'Are you sure?')) event.preventDefault();
+    });
+  });
+
   /* ------------------------------------------------- generic copy-to-clipboard */
   qsa('[data-copy]').forEach(btn => {
     btn.addEventListener('click', async () => {
