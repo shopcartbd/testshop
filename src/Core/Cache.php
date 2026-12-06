@@ -26,6 +26,9 @@ final class Cache
     private static ?bool $usable = null;
     private static int $hits = 0;
     private static int $misses = 0;
+    /** Diagnostics: recent keys that missed or were forgotten. */
+    public static array $missKeys = [];
+    public static array $forgetKeys = [];
 
     public static function dir(): string
     {
@@ -90,6 +93,7 @@ final class Cache
         if (!self::enabled()) { return null; }
         $path = self::path(self::version() . '|' . $key);
         $raw = @file_get_contents($path);
+        if (count(self::$missKeys) < 4) { self::$missKeys[] = substr($key, 0, 40); }
         if ($raw === false || $raw === '') { self::$misses++; return null; }
         $entry = @unserialize($raw, ['allowed_classes' => false]);
         if (!is_array($entry) || !isset($entry['exp']) || (int)$entry['exp'] < time()) {
@@ -117,6 +121,7 @@ final class Cache
     /** Drop one entry (used when the row behind it is modified). */
     public static function forget(string $key): void
     {
+        if (count(self::$forgetKeys) < 4) { self::$forgetKeys[] = substr($key, 0, 40); }
         if (!self::enabled()) { return; }
         @unlink(self::path(self::version() . '|' . $key));
     }
