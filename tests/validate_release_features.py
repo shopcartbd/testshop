@@ -924,6 +924,35 @@ check(
     and "দোকানে যান" in landing_page,
 )
 check(
+    "A landing page order stores a full BD address the admin can read",
+    "LocationService::resolve('BD'" in landing_repo
+    and "'division_id' =>" in landing_repo
+    and "shipping_address' => $addressJson" in landing_repo
+    and "line1" in landing_repo,
+)
+check(
+    "Three payment choices on the landing page, including delivery charge only",
+    "cod_advance_enabled" in landing_repo
+    and "'cod_advance' : null" in landing_repo
+    and "due_later_cents" in landing_repo
+    and "cod_advance_enabled" in read("admin/landing-page-form.php"),
+)
+check(
+    "Delivery charge follows the division picked by the shopper",
+    "isInsideZone" in landing_js
+    and "BD30" in landing_js
+    and "Deliver" not in read("pages/landing.php")
+    and "data-lp-zone" in landing_page,
+)
+check(
+    "A guest can find an order again by number or phone",
+    "'/track' => 'pages/track.php'" in read("src/Core/Router.php")
+    and "OrderRepository::findByNumber" in read("pages/track.php")
+    and "customer_phone" in read("pages/track.php")
+    and "/track" in read("includes/lp-footer.php")
+    and "/track" in read("includes/footer.php"),
+)
+check(
     "One phone cannot flood the shop with orders (site-wide)",
     "class OrderGuard" in read("src/Services/OrderGuard.php")
     and "OrderGuard::assertAllowed" in landing_repo

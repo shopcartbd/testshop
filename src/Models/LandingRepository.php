@@ -9,6 +9,7 @@ use AllStore\Core\Database;
 use AllStore\Core\Helpers;
 use AllStore\Core\Logger;
 use AllStore\Core\Request;
+use AllStore\Services\LocationService;
 use AllStore\Services\ManualPayService;
 use AllStore\Services\NotificationService;
 use AllStore\Services\OrderGuard;
@@ -118,11 +119,12 @@ final class LandingRepository
         if ($compare > 0 && $compare <= $price) { $compare = 0; }
 
         $cod = !empty($in['cod_enabled']);
+        $codAdvance = !empty($in['cod_advance_enabled']);
         $nagad = !empty($in['nagad_enabled']);
         // bKash rides on the shop-wide manual-payment switch: if the merchant has
         // bKash off in settings, a page never advertises it.
         $bkash = !empty($in['bkash_enabled']) && (string)Helpers::setting('manual_pay_bkash_on', '0') === '1';
-        if (!$cod && !$nagad && !$bkash) { throw new AppException('ক্যাশ অন ডেলিভারি, Nagad বা বিকাশ — অন্তত একটা পেমেন্ট অপশন চালু রাখুন।', 422, ['payments' => 'অন্তত একটা']); }
+        if (!$cod && !$codAdvance && !$nagad && !$bkash) { throw new AppException('ক্যাশ অন ডেলিভারি, Nagad বা বিকাশ — অন্তত একটা পেমেন্ট অপশন চালু রাখুন।', 422, ['payments' => 'অন্তত একটা']); }
 
         $freeDelivery = !empty($in['free_delivery']);
         $inside = max(0, (int)($in['delivery_inside_cents'] ?? 0));
@@ -157,6 +159,7 @@ final class LandingRepository
             'options' => self::cleanOptions($in['options'] ?? []),
             'options_label' => mb_substr(trim((string)($in['options_label'] ?? '')) ?: 'সাইজ বেছে নিন', 0, 60),
             'cod_enabled' => $cod ? 1 : 0,
+            'cod_advance_enabled' => $codAdvance ? 1 : 0,
             'nagad_enabled' => $nagad ? 1 : 0,
             'bkash_enabled' => $bkash ? 1 : 0,
             'free_delivery' => $freeDelivery ? 1 : 0,
@@ -319,7 +322,7 @@ final class LandingRepository
             'id' => '', 'slug' => '', 'title' => '', 'badge' => '', 'headline' => '', 'subheadline' => '',
             'description' => '', 'price_cents' => 0, 'compare_cents' => 0, 'product_id' => '',
             'gallery' => [], 'features' => [], 'faq' => [], 'options' => [], 'options_label' => 'সাইজ বেছে নিন',
-            'cod_enabled' => 1, 'nagad_enabled' => 1, 'bkash_enabled' => 0, 'free_delivery' => 0,
+            'cod_enabled' => 1, 'cod_advance_enabled' => 1, 'nagad_enabled' => 1, 'bkash_enabled' => 0, 'free_delivery' => 0,
             'delivery_inside_cents' => 6000, 'delivery_outside_cents' => 12000,
             'expires_at' => '', 'duration_days' => 0,
             'delivery_note' => '', 'cta_label' => 'অর্ডার করুন',
@@ -351,6 +354,9 @@ final class LandingRepository
         $page['price_max_cents'] = max(0, (int)$page['price_cents'] + (int)$page['max_delta']);
         $page['payment_methods'] = array_values(array_filter([
             (int)$page['cod_enabled'] === 1 ? 'cod' : null,
+            ((int)($page['cod_advance_enabled'] ?? 0) === 1
+                && (int)($page['free_delivery'] ?? 0) !== 1
+                && max((int)$page['delivery_inside_cents'], (int)$page['delivery_outside_cents']) > 0) ? 'cod_advance' : null,
             (int)$page['nagad_enabled'] === 1 ? 'nagad' : null,
             ((int)($page['bkash_enabled'] ?? 0) === 1 && (string)Helpers::setting('manual_pay_bkash_on', '0') === '1') ? 'bkash' : null,
         ]));
@@ -423,11 +429,28 @@ final class LandingRepository
         $trx = mb_substr(preg_replace('/[^\w]/', '', (string)($in['trx_id'] ?? '')) ?? '', 0, 40);
         $area = (string)($in['area'] ?? '');
         $payMethod = strtolower(trim((string)($in['payment_method'] ?? '')));
+        $id = static function (string $key) use ($in): string {
+            $v = trim((string)($in[$key] ?? ''));
+            return preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $v) === 1 ? $v : '';
+        };
+        $resolved = LocationService::resolve('BD', $id('division_id'), $id('district_id'), $id('area_id'));
+        $loc = (array)($resolved['location'] ?? []);
+        $hasLocation = (string)($loc['area_id'] ?? '') !== '';
+
+        // Dhaka division is the "inside Dhaka" band (city thanas plus the
+        // Savar/Keraniganj/Gazipur belt); every other division is outside.
+        $zone = 'outside';
+        $divisionIds = [(string)($loc['division_id'] ?? ''), (string)($loc['division'] ?? ''), (string)($loc['division_en'] ?? '')];
+        foreach ($divisionIds as $d) {
+            if (in_array($d, ['BD30', 'ঢাকা', 'Dhaka'], true) || str_starts_with($d, 'Dhaka')) { $zone = 'inside'; break; }
+        }
+        $area = $zone;
 
         $errors = [];
         if (mb_strlen($name) < 2) { $errors['name'] = 'আপনার নাম লিখুন'; }
         if (preg_match('/^01[3-9]\d{8}$/', $phone) !== 1) { $errors['phone'] = '১১ ডিজিটের সঠিক মোবাইল নম্বর দিন (যেমন ০১৭…)'; }
         if (mb_strlen($address) < 8) { $errors['address'] = 'সম্পূর্ণ ঠিকানা লিখুন (বাসা/রোড, থানা, জেলা)'; }
+        if (!$hasLocation) { $errors['area_id'] = 'বিভাগ, জেলা ও থানা/উপজেলা বেছে নিন'; }
 
         // Option must be one the merchant offers — the delta is taken from the
         // stored page, never from the request.
@@ -443,20 +466,13 @@ final class LandingRepository
             $optionLabel = '';
         }
 
-        if (!in_array($area, ['inside', 'outside'], true)) {
-            if ((int)$page['free_delivery'] === 1 || ((int)$page['delivery_inside_cents'] === 0 && (int)$page['delivery_outside_cents'] === 0)) {
-                $area = 'inside';
-            } else {
-                $errors['area'] = 'ডেলিভারি এলাকা বেছে নিন';
-            }
-        }
-
         if (!in_array($payMethod, $page['payment_methods'], true)) {
             $payMethod = $page['payment_methods'][0] ?? 'cod';
             if ($payMethod === '') { throw new AppException('এই পেজে কোনো পেমেন্ট অপশন নেই।', 409); }
         }
         $isWallet = in_array($payMethod, ['nagad', 'bkash'], true);
-        if ($isWallet && $trx !== '' && preg_match('/^[A-Za-z0-9]{6,40}$/', $trx) !== 1) {
+        $isAdvance = $payMethod === 'cod_advance';
+        if (($isWallet || $isAdvance) && $trx !== '' && preg_match('/^[A-Za-z0-9]{6,40}$/', $trx) !== 1) {
             $errors['trx_id'] = 'TrxID ঠিক নেই (৬–৪০ অক্ষর/সংখ্যা)';
         }
 
@@ -470,6 +486,11 @@ final class LandingRepository
             $delivery = $area === 'outside' ? (int)$page['delivery_outside_cents'] : (int)$page['delivery_inside_cents'];
         }
         $total = $subtotal + $delivery;
+        // "Delivery charge only" needs a charge to collect; with free delivery it
+        // is simply a cash-on-delivery order.
+        if ($payMethod === 'cod_advance' && $delivery <= 0) { $payMethod = 'cod'; }
+        $isAdvance = $payMethod === 'cod_advance';
+        $isWallet = in_array($payMethod, ['nagad', 'bkash'], true);
 
         // One order per shopper per product, one phone cannot flood the shop.
         $productIds = (string)$page['product_id'] !== '' ? [(string)$page['product_id']] : [];
@@ -493,12 +514,31 @@ final class LandingRepository
         $email = 'landing-' . substr(preg_replace('/\D/', '', $phone), -11) . '@orders.local';
         $currency = (string)Config::get('app.currency');
         $wallet = ManualPayService::all();
+        // The admin order screen, courier sheets and invoices all read the address
+        // as JSON with these keys — a plain string left it blank in the admin.
+        $addressJson = Helpers::json([
+            'full_name' => $name, 'line1' => $address, 'line2' => '',
+            'city' => (string)($loc['area'] ?? ''), 'region' => trim((string)($loc['division'] ?? '') . ' / ' . (string)($loc['district'] ?? '')),
+            'postal_code' => '', 'country' => 'BD', 'phone' => $phone,
+            'division' => (string)($loc['division'] ?? ''), 'division_en' => (string)($loc['division_en'] ?? ''),
+            'district' => (string)($loc['district'] ?? ''), 'district_en' => (string)($loc['district_en'] ?? ''),
+            'area' => (string)($loc['area'] ?? ''), 'area_en' => (string)($loc['area_en'] ?? ''),
+            'area_type' => (string)($loc['area_type'] ?? ''),
+            'division_id' => (string)($loc['division_id'] ?? ''), 'district_id' => (string)($loc['district_id'] ?? ''),
+            'area_id' => (string)($loc['area_id'] ?? ''), 'zone' => $zone,
+        ]);
+        $areaText = trim(implode(', ', array_filter([
+            (string)($loc['area'] ?? ''), (string)($loc['district'] ?? ''), (string)($loc['division'] ?? ''),
+        ])));
 
         Database::tx(static function () use ($page, $orderId, $orderNumber, $now, $unit, $subtotal, $delivery, $total,
             $qty, $lineName, $image, $sku, $product, $optionLabel, $area, $payMethod, $trx, $name, $phone, $address,
-            $note, $email, $currency, $wallet): void {
-            // Wallet payments (Nagad / bKash) are paid in full up front; COD is not.
+            $note, $email, $currency, $wallet, $addressJson, $areaText, $zone, $loc): void {
+            // Nagad/bKash pay the full amount up front, "cod_advance" pays only
+            // the delivery charge, plain COD pays nothing until the door.
             $isWallet = in_array($payMethod, ['nagad', 'bkash'], true);
+            $isAdvance = $payMethod === 'cod_advance';
+            $paidNow = $isAdvance ? $delivery : ($isWallet ? $total : 0);
             if ($product) {
                 $affected = Database::exec(
                     "UPDATE products SET stock = stock - :q, sold_count = COALESCE(sold_count,0) + :q2, updated_at=:t
@@ -528,7 +568,7 @@ final class LandingRepository
                 'tax_cents' => 0, 'total_cents' => $total, 'coupon_id' => null, 'coupon_code' => null,
                 'currency' => $currency, 'customer_email' => $email,
                 'customer_phone' => $phone, 'customer_name' => $name,
-                'shipping_address' => $address, 'billing_address' => $address,
+                'shipping_address' => $addressJson, 'billing_address' => $addressJson,
                 'customer_note' => trim(($note !== '' ? $note . ' · ' : '') . 'Landing page: ' . $page['slug']),
                 'idempotency_key' => null, 'ip_address' => Request::ip(), 'user_agent' => Request::ua(),
                 'placed_at' => $now, 'created_at' => $now, 'updated_at' => $now,
@@ -540,7 +580,8 @@ final class LandingRepository
                 'name' => mb_substr($lineName, 0, 200), 'sku' => $sku, 'image_url' => $image,
                 'options' => Helpers::json([
                     '__landing_id' => $page['id'], '__landing_slug' => $page['slug'],
-                    'Option' => $optionLabel, 'Area' => $area === 'outside' ? 'ঢাকার বাইরে' : 'ঢাকার ভিতরে',
+                    'Option' => $optionLabel,
+                    'Area' => $areaText !== '' ? $areaText : ($zone === 'outside' ? 'ঢাকার বাইরে' : 'ঢাকার ভিতরে'),
                 ]),
                 'unit_price_cents' => $unit, 'quantity' => $qty, 'discount_cents' => 0, 'tax_cents' => 0,
                 'total_cents' => $subtotal, 'created_at' => $now,
@@ -553,15 +594,17 @@ final class LandingRepository
 
             Database::insert('payments', [
                 'id' => Helpers::uuid(), 'order_id' => $orderId,
-                'provider' => $isWallet ? $payMethod : 'cod', 'method' => $payMethod,
-                'status' => 'pending', 'amount_cents' => $total, 'currency' => $currency,
-                'transaction_ref' => ($isWallet && $trx !== '') ? $trx : null,
+                'provider' => $isWallet ? $payMethod : ($isAdvance ? 'cod_advance' : 'cod'),
+                'method' => $payMethod, 'status' => 'pending', 'amount_cents' => $paidNow, 'currency' => $currency,
+                'transaction_ref' => (($isWallet || $isAdvance) && $trx !== '') ? $trx : null,
                 'payload' => Helpers::json([
-                    'kind' => $isWallet ? 'full' : 'cod',
+                    'kind' => $isAdvance ? 'advance' : ($isWallet ? 'full' : 'cod'),
                     'wallet' => $isWallet ? $payMethod : '',
-                    'sender_number' => $isWallet ? $phone : '',
+                    'sender_number' => ($isWallet || $isAdvance) ? $phone : '',
                     'expected_total_cents' => $total,
+                    'due_later_cents' => $isAdvance ? max(0, $total - $delivery) : 0,
                     'receive_number' => $isWallet ? (string)($wallet[$payMethod . '_number'] ?? '') : '',
+                    'zone' => $zone,
                     'source' => 'landing', 'submitted_at' => $now,
                 ]),
                 'created_at' => $now, 'updated_at' => $now,
@@ -588,6 +631,9 @@ final class LandingRepository
         Logger::audit('landing.order', 'orders', $orderId, ['number' => $orderNumber, 'total_cents' => $total, 'method' => $payMethod]);
 
         return ['number' => $orderNumber, 'total_cents' => $total, 'order_id' => $orderId,
-            'payment' => $payMethod, 'delivery_cents' => $delivery, 'subtotal_cents' => $subtotal];
+            'payment' => $payMethod, 'delivery_cents' => $delivery, 'subtotal_cents' => $subtotal,
+            'due_later_cents' => $isAdvance ? max(0, $total - $delivery) : ($isWallet ? 0 : $total),
+            'paid_now_cents' => $isAdvance ? $delivery : ($isWallet ? $total : 0),
+            'zone' => $zone, 'area' => $areaText];
     }
 }

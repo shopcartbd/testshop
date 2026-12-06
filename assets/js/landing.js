@@ -31,7 +31,22 @@
   /* --------------------------------------------------------- totals + summary */
   var form = document.getElementById('lpForm');
   var qtyWrap = document.querySelector('[data-lp-qty]');
-  var areaSelect = form ? form.querySelector('select[name="area"]') : null;
+  var locWrap = document.querySelector('[data-lp-loc]');
+  var divisionSel = document.getElementById('lpDivision');
+  var districtSel = document.getElementById('lpDistrict');
+  var thanaSel = document.getElementById('lpThana');
+  var zoneNote = document.querySelector('[data-lp-zone]');
+  var areasByDistrict = null;          // lazily filled from /api/locations
+  var areasLoading = false;
+  // Keep every district option in memory: rebuilding the visible list must not
+  // throw away the other divisions' districts.
+  var allDistricts = districtSel
+    ? Array.prototype.slice.call(districtSel.options).filter(function (o) { return o.value !== ''; })
+        .map(function (o) {
+          return { value: o.value, division: o.getAttribute('data-division') || '', text: o.textContent };
+        })
+    : [];
+  var AREA_TYPES = { thana: 'থানা', upazila: 'উপজেলা', city: 'সিটি', union: 'ইউনিয়ন' };
   var optionInputs = form ? Array.prototype.slice.call(form.querySelectorAll('input[name="option"]')) : [];
 
   var base = form ? parseInt(form.getAttribute('data-base') || '0', 10) : 0;
@@ -58,15 +73,122 @@
     return n;
   }
 
+  /* Dhaka division is the "inside Dhaka" band — the server applies the same rule. */
+  function isInsideZone() {
+    if (!divisionSel || divisionSel.value === '') { return true; }
+    return divisionSel.value === 'BD30';
+  }
+
   function deliveryCents() {
     if (freeDelivery) { return 0; }
-    if (!areaSelect) { return insideCents; }
-    return areaSelect.value === 'outside' ? outsideCents : insideCents;
+    return isInsideZone() ? insideCents : outsideCents;
+  }
+
+  function paintZone() {
+    if (!zoneNote) { return; }
+    var chosen = divisionSel && divisionSel.value !== '' && districtSel && districtSel.value !== '';
+    if (!chosen) { zoneNote.hidden = true; return; }
+    var fee = deliveryCents();
+    var label = isInsideZone() ? 'ঢাকার ভিতরে' : 'ঢাকার বাইরে (সারা বাংলাদেশ)';
+    zoneNote.hidden = false;
+    zoneNote.textContent = label + ' · ডেলিভারি চার্জ ' + (fee > 0 ? money(fee) : 'ফ্রি');
+    zoneNote.className = 'lp-zone ' + (isInsideZone() ? 'is-inside' : 'is-outside');
+  }
+
+  function fillDistricts() {
+    if (!divisionSel || !districtSel) { return; }
+    var division = divisionSel.value;
+    var keep = districtSel.getAttribute('data-selected') || '';
+    districtSel.innerHTML = '<option value="">' + (division === '' ? 'আগে বিভাগ বেছে নিন' : 'জেলা বেছে নিন') + '</option>';
+    allDistricts.forEach(function (d) {
+      if (division === '' || d.division === division) {
+        var opt = document.createElement('option');
+        opt.value = d.value;
+        opt.textContent = d.text;
+        if (d.value === keep) { opt.selected = true; }
+        districtSel.appendChild(opt);
+      }
+    });
+    districtSel.disabled = division === '';
+    districtSel.removeAttribute('data-selected');
+  }
+
+  function loadAreas(districtId, done) {
+    if (areasByDistrict) { done(); return; }
+    if (areasLoading) { return; }
+    areasLoading = true;
+    fetch('/api/locations', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (payload) {
+        var data = (payload && payload.data) || {};
+        var map = {};
+        (data.divisions || []).forEach(function (d) {
+          (d.districts || []).forEach(function (x) { map[x.id] = x.areas || []; });
+        });
+        areasByDistrict = map;
+      })
+      .catch(function () { areasByDistrict = {}; })
+      .then(function () { areasLoading = false; done(); });
+  }
+
+  function fillAreas() {
+    if (!thanaSel || !districtSel) { return; }
+    var district = districtSel.value;
+    var keep = thanaSel.getAttribute('data-selected') || '';
+    if (district === '') {
+      thanaSel.innerHTML = '<option value="">আগে জেলা বেছে নিন</option>';
+      thanaSel.disabled = true;
+      paintZone();
+      return;
+    }
+    thanaSel.disabled = true;
+    thanaSel.innerHTML = '<option value="">লোড হচ্ছে…</option>';
+    loadAreas(district, function () {
+      var list = (areasByDistrict && areasByDistrict[district]) || [];
+      if (list.length === 0) {
+        thanaSel.innerHTML = '<option value="">এই জেলার থানা পাওয়া যায়নি</option>';
+        return;
+      }
+      thanaSel.innerHTML = '<option value="">থানা / উপজেলা বেছে নিন</option>';
+      // City thanas first (fastest delivery), then upazilas.
+      list = list.slice().sort(function (a, b) {
+        var rank = function (x) { return x === 'thana' ? 0 : (x === 'city' ? 0 : 1); };
+        return rank(a.type) - rank(b.type) || 0;
+      });
+      list.forEach(function (a) {
+        var opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = a.name;
+        if (a.id === keep) { opt.selected = true; }
+        thanaSel.appendChild(opt);
+      });
+      thanaSel.disabled = false;
+      thanaSel.removeAttribute('data-selected');
+      paintZone();
+    });
+  }
+
+  if (divisionSel) {
+    fillDistricts();
+    fillAreas();
+    divisionSel.addEventListener('change', function () {
+      fillDistricts();
+      fillAreas();
+      paintZone();
+      refresh();
+    });
+    districtSel.addEventListener('change', function () {
+      fillAreas();
+      paintZone();
+      refresh();
+    });
+    thanaSel.addEventListener('change', function () { paintZone(); refresh(); });
   }
 
   function setText(selector, value) {
-    var el = document.querySelector(selector);
-    if (el) { el.textContent = value; }
+    Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) {
+      el.textContent = value;
+    });
   }
 
   function refresh() {
@@ -81,6 +203,12 @@
     setText('[data-lp-delivery]', delivery > 0 ? money(delivery) : 'ফ্রি');
     setText('[data-lp-total]', money(total));
     setText('[data-lp-sticky-total]', money(total));
+    setText('[data-lp-advance-amount]', money(delivery));
+    var payMethodNow = 'cod';
+    (payInputs || []).forEach(function (i) { if (i.checked) { payMethodNow = i.value; } });
+    if (advanceBox) {
+      advanceBox.classList.toggle('lp-hidden', payMethodNow !== 'cod_advance');
+    }
   }
 
   if (qtyWrap) {
@@ -95,12 +223,12 @@
     });
     qtyWrap.addEventListener('input', refresh);
   }
-  if (areaSelect) { areaSelect.addEventListener('change', refresh); }
   optionInputs.forEach(function (input) { input.addEventListener('change', refresh); });
 
   /* -------------------------------------------------------- payment switching */
   var payInputs = form ? Array.prototype.slice.call(form.querySelectorAll('input[name="payment_method"]')) : [];
   var walletBoxes = Array.prototype.slice.call(document.querySelectorAll('[data-lp-wallet]'));
+  var advanceBox = document.querySelector('[data-lp-advance]');
   var trxField = document.querySelector('[data-lp-trx]');
   function refreshPayment() {
     var selected = 'cod';
@@ -108,6 +236,7 @@
     walletBoxes.forEach(function (box) {
       box.classList.toggle('lp-hidden', box.getAttribute('data-lp-wallet') !== selected);
     });
+    if (advanceBox) { advanceBox.classList.toggle('lp-hidden', selected !== 'cod_advance'); }
     if (trxField) { trxField.classList.toggle('lp-hidden', selected === 'cod'); }
   }
   payInputs.forEach(function (input) { input.addEventListener('change', refreshPayment); });

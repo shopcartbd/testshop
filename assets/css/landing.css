@@ -61,7 +61,7 @@ body.lp-body {
 
 /* -------------------------------------------------------------------- hero */
 .lp-hero { padding: 20px 0 8px; }
-.lp-hero-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: 22px; align-items: start; }
+.lp-hero-grid { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr); gap: 26px; align-items: start; }
 
 .lp-gallery { position: relative; }
 .lp-shot {
@@ -69,8 +69,19 @@ body.lp-body {
   box-shadow: 0 24px 60px -24px rgba(9, 38, 28, .35), 0 2px 6px rgba(9, 38, 28, .06);
   border: 1px solid rgba(12, 31, 24, .05);
 }
-.lp-shot img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.lp-shot img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
 .lp-shot-empty { display: grid; place-items: center; aspect-ratio: 1 / 1; color: #8a9a93; }
+/* The photo carries the sale: keep it big and let it breathe. */
+@media (min-width: 1001px) {
+  .lp-gallery { position: sticky; top: 84px; }
+  .lp-shot img { aspect-ratio: 5 / 5.4; }
+  .lp-thumb { width: 92px; height: 92px; }
+  .lp-thumb img { width: 100%; height: 100%; }
+}
+@media (min-width: 1281px) {
+  .lp-hero-grid { gap: 34px; }
+  .lp-shot img { aspect-ratio: 1 / 1.08; }
+}
 .lp-flag {
   position: absolute; top: 14px; left: 14px; z-index: 2;
   display: inline-flex; align-items: center; gap: 6px;
@@ -413,4 +424,28 @@ body.lp-body {
 .lp-copy-sm {
   width: auto; min-width: 180px; padding: 8px 12px; font-size: 15px;
   background: #fff; border-color: rgba(15, 107, 79, .35);
+}
+
+/* ------------------------------------------------- delivery area (BD cascade) */
+.lp-loc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lp-sublabel { display: block; font-size: 11.5px; font-weight: 600; color: #64756d; margin-bottom: 4px; letter-spacing: .01em; }
+.lp-loc .lp-select { width: 100%; font-size: 13.5px; padding: 10px 30px 10px 11px; }
+.lp-loc .lp-select:disabled { background: #f4f7f5; color: #93a09a; cursor: not-allowed; }
+.lp-zone {
+  margin: 9px 0 0; display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+  background: #eef7f2; color: #0d5c43; border: 1px solid #cfe8dc;
+}
+.lp-zone.is-outside { background: #fff5e8; color: #8a4b06; border-color: #f4dfbe; }
+.lp-zone[hidden] { display: none; }
+
+/* ------------------------------------------------------- delivery-charge-only */
+.lp-pay-hint[data-lp-advance] { background: #eef7f2; border-color: #cfe8dc; color: #0d5c43; }
+.lp-thanks-due {
+  margin: 14px 0 0; font-size: 13.5px; color: #33473f; background: #f6faf8;
+  border: 1px dashed #cfe8dc; border-radius: 12px; padding: 10px 14px;
+}
+
+@media (max-width: 720px) {
+  .lp-loc { grid-template-columns: 1fr; gap: 10px; }
 }

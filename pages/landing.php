@@ -9,6 +9,7 @@ use AllStore\Core\Response;
 use AllStore\Core\Security;
 use AllStore\Core\Session;
 use AllStore\Models\LandingRepository;
+use AllStore\Services\LocationService;
 use AllStore\Services\ManualPayService;
 use AllStore\Services\OrderGuard;
 
@@ -33,6 +34,14 @@ $nagadNumber = (string)($wallet['nagad_number'] ?? '');
 $bkashNumber = (string)($wallet['bkash_number'] ?? '');
 $walletNumbers = ['nagad' => $nagadNumber, 'bkash' => $bkashNumber];
 $walletNames = ['nagad' => 'Nagad', 'bkash' => 'বিকাশ'];
+$bd = LocationService::publicData();
+$districtParents = [];
+foreach ($bd['divisions'] as $d) {
+    foreach ($d['districts'] as $x) { $districtParents[$x['id']] = $d['id']; }
+}
+$selDivision = (string)($old['division_id'] ?? '');
+$selDistrict = (string)($old['district_id'] ?? '');
+$selArea = (string)($old['area_id'] ?? '');
 $currency = (string)Config::get('app.currency');
 
 /* -------------------------------------------------------------- expired offer */
@@ -79,7 +88,10 @@ if (Request::isPost()) {
         'option' => trim((string)Request::input('option', '')),
         'note' => trim((string)Request::input('note', '')),
         'trx_id' => trim((string)Request::input('trx_id', '')),
-        'area' => (string)Request::input('area', 'inside'),
+        'area' => (string)Request::input('area', ''),
+        'division_id' => (string)Request::input('division_id', ''),
+        'district_id' => (string)Request::input('district_id', ''),
+        'area_id' => (string)Request::input('area_id', ''),
         'payment_method' => (string)Request::input('payment_method', $paymentDefault),
     ];
     if (!Security::rateLimit('landing_order:' . Request::ip(), 10, 600, true)) {
@@ -159,6 +171,8 @@ if ($placed !== null) {
     echo '<span class="lp-thanks-ico">' . icon('check', 28) . '</span>';
     echo '<h1>ধন্যবাদ' . ($placed['name'] !== '' ? ', ' . Helpers::e((string)$placed['name']) : '') . '!</h1>';
     echo '<p class="lp-thanks-lead">আপনার অর্ডারটি পেয়েছি। আমরা শীঘ্রই ফোন করে কনফার্ম করব।</p>';
+    $paidNow = (int)($placed['paid_now_cents'] ?? 0);
+    $dueLater = (int)($placed['due_later_cents'] ?? 0);
     echo '<div class="lp-thanks-grid">';
     echo '<div><span>অর্ডার নম্বর</span><strong>' . Helpers::e((string)$placed['number']) . '</strong></div>';
     echo '<div><span>মোট</span><strong>' . Helpers::e(Helpers::money((int)$placed['total_cents'])) . '</strong></div>';
@@ -175,8 +189,13 @@ if ($placed !== null) {
         echo '<div class="lp-paybox"><h2>ক্যাশ অন ডেলিভারি</h2>';
         echo '<p>পণ্য হাতে পেয়ে টাকা পরিশোধ করবেন। ডেলিভারিম্যান আসার আগে আমরা ফোনে কনফার্ম করব।</p></div>';
     }
+    if ($dueLater > 0) {
+        echo '<p class="lp-thanks-due">' . ($paidNow > 0 ? 'এখন পাঠাতে হবে ' . Helpers::e(Helpers::money($paidNow)) . ' · ' : '')
+            . 'পণ্য হাতে পেয়ে বাকি ' . Helpers::e(Helpers::money($dueLater)) . ' টাকা দিবেন।</p>';
+    }
     echo '<div class="lp-thanks-actions">';
-    echo '<a class="lp-btn-primary" href="/">' . icon('arrow-right', 16) . 'দোকানে যান</a>';
+    echo '<a class="lp-btn-primary" href="/track?number=' . Helpers::e(rawurlencode((string)$placed['number'])) . '">' . icon('package', 16) . 'অর্ডার ট্র্যাক করুন</a>';
+    echo '<a class="lp-btn-ghost" href="/">দোকানে যান</a>';
     echo '<a class="lp-btn-ghost" href="' . Helpers::e($lp['public_url']) . '">আরেকটি অর্ডার</a>';
     echo '</div></div></div></section>';
     require APP_ROOT . '/includes/lp-footer.php';
@@ -298,17 +317,44 @@ if ($placed !== null) {
                 <button type="button" data-step="1" aria-label="বাড়ান">+</button>
               </div>
             </div>
-            <?php if ((int)$lp['free_delivery'] !== 1 && ((int)$lp['delivery_inside_cents'] > 0 || (int)$lp['delivery_outside_cents'] > 0)): ?>
-              <div>
-                <label for="lpArea">ডেলিভারি এলাকা <span class="req">*</span></label>
-                <select class="lp-select" id="lpArea" name="area">
-                  <option value="inside" <?= ($old['area'] ?? 'inside') === 'inside' ? 'selected' : '' ?>>ঢাকার ভিতরে — <?= Helpers::e(Helpers::money((int)$lp['delivery_inside_cents'])) ?></option>
-                  <option value="outside" <?= ($old['area'] ?? '') === 'outside' ? 'selected' : '' ?>>ঢাকার বাইরে — <?= Helpers::e(Helpers::money((int)$lp['delivery_outside_cents'])) ?></option>
-                </select>
-                <?php if (!empty($errors['area'])): ?><p class="lp-err"><?= Helpers::e((string)$errors['area']) ?></p><?php endif; ?>
-              </div>
-            <?php endif; ?>
           </div>
+        </div>
+
+        <div class="lp-field" data-lp-loc
+             data-inside="<?= (int)$lp['delivery_inside_cents'] ?>"
+             data-outside="<?= (int)$lp['delivery_outside_cents'] ?>"
+             data-free="<?= (int)$lp['free_delivery'] ?>"
+             data-dhaka="<?= Helpers::e((string)($districtParents['BD3026'] ?? 'BD30')) ?>">
+          <span class="lp-label">ডেলিভারি এলাকা <span class="req">*</span></span>
+          <div class="lp-loc">
+            <div>
+              <label for="lpDivision" class="lp-sublabel">বিভাগ</label>
+              <select class="lp-select" id="lpDivision" name="division_id" data-selected="<?= Helpers::e($selDivision) ?>" required>
+                <option value="">বিভাগ বেছে নিন</option>
+                <?php foreach ($bd['divisions'] as $d): ?>
+                  <option value="<?= Helpers::e($d['id']) ?>" <?= $selDivision === $d['id'] ? 'selected' : '' ?>><?= Helpers::e($d['name']) ?><?= $d['id'] === 'BD30' ? ' · ভিতরে' : '' ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div>
+              <label for="lpDistrict" class="lp-sublabel">জেলা</label>
+              <select class="lp-select" id="lpDistrict" name="district_id" data-selected="<?= Helpers::e($selDistrict) ?>" required>
+                <option value="">আগে বিভাগ বেছে নিন</option>
+                <?php foreach ($bd['divisions'] as $d): foreach ($d['districts'] as $x): ?>
+                  <option value="<?= Helpers::e($x['id']) ?>" data-division="<?= Helpers::e($d['id']) ?>" <?= $selDistrict === $x['id'] ? 'selected' : '' ?>><?= Helpers::e($x['name']) ?></option>
+                <?php endforeach; endforeach; ?>
+              </select>
+            </div>
+            <div>
+              <label for="lpThana" class="lp-sublabel">থানা / উপজেলা</label>
+              <select class="lp-select" id="lpThana" name="area_id" data-selected="<?= Helpers::e($selArea) ?>" required>
+                <option value="">আগে জেলা বেছে নিন</option>
+              </select>
+            </div>
+          </div>
+          <p class="lp-zone" data-lp-zone hidden></p>
+          <?php if (!empty($errors['area_id'])): ?><p class="lp-err"><?= Helpers::e((string)$errors['area_id']) ?></p><?php endif; ?>
+          <?php if (!empty($errors['area'])): ?><p class="lp-err"><?= Helpers::e((string)$errors['area']) ?></p><?php endif; ?>
         </div>
 
         <div class="lp-field">
@@ -320,16 +366,28 @@ if ($placed !== null) {
                 <span><strong>ক্যাশ অন ডেলিভারি</strong><small>পণ্য হাতে পেয়ে টাকা দিন</small></span>
               </label>
             <?php endif; ?>
+            <?php if (in_array('cod_advance', $lp['payment_methods'], true)): ?>
+              <label class="lp-pay-option">
+                <input type="radio" name="payment_method" value="cod_advance" <?= ($old['payment_method'] ?? '') === 'cod_advance' ? 'checked' : '' ?>>
+                <span><strong>শুধু ডেলিভারি চার্জ অ্যাডভান্স</strong><small>এখন শুধু ডেলিভারি চার্জ পাঠান, বাকি টাকা পণ্য হাতে পেয়ে</small></span>
+              </label>
+            <?php endif; ?>
             <?php foreach ($lp['payment_methods'] as $method): ?>
-              <?php if ($method === 'cod') { continue; } ?>
+              <?php if ($method === 'cod' || $method === 'cod_advance') { continue; } ?>
               <label class="lp-pay-option">
                 <input type="radio" name="payment_method" value="<?= Helpers::e($method) ?>" <?= ($old['payment_method'] ?? '') === $method ? 'checked' : '' ?>>
-                <span><strong><?= Helpers::e($walletNames[$method]) ?> — ফুল পেমেন্ট</strong><small>সেন্ড মানি করে অর্ডার কনফার্ম করুন</small></span>
+                <span><strong><?= Helpers::e($walletNames[$method]) ?> — পুরো পেমেন্ট</strong><small>পুরো টাকা এখনই সেন্ড মানি করুন</small></span>
               </label>
             <?php endforeach; ?>
           </div>
+          <?php if (in_array('cod_advance', $lp['payment_methods'], true)): ?>
+            <div class="lp-pay-hint lp-hidden" data-lp-advance>
+              <?= icon('wallet', 13) ?>
+              <span>এখন শুধু <b data-lp-advance-amount><?= Helpers::e(Helpers::money((int)$lp['delivery_inside_cents'])) ?></b> ডেলিভারি চার্জ পাঠাবেন (Nagad/বিকাশ যেকোনোটা), বাকিটা পণ্য হাতে পেয়ে।</span>
+            </div>
+          <?php endif; ?>
           <?php foreach ($lp['payment_methods'] as $method): ?>
-            <?php if ($method === 'cod') { continue; } ?>
+            <?php if ($method === 'cod' || $method === 'cod_advance') { continue; } ?>
             <div class="lp-pay-hint lp-hidden" data-lp-wallet="<?= Helpers::e($method) ?>">
               <?= icon('phone', 13) ?>
               <span><?= Helpers::e($walletNames[$method]) ?>-এ নিচের নম্বরে <b data-lp-total><?= Helpers::e(Helpers::money($price)) ?></b> সেন্ড মানি করুন (Personal), তারপর TrxID লিখুন — না পারলে পরে ফোনেও জানাতে পারবেন।</span>
@@ -412,7 +470,7 @@ if ($placed !== null) {
       <ul class="lp-side-list">
         <li><?= icon('truck', 15) ?><span><?= Helpers::e($lp['delivery_note'] !== '' ? $lp['delivery_note'] : 'ঢাকায় ১–২ দিন, ঢাকার বাইরে ২–৪ দিন') ?></span></li>
         <li><?= icon('banknote', 15) ?><span>ডেলিভারি চার্জ: ঢাকায় <?= Helpers::e(Helpers::money((int)$lp['delivery_inside_cents'])) ?>, বাইরে <?= Helpers::e(Helpers::money((int)$lp['delivery_outside_cents'])) ?><?= (int)$lp['free_delivery'] === 1 ? ' (এখন ফ্রি!)' : '' ?></span></li>
-        <li><?= icon('credit-card', 15) ?><span>পেমেন্ট: <?= (int)$lp['cod_enabled'] === 1 ? 'ক্যাশ অন ডেলিভারি' : '' ?><?= ((int)$lp['cod_enabled'] === 1 && (int)$lp['nagad_enabled'] === 1) ? ' · ' : '' ?><?= in_array('nagad', $lp['payment_methods'], true) ? 'Nagad' : '' ?><?= in_array('bkash', $lp['payment_methods'], true) ? (in_array('nagad', $lp['payment_methods'], true) ? '/বিকাশ' : 'বিকাশ') : '' ?><?= (in_array('nagad', $lp['payment_methods'], true) || in_array('bkash', $lp['payment_methods'], true)) ? ' ফুল পেমেন্ট' : '' ?></span></li>
+        <li><?= icon('credit-card', 15) ?><span>পেমেন্ট: <?= (int)$lp['cod_enabled'] === 1 ? 'ক্যাশ অন ডেলিভারি' : '' ?><?= (int)$lp['cod_enabled'] === 1 && in_array('cod_advance', $lp['payment_methods'], true) ? ' · শুধু ডেলিভারি চার্জ' : '' ?><?= ((int)$lp['cod_enabled'] === 1 && (int)$lp['nagad_enabled'] === 1) ? ' · ' : '' ?><?= in_array('nagad', $lp['payment_methods'], true) ? 'Nagad' : '' ?><?= in_array('bkash', $lp['payment_methods'], true) ? (in_array('nagad', $lp['payment_methods'], true) ? '/বিকাশ' : 'বিকাশ') : '' ?><?= (in_array('nagad', $lp['payment_methods'], true) || in_array('bkash', $lp['payment_methods'], true)) ? ' ফুল পেমেন্ট' : '' ?></span></li>
         <li><?= icon('rotate', 15) ?><span>পণ্য ভুল বা ক্ষতিগ্রস্ত হলে রিটার্ন/এক্সচেঞ্জ</span></li>
       </ul>
       <p class="lp-side-note">অর্ডার করার পর আমাদের টিম ফোন করে কনফার্ম করবে — তারপরই কুরিয়ারে যাবে।</p>

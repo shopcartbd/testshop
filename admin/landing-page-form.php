@@ -43,6 +43,7 @@ if (Request::isPost()) {
         'cod_enabled' => !empty(Request::input('cod_enabled')),
         'nagad_enabled' => !empty(Request::input('nagad_enabled')),
         'bkash_enabled' => !empty(Request::input('bkash_enabled')),
+        'cod_advance_enabled' => !empty(Request::input('cod_advance_enabled')),
         'free_delivery' => !empty(Request::input('free_delivery')),
         'delivery_inside_cents' => (int)round(((float)Request::input('delivery_inside', 0)) * 100),
         'delivery_outside_cents' => (int)round(((float)Request::input('delivery_outside', 0)) * 100),
@@ -196,6 +197,7 @@ echo '</div>';
 echo '<div class="card card-pad" style="margin-bottom:16px"><h3 class="lp-admin-h">৪ · পেমেন্ট ও ডেলিভারি</h3>';
 echo '<div class="field"><span class="lp-label-strong">পেমেন্ট অপশন</span>';
 echo '<label class="checkbox"><input type="checkbox" name="cod_enabled" value="1"' . ((int)$page['cod_enabled'] === 1 ? ' checked' : '') . '><span>ক্যাশ অন ডেলিভারি চালু</span></label>';
+echo '<label class="checkbox"><input type="checkbox" name="cod_advance_enabled" value="1"' . ((int)$page['cod_advance_enabled'] === 1 ? ' checked' : '') . '><span>শুধু ডেলিভারি চার্জ অ্যাডভান্স (Nagad/বিকাশে) — বাকি টাকা পণ্য হাতে পেয়ে</span></label>';
 echo '<label class="checkbox"><input type="checkbox" name="nagad_enabled" value="1"' . ((int)$page['nagad_enabled'] === 1 ? ' checked' : '') . '><span>Nagad ফুল পেমেন্ট চালু (মেইন সাইটের Nagad নম্বর ব্যবহার হবে)</span></label>';
 echo '<label class="checkbox"><input type="checkbox" name="bkash_enabled" value="1"' . ((int)$page['bkash_enabled'] === 1 ? ' checked' : '') . '><span>বিকাশ (bKash) ফুল পেমেন্ট চালু — সাইট সেটিংসে বিকাশ বন্ধ থাকলে এটি দেখাবে না</span></label>';
 if (!empty($errors['payments'])) { echo '<p class="field-error">' . Helpers::e((string)$errors['payments']) . '</p>'; }
@@ -206,6 +208,7 @@ echo '<div class="field"><label for="f-inside">ঢাকার ভিতরে �
 echo '<div class="field"><label for="f-outside">ঢাকার বাইরে চার্জ (৳)</label><input class="input" id="f-outside" name="delivery_outside" type="number" step="1" min="0" value="' . Helpers::e(number_format($page['delivery_outside_cents'] / 100, 0, '.', '')) . '"></div>';
 echo '</div>';
 echo '<div class="admin-grid-2" style="gap:12px">';
+echo '<p class="text-subtle" style="font-size:12px;margin:-2px 0 10px">কাস্টমার অর্ডারের সময় বিভাগ → জেলা → থানা/উপজেলা বেছে নেবে; ঢাকা ডিভিশন হলে “ঢাকার ভিতরে” চার্জ, বাকি সব ডিভিশনে “ঢাকার বাইরে” চার্জ অটো বসবে।</p>';
 echo '<div class="field"><label for="f-delivery">ডেলিভারি নোট</label><input class="input" id="f-delivery" name="delivery_note" value="' . Helpers::e($page['delivery_note']) . '" maxlength="120" placeholder="ঢাকায় ১–২ দিন, বাইরে ২–৪ দিন"></div>';
 echo '<div class="field"><label for="f-phone">ফোন নম্বর</label><input class="input" id="f-phone" name="phone" value="' . Helpers::e($page['phone']) . '" maxlength="24" placeholder="01XXXXXXXXX"></div>';
 echo '</div>';

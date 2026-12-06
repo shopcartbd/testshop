@@ -27,6 +27,8 @@ final class Router
         '/faq' => 'pages/faq.php',
         '/blog' => 'pages/blog.php',
         '/lp/{slug}' => 'pages/landing.php',
+        '/track' => 'pages/track.php',
+        '/track/{number}' => 'pages/track.php',
         '/blog/{slug}' => 'pages/blog-post.php',
         '/privacy-policy' => 'pages/privacy.php',
         '/terms' => 'pages/terms.php',

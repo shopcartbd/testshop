@@ -28,6 +28,7 @@ $jsV = (string)(is_file($jsPath) ? filemtime($jsPath) : '1');
         <a href="/return-refund-policy">রিটার্ন ও রিফান্ড</a>
         <a href="/shipping-policy">ডেলিভারি নীতি</a>
         <a href="/privacy-policy">প্রাইভেসি</a>
+        <a href="/track">অর্ডার ট্র্যাক</a>
         <a href="/contact">যোগাযোগ</a>
       </div>
       <div class="lp-foot-help">
