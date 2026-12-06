@@ -142,6 +142,21 @@ final class Database
      * minute share one round trip, and a campaign that just ended stops showing
      * within seconds.
      */
+    /** Which database this process is talking to — part of every cache key. */
+    private static function fingerprint(): string
+    {
+        static $fp = null;
+        if ($fp !== null) { return $fp; }
+        $c = Config::get('db');
+        $fp = hash('sha256', implode('|', [
+            (string)($c['driver'] ?? 'local'),
+            (string)($c['dsn'] ?? ''),
+            (string)($c['user'] ?? ''),
+            (string)($c['sqlite_path'] ?? ''),
+        ]));
+        return $fp;
+    }
+
     private static function cacheKey(string $sql, array $params): array
     {
         $normalized = [];
@@ -156,7 +171,11 @@ final class Database
         }
         $ttl = (int)Config::get('cache.query_ttl', 180);
         if ($clocked) { $ttl = min($ttl, 45); }
-        return ['q:' . hash('sha256', preg_replace('/\s+/', ' ', $sql) . '|' . serialize($normalized)), $ttl];
+        // The cache lives on disk, so the database must be part of the key: a
+        // local run and a production run (or two shops on one host) would
+        // otherwise read each other's cached rows.
+        $fingerprint = self::fingerprint();
+        return ['q:' . hash('sha256', $fingerprint . '|' . preg_replace('/\s+/', ' ', $sql) . '|' . serialize($normalized)), $ttl];
     }
 
     public static function all(string $sql, array $params = []): array
