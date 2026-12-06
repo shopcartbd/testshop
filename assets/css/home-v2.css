@@ -348,3 +348,33 @@ html.js-reveal .page-home [data-reveal].is-in { opacity: 1; transform: none; }
     font-size: .72rem;
   }
 }
+
+/* phones: the fact strip is a compact, fully visible row of three.
+   Scrolling cards were clipped mid-word at the screen edge, which reads as a
+   broken layout rather than a hint of more content. */
+@media (max-width: 640px) {
+  .shop-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    scroll-snap-type: none;
+    padding-bottom: 0;
+  }
+  .shop-bar-item {
+    flex: none;
+    max-width: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 11px 6px;
+    text-align: center;
+    border-radius: 12px;
+  }
+  .shop-bar-item span:last-child { align-items: center; }
+  .shop-bar-item strong { font-size: .71rem; line-height: 1.3; letter-spacing: 0; }
+  .shop-bar-item em { display: none; }
+  .shop-bar-ico { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px; }
+  .shop-bar-ico svg { width: 15px; height: 15px; }
+}
