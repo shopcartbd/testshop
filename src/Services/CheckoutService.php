@@ -13,6 +13,7 @@ use AllStore\Core\AppException;
 use AllStore\Core\Config;
 use AllStore\Models\CatalogRepository;
 use AllStore\Models\CustomerRepository;
+use AllStore\Services\OrderGuard;
 
 /**
  * Transaction-safe order creation. Prices, coupon, stock, shipping and tax are
@@ -174,6 +175,12 @@ final class CheckoutService
         $saveAddress = Auth::id() !== null && !empty($in['save_address']) && $needsShipping;
         $addressInput = ['label'=>'Checkout','full_name'=>$name,'phone'=>$phone,'line1'=>$line1,'line2'=>$line2,
             'city'=>$city,'region'=>$region,'postal_code'=>$postal,'country'=>$country,'is_default_shipping'=>1];
+        // Same abuse rules as the landing pages: one phone cannot flood the shop.
+        OrderGuard::assertAllowed($phone, array_values(array_filter(array_map(
+            static fn (array $it): string => (string)($it['product_id'] ?? ''),
+            $items
+        ))), 'checkout');
+
         $orderId = Helpers::uuid();
         $orderNumber = self::uniqueOrderNumber();
 

@@ -101,6 +101,7 @@ final class Router
         '/admin/visitors' => 'admin/visitors.php',
         '/admin/pages' => 'admin/pages.php',
         '/admin/landing-pages' => 'admin/landing-pages.php',
+        '/admin/order-limits' => 'admin/order-limits.php',
         '/admin/landing-pages/new' => 'admin/landing-page-form.php',
         '/admin/landing-pages/{id}' => 'admin/landing-page-form.php',
         '/admin/blog' => 'admin/blog.php',

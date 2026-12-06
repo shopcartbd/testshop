@@ -845,7 +845,11 @@ check(
     "A landing-page link renders as its own public route",
     "'/lp/{slug}' => 'pages/landing.php'" in read("src/Core/Router.php")
     and "LandingRepository::findBySlug" in landing_page
-    and "no_newsletter" in landing_page,
+    # a focused page: its own header/footer, no storefront menu or newsletter
+    and "includes/lp-header.php" in landing_page
+    and "includes/lp-footer.php" in landing_page
+    and "includes/header.php" not in landing_page
+    and "includes/footer.php" not in landing_page,
 )
 check(
     "The admin can create, edit and share a landing page",
@@ -885,10 +889,54 @@ check(
     and "navigator.clipboard" in landing_js,
 )
 check(
+    "A landing page can take an order without any login",
+    "placeOrder" in landing_page
+    and "Session::csrfField" in landing_page
+    and "'user_id' => Auth::id()" in landing_repo
+    and "guest_email" in landing_repo,
+)
+check(
+    "Sizes accept commas and per-size price deltas",
+    "explode(',', " in landing_repo
+    and "'delta_cents'" in landing_repo
+    and "data-delta" in landing_page
+    and "currentDelta" in landing_js,
+)
+check(
+    "Each landing page carries its own payment, delivery and expiry settings",
+    "cod_enabled" in landing_repo and "nagad_enabled" in landing_repo
+    and "delivery_inside_cents" in landing_repo and "delivery_outside_cents" in landing_repo
+    and "free_delivery" in landing_repo
+    and "isExpired" in landing_repo
+    and "has_timer" in landing_page and "data-lp-countdown" in landing_page,
+)
+check(
+    "An expired offer shows a notice and sends the shopper to the shop",
+    "lp-expired" in landing_page
+    and "LandingRepository::homeFor" in landing_page
+    and "দোকানে যান" in landing_page,
+)
+check(
+    "One phone cannot flood the shop with orders (site-wide)",
+    "class OrderGuard" in read("src/Services/OrderGuard.php")
+    and "OrderGuard::assertAllowed" in landing_repo
+    and "OrderGuard::assertAllowed" in read("src/Services/CheckoutService.php")
+    and "order_limit_phone_max" in read("src/Services/OrderGuard.php")
+    and "/admin/order-limits" in read("src/Core/Router.php"),
+)
+check(
+    "Bots are filtered without breaking a real shopper",
+    "assertHuman" in landing_page
+    and "form_started" in landing_page
+    and "website" in read("src/Services/OrderGuard.php"),
+)
+
+check(
     "Landing page styling is self-contained and mobile first",
-    ".page-landing" in read("assets/css/landing.css")
+    "body.lp-body" in read("assets/css/landing.css")
     and "@media (max-width: 560px)" in read("assets/css/landing.css")
-    and "landing.css" in landing_page,
+    and "landing.css" in read("includes/lp-header.php")
+    and "assets/css/app.css" not in read("includes/lp-header.php"),
 )
 check(
     "Design polish layer ships and is bundled",

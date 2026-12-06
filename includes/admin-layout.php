@@ -35,6 +35,7 @@ function admin_header(array $opts = []): void
         ],
         'Sales' => [
             ['Orders','/admin/orders','orders','cart'],
+            ['Order limits','/admin/order-limits','order-limits','shield'],
             ['Customers','/admin/customers','customers','users'],
             ['Coupons','/admin/coupons','coupons','tag'],
             ['Promotions','/admin/promotions','promotions','percent'],
