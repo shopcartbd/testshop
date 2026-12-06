@@ -24,7 +24,7 @@ if (Request::isPost()) {
     $error = (string)$r['message'];
 }
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Administrator sign in · <?= Helpers::e((string)Config::get('app.name')) ?></title>
-<link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/tokens.css"><link rel="stylesheet" href="/assets/css/app.css"></head>
+<link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/tokens.css"><link rel="stylesheet" href="/assets/css/app.css"><link rel="stylesheet" href="/assets/css/responsive.css"></head>
 <body class="admin-login"><main class="auth-wrap" style="margin:7vh auto;max-width:920px"><div class="auth-art"><img src="/assets/img/hero-marketplace.jpg" alt=""><div class="art-overlay"><div><span class="eyebrow" style="color:#cfe6dc">Admin panel</span><h3>Run your store</h3><p style="font-size:13px;color:#dbe5e1;margin-top:8px">Products, orders and customers in one place.</p></div></div></div>
 <div class="auth-panel"><span class="eyebrow"><?= Helpers::e((string)Config::get('app.name')) ?></span><h1 style="margin-top:8px">Admin sign in</h1><p class="text-muted" style="font-size:13px;margin-bottom:22px">Sign in with your admin email and password.</p>
 <?php if ($error !== ''): ?><div class="alert alert-error"><?= icon('alert',16) ?><span><?= Helpers::e($error) ?></span></div><?php endif; ?>
