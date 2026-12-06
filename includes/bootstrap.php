@@ -37,6 +37,41 @@ try {
         header('Retry-After: 120');
         header('Cache-Control: no-store');
     }
+    // /api/health must stay answerable even when the app cannot boot: it is the
+    // only way the owner can see *why* without shell access. It exposes names and
+    // hosts only — never a password, a key or a full DSN.
+    $bootPath = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    if (str_starts_with($bootPath, '/api/')) {
+        $raw = (string)(getenv('SUPABASE_DB_URL') ?: getenv('DATABASE_URL') ?: getenv('POSTGRES_URL') ?: '');
+        $parts = $raw !== '' ? parse_url($raw) : null;
+        $isHealth = $bootPath === '/api/health' || $bootPath === '/api/health/';
+        $payload = [
+            'success' => false,
+            'message' => $isHealth ? 'Service cannot start.' : 'Service is unavailable right now.',
+            'data' => [
+                'status' => 'boot_failed',
+                'path' => $bootPath,
+            ] + ($isHealth ? [
+                'boot_error' => $bootError->getMessage(),
+                'app_env' => (string)(getenv('APP_ENV') ?: '(unset)'),
+                'app_key_present' => trim((string)getenv('APP_KEY')) !== '',
+                'db_driver' => (string)(getenv('DB_DRIVER') ?: '(unset)'),
+                'db_pool_mode' => (string)(getenv('DB_POOL_MODE') ?: '(unset)'),
+                'dsn_present' => $raw !== '',
+                'dsn_scheme' => is_array($parts) ? (string)($parts['scheme'] ?? '') : '',
+                'dsn_host' => is_array($parts) ? (string)($parts['host'] ?? '') : '',
+                'dsn_port' => is_array($parts) ? (int)($parts['port'] ?? 0) : 0,
+                'dsn_user' => is_array($parts) ? (string)($parts['user'] ?? '') : '',
+                'dsn_password_present' => is_array($parts) && (string)($parts['pass'] ?? '') !== '',
+            ] : []),
+        ];
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+        }
+        echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $busy = preg_match('/too many clients|remaining connection slots|connection.*refused|08006|53300/i', $bootError->getMessage()) === 1;
     $hint = $busy
         ? 'The database is out of free connections right now.'
