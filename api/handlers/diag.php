@@ -92,4 +92,66 @@ Database::run('SELECT count(*) FROM products')->fetchColumn();
 $out['app_count_products_ms'] = $ms($a, $t());
 $out['app_queries_before_boot_query'] = Database::$queries;
 
+// Where does the time go: is it DNS, TCP, the pooler, or the whole network?
+$probe = static function (string $host, int $port, float $timeout = 5.0): array {
+    $t0 = microtime(true);
+    $fp = @fsockopen($host, $port, $errno, $errstr, $timeout);
+    $ms = round((microtime(true) - $t0) * 1000.0, 1);
+    if (is_resource($fp)) { fclose($fp); return ['ms' => $ms, 'ok' => true]; }
+    return ['ms' => $ms, 'ok' => false, 'error' => $errstr !== '' ? $errstr : (string)$errno];
+};
+$poolPort = preg_match('/port=(\d+)/i', $dsn, $pm) === 1 ? (int)$pm[1] : 5432;
+$out['pooler_port'] = $poolPort;
+$out['tcp_pooler'] = $probe($host, $poolPort);
+
+// Direct (session-mode) connection to the database host, bypassing Supavisor.
+$dbHost = '';
+if (preg_match('/\.([a-z]{20})$/', (string)Config::get('db.user'), $um) === 1) {
+    $dbHost = 'db.' . $um[1] . '.supabase.co';
+} elseif (preg_match('#/([a-z]{20})\.supabase\.co#', $dsn . ' ' . (string)Config::get('supabase.url'), $dm) === 1) {
+    $dbHost = 'db.' . $dm[1] . '.supabase.co';
+} elseif (($ref = (string)getenv('SUPABASE_PROJECT_REF')) !== '') {
+    $dbHost = 'db.' . $ref . '.supabase.co';
+}
+if ($dbHost !== '') {
+    $out['direct_host'] = $dbHost;
+    $out['tcp_direct_5432'] = $probe($dbHost, 5432);
+    try {
+        $directDsn = 'pgsql:host=' . $dbHost . ';port=5432;dbname=postgres;sslmode=require';
+        $a = $t();
+        $direct = new PDO($directDsn, (string)Config::get('db.user'), (string)Config::get('db.password'), [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_TIMEOUT => 8,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+        $out['direct_connect_ms'] = $ms($a, $t());
+        $rtt = [];
+        for ($i = 0; $i < 3; $i++) {
+            $a = $t();
+            $direct->query('SELECT 1')->fetchColumn();
+            $rtt[] = $ms($a, $t());
+        }
+        $out['direct_select1_ms'] = $rtt;
+        $direct = null;
+    } catch (\Throwable $e) {
+        $out['direct_error'] = substr($e->getMessage(), 0, 180);
+    }
+}
+
+// Plain HTTPS round trips from this server, to judge general egress latency.
+$http = static function (string $url): array {
+    if (!function_exists('curl_init')) { return ['ms' => -1, 'error' => 'no curl']; }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_NOBODY => false]);
+    $a = microtime(true);
+    curl_exec($ch);
+    $ms = round((microtime(true) - $a) * 1000.0, 1);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    return ['ms' => $ms, 'code' => $code, 'error' => $err !== '' ? $err : null];
+};
+$out['https_google'] = $http('https://www.google.com/generate_204');
+$out['https_supabase_rest'] = $http('https://uwoleipgiwwthiihjerb.supabase.co/rest/v1/');
+
 Response::ok('Diagnostics', $out);
