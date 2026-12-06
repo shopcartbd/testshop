@@ -32,6 +32,9 @@ final class Database
             // (5432) uses native prepares.
             $opts[PDO::ATTR_EMULATE_PREPARES] = ($c['pool_mode'] === 'transaction');
             $opts[PDO::ATTR_PERSISTENT] = false;
+            // Without a bound, a saturated pooler leaves the worker hanging until
+            // the OS gives up and every PHP worker is stuck on a dead connect.
+            $opts[PDO::ATTR_TIMEOUT] = 10;
             self::$pdo = new PDO($c['dsn'], $c['user'], $c['password'], $opts);
             // Do not issue session-level SET/RESET here: Supabase's transaction
             // pooler (port 6543) discards session state between transactions.

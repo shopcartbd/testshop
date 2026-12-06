@@ -23,7 +23,42 @@ use AllStore\Core\AppException;
 use AllStore\Core\Request;
 
 Env::load(APP_ROOT . '/.env');
-Config::init();
+try {
+    Config::init();
+} catch (\Throwable $bootError) {
+    // Nothing below can run without configuration, so this is the only place a
+    // bootstrap failure can be reported. Without this guard a bad DSN or an
+    // exhausted database pool produced an empty 500: no status text, no hint,
+    // nothing in the browser for the owner to act on.
+    error_log('allstore.boot_failure: ' . $bootError->getMessage());
+    if (!headers_sent()) {
+        http_response_code(503);
+        header('Content-Type: text/html; charset=utf-8');
+        header('Retry-After: 120');
+        header('Cache-Control: no-store');
+    }
+    $busy = preg_match('/too many clients|remaining connection slots|connection.*refused|08006|53300/i', $bootError->getMessage()) === 1;
+    $hint = $busy
+        ? 'The database is out of free connections right now.'
+        : 'We could not reach the database.';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+       . '<title>Back in a moment · AllStore</title><style>'
+       . ':root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;'
+       . 'font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f4;color:#10221d}'
+       . '.card{max-width:520px;margin:24px;padding:36px 32px;background:#fff;border:1px solid #e2e8e4;border-radius:20px;'
+       . 'box-shadow:0 12px 32px rgba(16,34,29,.07);text-align:center}'
+       . 'h1{font-size:26px;margin:0 0 10px;letter-spacing:-.01em}p{margin:0 0 8px;color:#4a5a55}'
+       . '.badge{display:inline-block;margin-bottom:18px;padding:6px 14px;border-radius:999px;background:#eaf6f0;'
+       . 'color:#0f7b4f;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}'
+       . 'a{display:inline-block;margin-top:22px;padding:12px 22px;border-radius:12px;background:#17805c;color:#fff;'
+       . 'text-decoration:none;font-weight:600}@media(prefers-color-scheme:dark){body{background:#0d1513;color:#e8efec}'
+       . '.card{background:#121c19;border-color:#1f2b27}p{color:#a8b8b2}}'
+       . '</style></head><body><main class="card"><span class="badge">Quick pause</span>'
+       . '<h1>The shop is catching its breath</h1>'
+       . '<p>' . htmlspecialchars($hint, ENT_QUOTES) . ' Your cart and orders are safe.</p>'
+       . '<p>Please refresh in a minute.</p><a href="/">Try again</a></main></body></html>';
+    exit;
+}
 date_default_timezone_set((string)Config::get('app.timezone'));
 mb_internal_encoding('UTF-8');
 ini_set('display_errors', '0');
