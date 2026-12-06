@@ -70,7 +70,7 @@
         entry.target.classList.add('is-in');
         io.unobserve(entry.target);
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px -32px 0px', threshold: 0 });
     revealTargets.forEach((el) => io.observe(el));
     // Safety net: if the observer never fires (old engine, printing, bfcache),
     // show everything rather than leaving content invisible.

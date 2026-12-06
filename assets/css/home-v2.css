@@ -332,3 +332,19 @@ html.js-reveal .page-home [data-reveal].is-in { opacity: 1; transform: none; }
   .page-home .hero-media img { height: 100%; object-fit: cover; }
   .page-home .hero-copy { padding-top: 14px; }
 }
+
+/* phones: one comfortable fact card plus a peek of the next one */
+@media (max-width: 640px) {
+  .shop-bar { scroll-snap-type: x proximity; }
+  .shop-bar-item { flex: 0 0 62%; max-width: none; padding: 11px 13px; align-items: flex-start; }
+  .shop-bar-item strong { font-size: .82rem; }
+  .shop-bar-item em {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: .72rem;
+  }
+}
