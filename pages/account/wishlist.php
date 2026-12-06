@@ -38,7 +38,7 @@ if ($items !== []) {
 }
 account_header('wishlist','Wishlist','Everything you saved for later.');
 if ($items === []) { echo empty_state('heart','Your wishlist is empty','Tap the heart on any product to keep it here.','/shop','Explore products'); account_footer(); return; }
-echo '<div class="product-grid grid-3">';
+echo '<div class="product-grid wish-grid">';
 foreach ($items as $w) {
     $slug = (string)$w['slug'];
     $hasOptions = (string)($w['product_type'] ?? 'simple') === 'variable' || (int)($w['variant_count'] ?? 0) > 0;

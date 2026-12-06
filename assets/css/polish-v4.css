@@ -134,7 +134,9 @@ html { scroll-behavior: smooth; }
 
 /* ------------------------------------------------------------------- footer */
 .site-footer { background-image: radial-gradient(120% 90% at 50% 0%, rgba(20, 98, 79, .10), transparent 60%); }
-.footer-col a { transition: color .14s ease, transform .14s ease; display: inline-block; }
+/* Footer links are a vertical list: display:inline-block made every group run
+   together on one line ("All productsNew arrivalsBest sellers…"). */
+.footer-col a:not(.footer-wa) { transition: color .14s ease, transform .14s ease; display: block; }
 .footer-col a:hover { color: #fff; transform: translateX(2px); }
 
 /* ---------------------------------------------------------------- dark theme */

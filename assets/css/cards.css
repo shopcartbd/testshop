@@ -433,3 +433,15 @@ html[data-theme="dark"] .product-cta.is-muted:hover { background: #212d32; borde
 }
 .wish-remove:hover { background: #fdf1f0; border-color: #dfb6b3; }
 @media (hover: none) { .wish-remove-form { position: absolute; } }
+
+/* ---------------------------------------------- wishlist grid (2-up phones) */
+/* Three columns on a phone squeezed the card to ~110px; two fit comfortably. */
+.wish-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-items: start;
+}
+@media (min-width: 700px) { .wish-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; } }
+.wish-grid .product-body { padding: 12px 12px 14px; }
+@media (max-width: 420px) { .wish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
