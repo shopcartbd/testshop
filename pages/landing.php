@@ -118,7 +118,10 @@ $saving = $compare > $price ? $compare - $price : 0;
 $images = $lp['images'];
 
 /** 123 -> ১২৩ (shoppers read Bengali digits, so prices and counts match the copy) */
-$bn = static fn (string|int $n): string => strtr((string)$n, '0123456789', '০১২৩৪৫৬৭৮৯');
+$bn = static function (string|int $n): string {
+    static $map = ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯'];
+    return strtr((string)$n, $map);   // array form: byte-wise strtr would corrupt the multi-byte digits
+};
 
 // A merchant who types "50" in the badge means "৫০% ছাড়", not a bare number.
 $badgeText = trim((string)$lp['badge']);
