@@ -770,6 +770,46 @@ check(
     and "payment_badge" in read("pages/account/order-details.php"),
 )
 
+
+# --- Page-weight budget --------------------------------------------------
+# The free hosting plan meters bandwidth and CPU, and most shoppers arrive on a
+# phone. These limits keep a future change from silently doubling what every
+# visitor has to download.
+def dir_bytes(folder: str, suffixes: tuple[str, ...]) -> int:
+    total = 0
+    for path in (ROOT / folder).rglob("*"):
+        if path.is_file() and path.suffix.lower() in suffixes:
+            total += path.stat().st_size
+    return total
+
+
+css_bytes = dir_bytes("assets/css", (".css",))
+js_bytes = dir_bytes("assets/js", (".js",))
+biggest_img = max((p for p in (ROOT / "assets/img").rglob("*") if p.is_file()), key=lambda p: p.stat().st_size)
+check("Storefront CSS stays under 260 KB", css_bytes < 260_000, f"{css_bytes} bytes")
+check("Storefront JS stays under 120 KB", js_bytes < 120_000, f"{js_bytes} bytes")
+check("Every shipped image stays under 115 KB", biggest_img.stat().st_size < 115_000, f"{biggest_img.name} {biggest_img.stat().st_size} bytes")
+check(
+    "The header hero ships a WebP variant for phones",
+    (ROOT / "assets/img/promo-wide.webp").is_file()
+    and "promo-wide.webp" in read("includes/header.php")
+    and "promo-wide.jpg" in read("includes/header.php"),
+)
+font_bytes = dir_bytes("assets/fonts", (".ttf", ".woff2"))
+check(
+    "Bengali web font ships in WOFF2 with a TTF fallback",
+    (ROOT / "assets/fonts/noto-sans-bengali-400.woff2").is_file()
+    and 'format("woff2")' in read("assets/css/tokens.css")
+    and font_bytes < 700_000,
+    f"{font_bytes} bytes",
+)
+check(
+    "Health check is cheap by default and detailed on request",
+    "$deep = isset($_GET['deep'])" in read("api/handlers/health.php")
+    and "if ($deep) {" in read("api/handlers/health.php"),
+)
+
+
 print(f"Feature release static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

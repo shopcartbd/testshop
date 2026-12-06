@@ -11,6 +11,15 @@ use AllStore\Services\UploadService;
 use AllStore\Services\CloudinaryService;
 api_method('GET');
 
+/**
+ * A monitor or a phone check pings this endpoint far more often than a person
+ * does. The default answer is therefore the cheap one: is the database
+ * reachable and is the schema there. The privileged deep checks — grants,
+ * schema owner, superuser flag and a rolled-back session write — run only when
+ * they are asked for with ?deep=1.
+ */
+$deep = isset($_GET['deep']) && (string)$_GET['deep'] !== '0';
+
 $connected = false;
 $schema = false;
 $dbError = '';
@@ -30,17 +39,19 @@ try {
     if ($connected) {
         if (Database::driver() === 'pgsql') {
             $schema = (int)Database::value("SELECT CASE WHEN to_regclass('public.sessions') IS NOT NULL THEN 1 ELSE 0 END") === 1;
-            $dbUser = (string)Database::value('SELECT current_user');
-            $dbOwner = (string)Database::value("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='public'");
-            $canCreate = (int)Database::value("SELECT CASE WHEN has_schema_privilege(current_user, 'public', 'CREATE') THEN 1 ELSE 0 END") === 1;
-            $canUsage = (int)Database::value("SELECT CASE WHEN has_schema_privilege(current_user, 'public', 'USAGE') THEN 1 ELSE 0 END") === 1;
-            $publicTables = (int)Database::value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
-            $dbSuper = (int)Database::value("SELECT CASE WHEN rolsuper THEN 1 ELSE 0 END FROM pg_roles WHERE rolname = current_user") === 1;
-            $sessionPriv['select'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'SELECT') THEN 1 ELSE 0 END") === 1;
-            $sessionPriv['insert'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'INSERT') THEN 1 ELSE 0 END") === 1;
-            $sessionPriv['update'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'UPDATE') THEN 1 ELSE 0 END") === 1;
-            $sessionPriv['delete'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'DELETE') THEN 1 ELSE 0 END") === 1;
-            $sessionPriv['settings_insert'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.settings', 'INSERT') THEN 1 ELSE 0 END") === 1;
+            if ($deep) {
+                $dbUser = (string)Database::value('SELECT current_user');
+                $dbOwner = (string)Database::value("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='public'");
+                $canCreate = (int)Database::value("SELECT CASE WHEN has_schema_privilege(current_user, 'public', 'CREATE') THEN 1 ELSE 0 END") === 1;
+                $canUsage = (int)Database::value("SELECT CASE WHEN has_schema_privilege(current_user, 'public', 'USAGE') THEN 1 ELSE 0 END") === 1;
+                $publicTables = (int)Database::value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
+                $dbSuper = (int)Database::value("SELECT CASE WHEN rolsuper THEN 1 ELSE 0 END FROM pg_roles WHERE rolname = current_user") === 1;
+                $sessionPriv['select'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'SELECT') THEN 1 ELSE 0 END") === 1;
+                $sessionPriv['insert'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'INSERT') THEN 1 ELSE 0 END") === 1;
+                $sessionPriv['update'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'UPDATE') THEN 1 ELSE 0 END") === 1;
+                $sessionPriv['delete'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.sessions', 'DELETE') THEN 1 ELSE 0 END") === 1;
+                $sessionPriv['settings_insert'] = (int)Database::value("SELECT CASE WHEN has_table_privilege(current_user, 'public.settings', 'INSERT') THEN 1 ELSE 0 END") === 1;
+            }
         } else {
             $schema = (bool)Database::value("SELECT name FROM sqlite_master WHERE type='table' AND name='sessions'");
             $publicTables = (int)Database::value("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
@@ -48,8 +59,9 @@ try {
 
         // Reproduce the session row write inside a rolled-back transaction. This
         // catches missing grants, FK/constraint problems and prepare-mode issues
-        // without leaving a row behind or exposing secret values.
-        try {
+        // without leaving a row behind or exposing secret values. It is a write,
+        // so it only runs in the deep check.
+        if ($deep) try {
             $pdo = Database::pdo();
             $pdo->beginTransaction();
             $now = gmdate('Y-m-d\TH:i:s\Z');
@@ -98,6 +110,7 @@ $data = [
     'database_connected' => $connected,
     'schema_ready' => $schema,
     'database_error' => $dbError,
+    'deep_checks' => $deep,
     'session_write_test' => $sessionWriteOk,
     'session_write_error' => $sessionWriteError,
     'timestamp' => gmdate('c'),

@@ -148,7 +148,10 @@ $brandFaviconType = str_ends_with(strtolower($brandFaviconUrl), '.png') ? 'image
     <?php endforeach; ?>
   </div>
   <div class="mega-promo">
-    <img src="/assets/img/promo-wide.jpg" alt="Featured collection">
+    <picture>
+      <source srcset="/assets/img/promo-wide.webp" type="image/webp">
+      <img src="/assets/img/promo-wide.jpg" alt="Featured collection" width="1400" height="594" loading="lazy" decoding="async">
+    </picture>
     <div><strong>The everyday edit</strong><p style="font-size:12px;color:var(--c-muted);margin:6px 0 10px">Considered essentials, now with up to 30% off.</p><a class="section-link" href="/deals">Shop deals <?= icon('arrow-right',14) ?></a></div>
   </div>
 </div></div>
