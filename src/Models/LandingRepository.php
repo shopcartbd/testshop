@@ -42,7 +42,7 @@ final class LandingRepository
             $raw = $byKey[self::PREFIX . $id] ?? '';
             if ($raw === '') { continue; }
             $page = json_decode($raw, true);
-            if (is_array($page)) { $pages[] = self::normalise($page); }
+            if (is_array($page) && !empty($page['id'])) { $pages[] = self::normalise($page); }
         }
         return $pages;
     }
@@ -67,7 +67,7 @@ final class LandingRepository
         $raw = (string)Database::value('SELECT value FROM settings WHERE key=:k', ['k' => self::PREFIX . $id]);
         if ($raw === '') { return null; }
         $page = json_decode($raw, true);
-        return is_array($page) ? self::normalise($page) : null;
+        return is_array($page) && !empty($page['id']) ? self::normalise($page) : null;
     }
 
     public static function findBySlug(string $slug): ?array
@@ -144,7 +144,14 @@ final class LandingRepository
     public static function delete(string $id): void
     {
         if (self::find($id) === null) { return; }
-        try { Database::delete('settings', 'key=:k', ['k' => self::PREFIX . $id]); } catch (\Throwable $e) { Logger::log('error', 'landing.delete_failed'); }
+        try {
+            Database::delete('settings', 'key=:k', ['k' => self::PREFIX . $id]);
+        } catch (\Throwable $e) {
+            // The production database user is least-privilege and may not hold
+            // DELETE on settings. A tombstone keeps the page out of every list
+            // and out of findBySlug() without needing that privilege.
+            try { Helpers::setSetting(self::PREFIX . $id, '{"__deleted":1}', 'landing'); } catch (\Throwable $e2) { Logger::log('error', 'landing.delete_failed'); }
+        }
         self::writeIndex(array_values(array_filter(self::index(), static fn ($x) => $x !== $id)));
         Logger::audit('landing.delete', 'landing_pages', $id);
     }
