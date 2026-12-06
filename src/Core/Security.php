@@ -75,8 +75,16 @@ final class Security
 
     public static function equals(string $a, string $b): bool { return hash_equals($a, $b); }
 
-    /** Server-side fixed-window limiter backed by the database (works across lambdas). */
-    public static function rateLimit(string $bucket, int $max, int $windowSeconds): bool
+    /**
+     * Server-side fixed-window limiter backed by the database (works across lambdas).
+     *
+     * $failOpen is for cost/abuse guards only (the public traffic guard): when the
+     * limiter's own table is missing — a fresh deploy whose schema has not been
+     * migrated yet — closing every request with 429 turns a setup mistake into a
+     * total outage. Sensitive callers (login, tickets, uploads) keep the default
+     * fail-closed behaviour.
+     */
+    public static function rateLimit(string $bucket, int $max, int $windowSeconds, bool $failOpen = false): bool
     {
         $bucket = substr(preg_replace('/[^a-zA-Z0-9:._\-]/', '', $bucket), 0, 180);
         $now = time();
@@ -98,9 +106,9 @@ final class Security
             if ($hits > $max) { Logger::log('warning', 'rate.limit.exceeded', ['bucket'=>$bucket]); return false; }
             return true;
         } catch (\Throwable $e) {
-            // Fail closed for sensitive endpoints: never silently disable protection.
-            Logger::log('error', 'rate.limit.backend_failure', ['bucket'=>$bucket]);
-            return false;
+            Logger::log('error', 'rate.limit.backend_failure', ['bucket'=>$bucket, 'fail_open'=>$failOpen]);
+            // Cost guards keep serving; security limits still fail closed.
+            return $failOpen;
         }
     }
 
@@ -132,7 +140,7 @@ final class Security
             : (int)Config::get('security.traffic_max');
         $window = (int)Config::get('security.traffic_window');
         $bucket = ($isAdmin ? 'traffic.admin:' : 'traffic.site:') . $ip;
-        if (self::rateLimit($bucket, $max, $window)) { return; }
+        if (self::rateLimit($bucket, $max, $window, true)) { return; }
         if (!headers_sent()) {
             http_response_code(429);
             header('Retry-After: ' . $window);
