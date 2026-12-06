@@ -22,6 +22,8 @@ use AllStore\Core\Response;
 use AllStore\Core\AppException;
 use AllStore\Core\Request;
 use AllStore\Core\Profiler;
+use AllStore\Core\Database;
+use AllStore\Core\Cache;
 
 Profiler::start();
 Env::load(APP_ROOT . '/.env');
@@ -142,3 +144,27 @@ if (!$isHealthCheck) {
 }
 if (Config::get('app.debug')) { Response::noCache(); }
 Profiler::mark('boot');
+
+// Owner-only request instrumentation: adding ?asdiag=<token> to any page makes
+// the response carry how many database round trips it needed and how long PHP
+// spent. The token is an HMAC of the database password, so it cannot be guessed
+// and nothing is exposed to ordinary visitors.
+if (PHP_SAPI !== 'cli' && isset($_GET['asdiag'])) {
+    $diagToken = (string)($_GET['asdiag'] ?? '');
+    $diagSecret = (string)Config::get('db.password');
+    if ($diagSecret !== '' && hash_equals(hash_hmac('sha256', 'allstore-diag', $diagSecret), $diagToken)) {
+        ob_start();
+        register_shutdown_function(static function (): void {
+            $body = '';
+            while (ob_get_level() > 0) { $body = (string)ob_get_clean() . $body; }
+            if (!headers_sent()) {
+                header('X-AS-Queries: ' . Database::$queries);
+                header('X-AS-QueryMs: ' . (int)round(Database::$queryMs));
+                header('X-AS-Cache: ' . json_encode(Cache::stats()));
+                header('X-AS-BootMs: ' . (int)(Profiler::all()['boot'] ?? 0));
+                header('X-AS-TotalMs: ' . (int)round((microtime(true) - Profiler::$t0) * 1000));
+            }
+            echo $body;
+        });
+    }
+}

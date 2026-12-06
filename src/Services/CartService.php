@@ -65,6 +65,9 @@ final class CartService
                 'status'=>'open','created_at'=>$now,'updated_at'=>$now];
             Database::insert('carts', $row);
         }
+        // Keep the memo in step with what was just written (a freshly created
+        // cart must not be shadowed by the "no open cart yet" entry).
+        Cache::set($cacheKey, $row, 60);
         self::$cartCache = $row;
         self::$cartLoaded = true;
         return $row;

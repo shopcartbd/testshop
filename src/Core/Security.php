@@ -84,9 +84,53 @@ final class Security
      * total outage. Sensitive callers (login, tickets, uploads) keep the default
      * fail-closed behaviour.
      */
+    /**
+     * File-backed fixed-window counter. Returns null when the local store is
+     * unusable so the caller can fall back to the database. The lock makes the
+     * read-modify-write atomic across PHP workers.
+     */
+    private static function localCounter(string $bucket, int $max, int $windowSeconds): ?bool
+    {
+        if (!Cache::enabled()) { return null; }
+        $dir = Cache::dir() . '/rl';
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) { return null; }
+        $file = $dir . '/' . hash('sha256', $bucket) . '.json';
+        $fh = @fopen($file, 'c+');
+        if (!is_resource($fh)) { return null; }
+        try {
+            if (!flock($fh, LOCK_EX)) { return null; }
+            $raw = stream_get_contents($fh);
+            $state = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+            $now = time();
+            $start = is_array($state) ? (int)($state['start'] ?? 0) : 0;
+            $hits = is_array($state) ? (int)($state['hits'] ?? 0) : 0;
+            if ($start <= 0 || $now - $start >= $windowSeconds) { $start = $now; $hits = 0; }
+            $hits++;
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, (string)json_encode(['start'=>$start,'hits'=>$hits,'t'=>$now]));
+            fflush($fh);
+            return $hits <= $max;
+        } catch (\Throwable $e) {
+            return null;
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+    }
+
     public static function rateLimit(string $bucket, int $max, int $windowSeconds, bool $failOpen = false): bool
     {
         $bucket = substr(preg_replace('/[^a-zA-Z0-9:._\-]/', '', $bucket), 0, 180);
+        // Counters live in a local file: a remote database write per request
+        // would cost a full round trip on every single page view. The database
+        // path stays as the fallback (read-only filesystem, or a future
+        // multi-instance deployment).
+        $local = self::localCounter($bucket, $max, $windowSeconds);
+        if ($local !== null) {
+            if (!$local) { Logger::log('warning', 'rate.limit.exceeded', ['bucket'=>$bucket]); }
+            return $local;
+        }
         $now = time();
         $windowStart = gmdate('c', $now);
         $cutoff = gmdate('c', $now - $windowSeconds);
