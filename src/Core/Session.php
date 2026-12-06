@@ -28,9 +28,16 @@ final class Session
         $row = null;
         if (preg_match('/^[a-f0-9]{64}$/', $raw)) {
             $hash = hash('sha256', $raw);
-            try {
-                $row = Database::first('SELECT * FROM sessions WHERE id=:id AND expires_at > :now', ['id'=>$hash,'now'=>Helpers::now()]);
-            } catch (\Throwable $e) { Logger::log('error','session.read_failed'); }
+            // Anonymous sessions are read on every page view and only change when
+            // something is stored in them, which forgets this entry. Signed-in
+            // sessions are never memoised: a logout must take effect immediately.
+            $row = Cache::get(self::cacheKey($hash), $cached);
+            if (!$cached) {
+                try {
+                    $row = Database::first('SELECT * FROM sessions WHERE id=:id AND expires_at > :now', ['id'=>$hash,'now'=>Helpers::now()]);
+                } catch (\Throwable $e) { Logger::log('error','session.read_failed'); }
+                if (is_array($row) && empty($row['user_id'])) { Cache::set(self::cacheKey($hash), $row, 20); }
+            }
         }
         if ($row) {
             self::$token = $raw;
@@ -61,6 +68,11 @@ final class Session
      * the cookie, so no storage is required. Once the row exists the stored
      * token replaces this one.
      */
+    private static function cacheKey(string $sessionHash): string
+    {
+        return 'sess:' . $sessionHash;
+    }
+
     private static function derivedCsrf(string $token): string
     {
         return substr(hash_hmac('sha256', 'csrf|' . $token, Config::secretKey()), 0, 48);
@@ -95,13 +107,14 @@ final class Session
     {
         if (!self::$started || !self::$dirty || self::$id === '') { return; }
         try {
-            if (!self::$persisted) { self::ensureRow(); self::$dirty = false; return; }
+            if (!self::$persisted) { self::ensureRow(); self::$dirty = false; Cache::forget(self::cacheKey(self::$id)); return; }
             Database::exec('UPDATE sessions SET data=:d, user_id=:u, expires_at=:e, last_activity=:l WHERE id=:id', [
                 'd'=>Helpers::json(self::$data), 'u'=>self::$data['user_id'] ?? null,
                 'e'=>Helpers::fromOffset((int)Config::get('security.session_idle')),
                 'l'=>Helpers::now(), 'id'=>self::$id,
             ]);
         } catch (\Throwable $e) { Logger::log('error','session.save_failed'); }
+        Cache::forget(self::cacheKey(self::$id));
         self::$dirty = false;
     }
 
@@ -161,6 +174,7 @@ final class Session
                 'expires_at'=>Helpers::fromOffset((int)Config::get('security.session_idle')),
             ]);
             Database::delete('sessions', 'id=:id', ['id'=>$old]);
+            Cache::forget(self::cacheKey($old));
         } catch (\Throwable $e) { Logger::exception($e); throw new AppException('Session storage unavailable.', 500); }
         self::setCookie(self::$token);
         self::$dirty = true;
@@ -170,6 +184,7 @@ final class Session
         if (self::$persisted) {
             try { Database::delete('sessions', 'id=:id', ['id'=>self::$id]); } catch (\Throwable) {}
         }
+        Cache::forget(self::cacheKey(self::$id));
         self::$persisted = false;
         self::$data = []; self::$dirty = false;
         self::setCookie('');

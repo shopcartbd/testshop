@@ -56,9 +56,9 @@ final class Config
                 // scrapers from keeping a billed instance awake, not to limit
                 // real shoppers (an ordinary visit is ~25 requests).
                 'traffic_limit' => Env::bool('TRAFFIC_LIMIT_ENABLED', true),
-                'traffic_max' => max(60, Env::int('TRAFFIC_LIMIT_MAX', 1200)),
+                'traffic_max' => max(60, Env::int('TRAFFIC_LIMIT_MAX', 2400)),
                 'traffic_window' => max(60, Env::int('TRAFFIC_LIMIT_WINDOW', 300)),
-                'traffic_admin_max' => max(30, Env::int('TRAFFIC_LIMIT_ADMIN_MAX', 300)),
+                'traffic_admin_max' => max(30, Env::int('TRAFFIC_LIMIT_ADMIN_MAX', 900)),
                 'suggest_burst' => max(20, Env::int('RATE_LIMIT_SUGGEST_MAX', 90)),
             ],
             'cache' => [

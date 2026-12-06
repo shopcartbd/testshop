@@ -108,6 +108,8 @@ final class Database
         'audit_logs', 'password_resets', 'profiles', 'addresses', 'wishlists', 'wishlist_items',
         'newsletter_subscribers', 'contact_messages', 'tickets', 'ticket_messages',
         'returns', 'refunds', 'login_attempts', 'two_factor_secrets', 'admin_sessions',
+        'search_logs', 'popular_searches', 'coupon_usage', 'shipments', 'return_requests',
+        'support_tickets', 'stock_movements',
     ];
 
     /** A read is cacheable only if it cannot observe a per-visitor table. */

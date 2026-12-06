@@ -22,7 +22,6 @@ use AllStore\Models\CatalogRepository;
  */
 final class FlashSaleCleanup
 {
-    private const STAMP_KEY = 'flash_cleanup_at';
     private const EVERY = 300;
     private static bool $ran = false;
 
@@ -32,9 +31,15 @@ final class FlashSaleCleanup
         try {
             if (self::$ran && !$force) { return 0; }
             self::$ran = true;
-            $last = (int)Helpers::setting(self::STAMP_KEY, '0');
+            // The "when did this last run" marker lives in a local file, not in
+            // the settings table: a settings write would invalidate every cached
+            // page on the site once every five minutes.
+            $marker = \AllStore\Core\Cache::enabled()
+                ? \AllStore\Core\Cache::dir() . '/flash_cleanup_at'
+                : sys_get_temp_dir() . '/allstore_flash_cleanup_at';
+            $last = is_file($marker) ? (int)@file_get_contents($marker) : 0;
             if (!$force && $last > time() - self::EVERY) { return 0; }
-            Helpers::setSetting(self::STAMP_KEY, (string)time(), 'system');
+            @file_put_contents($marker, (string)time());
 
             $now = Helpers::now();
             $ended = Database::all("SELECT id FROM flash_sales

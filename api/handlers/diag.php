@@ -43,6 +43,9 @@ $out = [
     'db_persistent' => (bool)Config::get('db.persistent'),
     'marks' => Profiler::all(),
     'cache' => \AllStore\Core\Cache::stats(),
+    'client_ip' => \AllStore\Core\Request::ip(),
+    'remote_addr' => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+    'xff' => (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''),
     'bumps' => \AllStore\Core\Database::$bumps,
 ];
 
