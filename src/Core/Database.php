@@ -62,6 +62,8 @@ final class Database
 
     /** Counters used by /api/health and by tests; harmless in production. */
     public static int $queries = 0;
+    /** Last few cache-invalidating writes; diagnostic only. */
+    public static array $bumps = [];
     public static array $sqlLog = [];
     public static float $queryMs = 0.0;
 
@@ -88,6 +90,7 @@ final class Database
         }
         // Any write to catalogue content makes previously cached reads stale.
         if (!preg_match('/^\s*(SELECT|WITH|SHOW|EXPLAIN)\b/i', $sql) && self::writeTouchesCachedTable($sql)) {
+            if (count(self::$bumps) < 3) { self::$bumps[] = substr(preg_replace('/\s+/', ' ', $sql) ?? '', 0, 90); }
             Cache::bump();
         }
         return $st;

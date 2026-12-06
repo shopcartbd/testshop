@@ -133,6 +133,8 @@ final class Cache
     /** Statistics for /api/health; never exposes data. */
     public static function stats(): array
     {
-        return ['enabled' => self::enabled(), 'version' => self::version(), 'hits' => self::$hits, 'misses' => self::$misses];
+        $files = self::enabled() ? count(glob(self::dir() . '/q/*/*.cache') ?: []) : 0;
+        return ['enabled' => self::enabled(), 'version' => self::version(), 'hits' => self::$hits,
+            'misses' => self::$misses, 'files' => $files, 'writable' => self::enabled() ? is_writable(self::dir()) : false];
     }
 }

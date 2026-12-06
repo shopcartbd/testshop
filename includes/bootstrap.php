@@ -161,6 +161,7 @@ if (PHP_SAPI !== 'cli' && isset($_GET['asdiag'])) {
                 header('X-AS-Queries: ' . Database::$queries);
                 header('X-AS-QueryMs: ' . (int)round(Database::$queryMs));
                 header('X-AS-Cache: ' . json_encode(Cache::stats()));
+                header('X-AS-Bumps: ' . json_encode(Database::$bumps));
                 header('X-AS-BootMs: ' . (int)(Profiler::all()['boot'] ?? 0));
                 header('X-AS-TotalMs: ' . (int)round((microtime(true) - Profiler::$t0) * 1000));
             }

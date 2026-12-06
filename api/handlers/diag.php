@@ -42,6 +42,8 @@ $out = [
     'db_driver' => (string)Config::get('db.driver'),
     'db_persistent' => (bool)Config::get('db.persistent'),
     'marks' => Profiler::all(),
+    'cache' => \AllStore\Core\Cache::stats(),
+    'bumps' => \AllStore\Core\Database::$bumps,
 ];
 
 // DNS: the pooler hostname is resolved on every fresh connect.
