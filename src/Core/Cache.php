@@ -106,9 +106,30 @@ final class Cache
         return $entry['v'];
     }
 
+    /**
+     * Housekeeping: expired entries and stale rate-limit counters are removed on
+     * a small sample of writes so the folder cannot grow without bound on a
+     * long-running container with a small disk.
+     */
+    private static function maybeGc(): void
+    {
+        if (random_int(1, 500) !== 1) { return; }
+        $cutoff = time() - 172800;
+        foreach (glob(self::dir() . '/q/*/*.cache') ?: [] as $file) {
+            if ((int)@filemtime($file) < $cutoff) { @unlink($file); }
+        }
+        foreach (glob(self::dir() . '/rl/*.json') ?: [] as $file) {
+            if ((int)@filemtime($file) < time() - 86400) { @unlink($file); }
+        }
+        foreach (glob(self::dir() . '/buf/*.flushing') ?: [] as $file) {
+            if ((int)@filemtime($file) < time() - 3600) { @unlink($file); }
+        }
+    }
+
     public static function set(string $key, mixed $value, int $ttl): void
     {
         if (!self::enabled()) { return; }
+        self::maybeGc();
         $path = self::path(self::version() . '|' . $key);
         $dir = dirname($path);
         if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) { return; }
