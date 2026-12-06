@@ -81,7 +81,7 @@ final class TrafficService
         if (!self::available()) { return; }
         try {
             $ip = Request::ip();
-            Database::insert('page_views', [
+            $row = [
                 'id' => Helpers::uuid(),
                 'session_id' => (string)\AllStore\Core\Session::id(),
                 'path' => self::normalisePath($path),
@@ -91,7 +91,11 @@ final class TrafficService
                 'ip_hash' => $ip === '' ? '' : substr(hash_hmac('sha256', $ip, (string)Config::secretKey()), 0, 32),
                 'is_bot' => 0,
                 'created_at' => Helpers::now(),
-            ]);
+            ];
+            // Analytics rows are batched on disk and written in one statement.
+            if (!\AllStore\Core\WriteBuffer::append('page_views', $row)) {
+                Database::insert('page_views', $row);
+            }
         } catch (\Throwable $e) {
             \AllStore\Core\Logger::log('debug', 'traffic.record_failed');
         }

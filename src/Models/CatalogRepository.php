@@ -178,9 +178,13 @@ final class CatalogRepository
     }
     public static function recordView(string $productId, string $userKey): void
     {
+        $now = Helpers::now();
+        $row = ['id'=>Helpers::uuid(),'user_key'=>$userKey,'product_id'=>$productId,'viewed_at'=>$now];
+        // Batched on disk; the buffer inserts with its own upsert clause.
+        if (\AllStore\Core\WriteBuffer::append('recently_viewed', $row)) { return; }
         Database::exec("INSERT INTO recently_viewed(id,user_key,product_id,viewed_at) VALUES(:i,:u,:p,:t)
             ON CONFLICT(user_key,product_id) DO UPDATE SET viewed_at=:t2", [
-            'i'=>Helpers::uuid(),'u'=>$userKey,'p'=>$productId,'t'=>Helpers::now(),'t2'=>Helpers::now(),
+            'i'=>$row['id'],'u'=>$userKey,'p'=>$productId,'t'=>$now,'t2'=>$now,
         ]);
     }
     public static function recentProducts(string $userKey, int $limit = 8): array
