@@ -127,8 +127,26 @@ final class Session
     }
 
     public static function get(string $key, mixed $default = null): mixed { return self::$data[$key] ?? $default; }
-    public static function set(string $key, mixed $value): void { self::$data[$key] = $value; self::$dirty = true; }
-    public static function forget(string $key): void { unset(self::$data[$key]); self::$dirty = true; }
+    /**
+     * Only a real change marks the session dirty. Reading flashes (which pulls
+     * and clears them) happens on every page, and treating that as a write made
+     * every page view into a session UPDATE — a full database round trip that
+     * changed nothing.
+     */
+    public static function set(string $key, mixed $value): void
+    {
+        if (!array_key_exists($key, self::$data) || self::$data[$key] !== $value) {
+            self::$data[$key] = $value;
+            self::$dirty = true;
+        }
+    }
+    public static function forget(string $key): void
+    {
+        if (array_key_exists($key, self::$data)) {
+            unset(self::$data[$key]);
+            self::$dirty = true;
+        }
+    }
     public static function pull(string $key, mixed $default = null): mixed
     {
         $v = self::get($key, $default); self::forget($key); return $v;
