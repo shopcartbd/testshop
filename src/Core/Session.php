@@ -36,7 +36,15 @@ final class Session
                 try {
                     $row = Database::first('SELECT * FROM sessions WHERE id=:id AND expires_at > :now', ['id'=>$hash,'now'=>Helpers::now()]);
                 } catch (\Throwable $e) { Logger::log('error','session.read_failed'); }
-                if (is_array($row) && empty($row['user_id'])) { Cache::set(self::cacheKey($hash), $row, 20); }
+                if (is_array($row)) {
+                    // Signed-in sessions are always read fresh so a logout is instant.
+                    if (empty($row['user_id'])) { Cache::set(self::cacheKey($hash), $row, 20); }
+                } else {
+                    // "This visitor has no session row yet" is remembered too: the
+                    // vast majority of page views come from browsers that only
+                    // ever browse, and each of those would otherwise cost a query.
+                    Cache::set(self::cacheKey($hash), false, 300);
+                }
             }
         }
         if ($row) {
