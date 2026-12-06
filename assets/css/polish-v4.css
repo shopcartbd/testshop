@@ -179,3 +179,11 @@ html.dark .product-grid:empty::after { border-color: rgba(255, 255, 255, .12); }
   }
   [data-section="flash_sale"] .product-grid > .product-card { min-width: 0; scroll-snap-align: start; }
 }
+
+/* phones: breadcrumb pills wrap without leaving a chevron stranded at the
+   start of the next line (the product name used to land after a lone ">"). */
+@media (max-width: 600px) {
+  body:not(.page-home) .breadcrumbs { gap: 6px; }
+  body:not(.page-home) .breadcrumbs svg { display: none; }
+  body:not(.page-home) .breadcrumbs .current { flex-basis: 100%; padding-top: 2px; }
+}

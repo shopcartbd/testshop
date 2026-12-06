@@ -1,5 +1,5 @@
 {
-  "digest": "29796b9b0dcc46bc",
+  "digest": "b95a5000ec369d8d",
   "generated_by": "scripts/bundle_assets.py",
   "bundles": [
     {
@@ -16,7 +16,7 @@
         "polish-v3.css",
         "polish-v4.css"
       ],
-      "bytes": 104754
+      "bytes": 104948
     },
     {
       "file": "home.min.css",
@@ -35,6 +35,6 @@
       "bytes": 31849
     }
   ],
-  "raw_css_bytes": 150852,
+  "raw_css_bytes": 151231,
   "raw_js_bytes": 53221
 }
