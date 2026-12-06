@@ -31,11 +31,21 @@ final class Database
             // parameterized API and proper driver quoting. Session-mode pooler
             // (5432) uses native prepares.
             $opts[PDO::ATTR_EMULATE_PREPARES] = ($c['pool_mode'] === 'transaction');
-            $opts[PDO::ATTR_PERSISTENT] = false;
+            // A persistent connection skips the connect handshake (~1s to a
+            // remote pooler) on every request. If the platform dislikes it, the
+            // non-persistent retry below keeps the site working.
+            $opts[PDO::ATTR_PERSISTENT] = (bool)($c['persistent'] ?? false);
             // Without a bound, a saturated pooler leaves the worker hanging until
             // the OS gives up and every PHP worker is stuck on a dead connect.
             $opts[PDO::ATTR_TIMEOUT] = 10;
-            self::$pdo = new PDO($c['dsn'], $c['user'], $c['password'], $opts);
+            try {
+                self::$pdo = new PDO($c['dsn'], $c['user'], $c['password'], $opts);
+            } catch (\Throwable $persistentFailure) {
+                if (empty($opts[PDO::ATTR_PERSISTENT])) { throw $persistentFailure; }
+                Logger::log('warning', 'db.persistent_connect_failed', ['error' => $persistentFailure->getMessage()]);
+                $opts[PDO::ATTR_PERSISTENT] = false;
+                self::$pdo = new PDO($c['dsn'], $c['user'], $c['password'], $opts);
+            }
             // Do not issue session-level SET/RESET here: Supabase's transaction
             // pooler (port 6543) discards session state between transactions.
             // The connection is already UTF-8; client encoding belongs in the
@@ -50,8 +60,14 @@ final class Database
         return self::$pdo;
     }
 
+    /** Counters used by /api/health and by tests; harmless in production. */
+    public static int $queries = 0;
+    public static array $sqlLog = [];
+    public static float $queryMs = 0.0;
+
     public static function run(string $sql, array $params = []): PDOStatement
     {
+        $started = microtime(true);
         $st = self::pdo()->prepare($sql);
         foreach ($params as $k => $v) {
             $name = is_int($k) ? $k + 1 : (str_starts_with($k, ':') ? $k : ':' . $k);
@@ -59,6 +75,17 @@ final class Database
             $st->bindValue($name, $v, $type);
         }
         $st->execute();
+        $ms = (microtime(true) - $started) * 1000.0;
+        self::$queries++;
+        self::$queryMs += $ms;
+        if (getenv('DB_LOG_SQL') === '1') {
+            self::$sqlLog[] = [(int)$ms, substr(preg_replace('/\s+/', ' ', $sql) ?? '', 0, 150)];
+        }
+        // Anything above this is worth knowing about: the pooler sits in another
+        // region, so a single page should never spend this long in one statement.
+        if ($ms > 400.0) {
+            Logger::log('warning', 'db.slow_query', ['ms' => (int)$ms, 'sql' => substr(preg_replace('/\s+/', ' ', $sql) ?? '', 0, 120)]);
+        }
         return $st;
     }
 

@@ -277,7 +277,7 @@ require APP_ROOT . '/includes/header.php';
     <img class="pdp-sticky-thumb" <?= Helpers::imgAttrs($images[0]['url'], '44px', [88, 132]) ?> alt="" data-sticky-thumb>
     <div class="pdp-sticky-copy">
       <strong class="truncate"><?= Helpers::e($p['name']) ?></strong>
-      <span class="pdp-sticky-price"><span class="now"><?= Helpers::money((int)($p['sale_price_cents'] ?: $p['price_cents'])) ?></span><?php if ($off > 0): ?><span class="badge badge-sale">-<?= (int)$off ?>%</span><?php endif; ?></span>
+      <span class="pdp-sticky-price"><span class="now"><?= Helpers::money((int)(($p['sale_price_cents'] ?? null) ?: $p['price_cents'])) ?></span><?php if ($off > 0): ?><span class="badge badge-sale">-<?= (int)$off ?>%</span><?php endif; ?></span>
     </div>
     <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= $effStock <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
   </div>

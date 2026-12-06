@@ -136,7 +136,9 @@ final class CatalogRepository
     }
     public static function variants(string $productId): array
     {
-        return Database::all('SELECT * FROM product_variants WHERE product_id=:p AND is_active=1 ORDER BY name ASC', ['p'=>$productId]);
+        $rows = self::variantRows($productId);
+        usort($rows, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
+        return $rows;
     }
     public static function productAttributes(string $productId): array
     {
@@ -209,10 +211,51 @@ final class CatalogRepository
     {
         return Database::first('SELECT * FROM categories WHERE slug=:s AND is_active=1 AND deleted_at IS NULL', ['s'=>$slug]);
     }
+    /**
+     * Per-request row cache.
+     *
+     * One page asks for the same product's variants, images and category chain
+     * several times, and every statement is a full round trip to the database
+     * pooler. Caching the rows for the life of the request removes those
+     * duplicate hops without ever serving stale data across requests.
+     */
+    private static array $memo = [];
+
+    /** Drop cached rows for one product, or everything, after a write. */
+    public static function forget(?string $productId = null): void
+    {
+        if ($productId === null) { self::$memo = []; return; }
+        foreach (array_keys(self::$memo) as $key) {
+            if (str_ends_with((string)$key, ':' . $productId)) { unset(self::$memo[$key]); }
+        }
+    }
+
+    /** Active variants of one product — the single query the rest derives from. */
+    private static function variantRows(string $productId): array
+    {
+        $key = 'variants:' . $productId;
+        if (!isset(self::$memo[$key])) {
+            self::$memo[$key] = Database::all('SELECT * FROM product_variants WHERE product_id=:p AND is_active=1', ['p' => $productId]);
+        }
+        return self::$memo[$key];
+    }
+
+    /** Active categories in one query, reused by tree() and categories(). */
+    private static function categoryRows(): array
+    {
+        if (!isset(self::$memo['categories'])) {
+            self::$memo['categories'] = Database::all('SELECT * FROM categories WHERE is_active=1 AND deleted_at IS NULL ORDER BY sort_order, name');
+        }
+        return self::$memo['categories'];
+    }
+
     public static function categories(?string $parentId = null, bool $activeOnly = true): array
     {
         $w = $activeOnly ? 'is_active=1 AND deleted_at IS NULL' : 'deleted_at IS NULL';
-        if ($parentId === null) { return Database::all("SELECT * FROM categories WHERE parent_id IS NULL AND $w ORDER BY sort_order, name"); }
+        if ($parentId === null) {
+            if (!$activeOnly) { return Database::all("SELECT * FROM categories WHERE parent_id IS NULL AND $w ORDER BY sort_order, name"); }
+            return array_values(array_filter(self::categoryRows(), static fn(array $c): bool => ($c['parent_id'] ?? '') === '' || $c['parent_id'] === null));
+        }
         return Database::all("SELECT * FROM categories WHERE parent_id=:p AND $w ORDER BY sort_order, name", ['p'=>$parentId]);
     }
     public static function allCategories(): array
@@ -221,7 +264,7 @@ final class CatalogRepository
     }
     public static function tree(): array
     {
-        $all = Database::all('SELECT * FROM categories WHERE is_active=1 AND deleted_at IS NULL ORDER BY sort_order, name');
+        $all = self::categoryRows();
         $byParent = [];
         foreach ($all as $c) { $byParent[$c['parent_id'] ?? 'root'][] = $c; }
         $build = function ($parent) use (&$build, $byParent): array {
@@ -233,14 +276,22 @@ final class CatalogRepository
     }
     public static function breadcrumbs(string $categoryId): array
     {
-        $out = []; $id = $categoryId; $guard = 0;
-        while ($id && $guard++ < 8) {
-            $c = Database::first('SELECT id,name,slug,parent_id FROM categories WHERE id=:i', ['i'=>$id]);
-            if (!$c) { break; }
-            array_unshift($out, $c);
-            $id = $c['parent_id'] ?? null;
-        }
-        return $out;
+        // One statement instead of one per level: parents are walked by the
+        // database (PostgreSQL and SQLite both support recursive CTEs).
+        $rows = Database::all(
+            'WITH RECURSIVE chain AS (
+                SELECT id, name, slug, parent_id, 0 AS depth FROM categories WHERE id=:i
+                UNION ALL
+                SELECT c.id, c.name, c.slug, c.parent_id, chain.depth + 1
+                FROM categories c JOIN chain ON c.id = chain.parent_id WHERE chain.depth < 7
+             )
+             SELECT id, name, slug, parent_id FROM chain ORDER BY depth DESC',
+            ['i' => $categoryId]
+        );
+        return array_map(static function (array $r): array {
+            unset($r['depth']);
+            return $r;
+        }, $rows);
     }
     public static function categoryAttributes(string $categoryId): array
     {
@@ -568,7 +619,7 @@ final class CatalogRepository
     /** Size variants created by the admin "sizes" field (never manual variants). */
     public static function sizeVariants(string $productId): array
     {
-        $rows = Database::all("SELECT * FROM product_variants WHERE product_id=:p AND is_active=1", ['p'=>$productId]);
+        $rows = self::variantRows($productId);
         $out = [];
         foreach ($rows as $row) {
             $opts = (array)Helpers::decode((string)($row['options'] ?? '{}'), []);
@@ -660,6 +711,7 @@ final class CatalogRepository
         if ($labels === [] && $type === 'variable') {
             Database::update('products', ['product_type'=>'simple','updated_at'=>Helpers::now()], 'id=:i', ['i'=>$productId]);
         }
+        self::forget($productId);
         return ['created'=>$created,'kept'=>$kept,'removed'=>$removed,'labels'=>$labels];
     }
 
@@ -696,13 +748,14 @@ final class CatalogRepository
             self::writeVariantInventory((string)$row['id'], $productId, $stock);
             $changed++;
         }
+        if ($changed > 0) { self::forget($productId); }
         return $changed;
     }
 
     /** Total units available across the active variants (null when there are none). */
     public static function variantStockTotal(string $productId): ?int
     {
-        $rows = Database::all('SELECT stock FROM product_variants WHERE product_id=:p AND is_active=1', ['p'=>$productId]);
+        $rows = self::variantRows($productId);
         if ($rows === []) { return null; }
         $total = 0;
         foreach ($rows as $row) { $total += max(0, (int)$row['stock']); }

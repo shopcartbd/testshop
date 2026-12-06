@@ -67,6 +67,10 @@ final class Config
                 'user' => static::dbUser(),
                 'password' => static::dbPassword(),
                 'sqlite_path' => $root . '/storage/allstore.sqlite',
+                // Reusing the pooler connection across requests removes the
+                // connect round trip from every page (it dominates latency when
+                // the database lives in another region). DB_PERSISTENT=0 opts out.
+                'persistent' => Env::bool('DB_PERSISTENT', true),
                 'pool_mode' => in_array(Env::get('DB_POOL_MODE', 'transaction'), ['transaction','session'], true)
                     ? Env::get('DB_POOL_MODE', 'transaction') : 'transaction',
             ],
