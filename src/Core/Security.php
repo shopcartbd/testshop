@@ -119,6 +119,21 @@ final class Security
         }
     }
 
+    /**
+     * Forget a bucket's counter (used after a successful sign-in so the next
+     * attempt starts from zero instead of creeping toward a lockout).
+     */
+    public static function clearRateLimit(string $bucket): void
+    {
+        $bucket = substr(preg_replace('/[^a-zA-Z0-9:._\-]/', '', $bucket), 0, 180);
+        if (Cache::enabled()) {
+            $file = Cache::dir() . '/rl/' . hash('sha256', $bucket) . '.json';
+            if (is_file($file)) { @unlink($file); }
+        }
+        try { Database::delete('rate_limits', 'bucket=:b', ['b' => $bucket]); }
+        catch (\Throwable $e) { /* the file counter is already gone; nothing else to do */ }
+    }
+
     public static function rateLimit(string $bucket, int $max, int $windowSeconds, bool $failOpen = false): bool
     {
         $bucket = substr(preg_replace('/[^a-zA-Z0-9:._\-]/', '', $bucket), 0, 180);

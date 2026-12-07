@@ -69,30 +69,49 @@ final class Auth
     }
     public static function requireCsrf(): void { Session::requireCsrf(); }
 
+    /** Plain-language lockout message: shoppers need to know how long to wait. */
+    private static function throttleMessage(int $windowSeconds, bool $account = false): string
+    {
+        $minutes = max(1, (int)round($windowSeconds / 60));
+        return ($account ? 'Too many attempts for this account. ' : 'Too many attempts. ')
+            . 'Please wait about ' . $minutes . ' minutes and try again.';
+    }
+
     public static function attempt(string $email, string $password, bool $admin = false): array
     {
         $email = strtolower(trim($email));
-        $bucket = 'login:' . ($admin ? 'admin:' : '') . Request::ip() . ':' . substr(md5($email), 0, 12);
-        if (!Security::rateLimit($bucket, (int)Config::get('security.login_max'), (int)Config::get('security.login_window'))) {
-            return ['ok'=>false, 'message'=>'Too many attempts. Please try again later.'];
-        }
+        // The "v2" prefix retires every counter written by the previous key
+        // scheme, so nobody was stuck behind an old lockout after this update.
+        $bucket = 'login:v2:' . ($admin ? 'admin:' : '') . Request::ip() . ':' . substr(md5($email), 0, 12);
         // IP-independent throttle: a distributed guess against one address is
         // slowed down even when every attempt comes from a different network.
-        $accountBucket = 'login:account:' . substr(hash_hmac('sha256', $email, (string)Config::secretKey()), 0, 20);
-        if (!Security::rateLimit($accountBucket, (int)Config::get('security.login_account_max'), (int)Config::get('security.login_window'))) {
-            Logger::log('warning', 'auth.login_throttled', ['admin'=>$admin]);
-            return ['ok'=>false, 'message'=>'Too many attempts for this account. Please try again later.'];
+        $accountBucket = 'login:v2:account:' . substr(hash_hmac('sha256', $email, (string)Config::secretKey()), 0, 20);
+        $window = (int)Config::get('security.login_window');
+
+        // Only failed attempts are counted. Verifying the password first means a
+        // correct sign-in always works — being locked out of your own shop after
+        // a few typos, with the right password in hand, was the worse failure.
+        $ok = filter_var($email, FILTER_VALIDATE_EMAIL) && $password !== '';
+        $u = null;
+        if ($ok) {
+            try {
+                $u = Database::first('SELECT p.*, r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE p.email=:e AND p.deleted_at IS NULL', ['e'=>$email]);
+            } catch (\Throwable $e) { Logger::exception($e); return ['ok'=>false,'message'=>'Service temporarily unavailable.']; }
+            $hash = $u['password_hash'] ?? '$2y$12$usesomesillystringforsalttokeeptimingequalxxxxxxxxxxxxxxxx';
+            $ok = (bool)$u && password_verify($password, (string)$hash)
+                && ($u['status'] ?? '') === 'active'
+                && (!$admin || in_array($u['role_slug'] ?? '', ['super_admin','admin','staff'], true));
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-            return ['ok'=>false, 'message'=>'Invalid email or password.'];
-        }
-        try {
-            $u = Database::first('SELECT p.*, r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE p.email=:e AND p.deleted_at IS NULL', ['e'=>$email]);
-        } catch (\Throwable $e) { Logger::exception($e); return ['ok'=>false,'message'=>'Service temporarily unavailable.']; }
-        $hash = $u['password_hash'] ?? '$2y$12$usesomesillystringforsalttokeeptimingequalxxxxxxxxxxxxxxxx';
-        $valid = password_verify($password, (string)$hash);
-        if (!$u || !$valid || ($u['status'] ?? '') !== 'active' || ($admin && !in_array($u['role_slug'] ?? '', ['super_admin','admin','staff'], true))) {
-            Logger::log('warning', 'auth.login_failed', ['email_domain'=>substr(strrchr($email,'@') ?: '',1), 'admin'=>$admin]);
+        if (!$ok) {
+            $ipAllowed = Security::rateLimit($bucket, (int)Config::get('security.login_max'), $window);
+            $accountAllowed = Security::rateLimit($accountBucket, (int)Config::get('security.login_account_max'), $window);
+            Logger::log('warning', 'auth.login_failed', [
+                'email_domain' => substr(strrchr($email, '@') ?: '', 1),
+                'admin' => $admin,
+                'locked' => !$ipAllowed || !$accountAllowed,
+            ]);
+            if (!$ipAllowed) { return ['ok'=>false, 'message'=>self::throttleMessage($window)]; }
+            if (!$accountAllowed) { return ['ok'=>false, 'message'=>self::throttleMessage($window, true)]; }
             return ['ok'=>false, 'message'=>'Invalid email or password.'];
         }
         if (password_needs_rehash((string)$u['password_hash'], PASSWORD_DEFAULT)) {
@@ -115,6 +134,10 @@ final class Auth
             }
         } catch (\Throwable $e) { Logger::exception($e); }
 
+        // A correct password clears the failure counters, so a genuine sign-in
+        // never leaves the next attempt one step closer to a lockout.
+        Security::clearRateLimit($bucket);
+        Security::clearRateLimit($accountBucket);
         Session::regenerate();
         Session::set('user_id', $u['id']);
         Session::set('login_at', time());
@@ -285,6 +308,10 @@ final class Auth
             $u = Database::first('SELECT p.*, r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE p.id=:id AND p.deleted_at IS NULL', ['id' => $userId]);
         } catch (\Throwable $e) { Logger::exception($e); return false; }
         if (!$u || ($u['status'] ?? '') !== 'active') { self::clearTwoFactor(); return false; }
+        // A correct password clears the failure counters, so a genuine sign-in
+        // never leaves the next attempt one step closer to a lockout.
+        Security::clearRateLimit($bucket);
+        Security::clearRateLimit($accountBucket);
         Session::regenerate();
         Session::set('user_id', $u['id']);
         Session::set('login_at', time());

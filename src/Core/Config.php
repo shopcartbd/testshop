@@ -48,8 +48,11 @@ final class Config
             'security' => [
                 'session_idle' => max(300, Env::int('SESSION_IDLE_TIMEOUT', 7200)),
                 'csrf_header' => Env::get('CSRF_HEADER_NAME', 'X-CSRF-TOKEN') ?: 'X-CSRF-TOKEN',
-                'login_max' => max(1, Env::int('RATE_LIMIT_LOGIN_MAX', 5)),
-                'login_window' => max(60, Env::int('RATE_LIMIT_LOGIN_WINDOW', 900)),
+                // Never fewer than 8 tries per window: the shop owner locking
+                // themselves out with a couple of typos is a support cost, not a
+                // security win (the window and the account throttle still apply).
+                'login_max' => max(8, Env::int('RATE_LIMIT_LOGIN_MAX', 8)),
+                'login_window' => max(60, Env::int('RATE_LIMIT_LOGIN_WINDOW', 600)),
                 'login_account_max' => max(3, Env::int('RATE_LIMIT_LOGIN_ACCOUNT_MAX', 20)),
                 'admin_idle' => max(900, Env::int('ADMIN_IDLE_TIMEOUT', 7200)),
                 // Cheap, always-on guard rails. These exist to keep bots and
