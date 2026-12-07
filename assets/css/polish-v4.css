@@ -185,5 +185,38 @@ html.dark .product-grid:empty::after { border-color: rgba(255, 255, 255, .12); }
 @media (max-width: 600px) {
   body:not(.page-home) .breadcrumbs { gap: 6px; }
   body:not(.page-home) .breadcrumbs svg { display: none; }
-  body:not(.page-home) .breadcrumbs .current { flex-basis: 100%; padding-top: 2px; }
+  body:not(.page-home) .breadcrumbs .current { padding: 4px 2px; }
+}
+
+/* --------------------------------------------- phones: nothing should collide
+   The announcement line ran under the close button on 320–430px screens, and
+   the shop toolbar squeezed the sort select down to "Recomn". */
+@media (max-width: 640px) {
+  .announcement .container { justify-content: flex-start; padding-right: 34px; gap: 0; }
+  .announcement .container > span {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .announcement-close { right: 6px; }
+
+  .shop-toolbar,
+  body:not(.page-home) .shop-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+  .shop-toolbar .result-count { font-size: .86rem; }
+  .shop-toolbar .controls { flex-wrap: wrap; gap: 8px; width: 100%; }
+  .shop-toolbar .controls > * { flex: 1 1 132px; min-width: 0; }
+  .shop-toolbar .select {
+    min-width: 0;
+    width: auto;
+    text-overflow: ellipsis;
+  }
+  .shop-toolbar .controls .btn { justify-content: center; }
 }

@@ -50,7 +50,7 @@ foreach ($items as $w) {
         : ($hasOptions
             // Sizes must be chosen, so the card sends the shopper to the product
             // page instead of dropping an option-less item into the cart.
-            ? '<a class="wish-cta" href="' . Helpers::url('/product/' . $slug) . '">' . icon('sliders', 14) . 'Select ' . Helpers::e((string)($variantWords[(string)$w['product_id']] ?? 'options')) . '</a>'
+            ? '<a class="wish-cta" href="' . Helpers::url('/product/' . $slug) . '">' . icon('arrow-right', 14) . 'View details</a>'
             : '<form method="post">' . Session::csrfField() . '<input type="hidden" name="action" value="move"><input type="hidden" name="item_id" value="' . Helpers::e($w['id']) . '"><button class="wish-cta" type="submit">' . icon('cart', 14) . 'Add to cart</button></form>');
     echo '<article class="product-card is-wish"><div class="product-media"><a href="' . Helpers::url('/product/' . $slug) . '"><img ' . Helpers::imgAttrs($w['image_url'] ?: '/assets/img/products/headphones.jpg', '(max-width: 560px) 46vw, 300px') . ' alt="' . Helpers::e($w['name']) . '"></a>'
         . '<form method="post" class="wish-remove-form">' . Session::csrfField() . '<input type="hidden" name="action" value="remove"><input type="hidden" name="item_id" value="' . Helpers::e($w['id']) . '"><button class="wish-remove" type="submit" aria-label="Remove ' . Helpers::e($w['name']) . ' from wishlist">' . icon('trash', 14) . '</button></form>'

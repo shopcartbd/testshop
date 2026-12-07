@@ -91,7 +91,7 @@ echo '</div>';
 
 /* ---------------------------------------------------------------- trust */
 echo '<div class="flash-trust">';
-echo '<div class="flash-trust-item">' . icon('shield', 18) . '<div><strong>Nagad payment</strong><span>Send Money · TrxID checked by hand</span></div></div>';
+echo '<div class="flash-trust-item">' . icon('shield', 18) . '<div><strong>' . Helpers::e(manual_pay_trust_label()) . '</strong><span>Order now, pay when the parcel arrives</span></div></div>';
 echo '<div class="flash-trust-item">' . icon('truck', 18) . '<div><strong>Nationwide delivery</strong><span>Cash-free doorstep handover</span></div></div>';
 echo '<div class="flash-trust-item">' . icon('rotate', 18) . '<div><strong>Easy returns</strong><span>Same policy as every other order</span></div></div>';
 echo '</div>';

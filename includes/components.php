@@ -61,7 +61,7 @@ function product_card(array $p, array $opts = []): string
         : ($isVariable
             // Sizes cannot be guessed: the card sends the shopper to the product
             // page, where the size is picked before anything is added to the cart.
-            ? '<a class="product-cta is-select" href="' . Helpers::e($href) . '"><span>Select ' . Helpers::e(mb_strtolower($variantWord)) . '</span>' . icon('chevron-right', 15) . '</a>'
+            ? '<a class="product-cta is-select" href="' . Helpers::e($href) . '" data-variant="' . Helpers::e(mb_strtolower($variantWord)) . '"><span>View details</span>' . icon('chevron-right', 15) . '</a>'
             : '<button type="button" class="product-cta" data-add-to-cart="' . Helpers::e($id) . '" data-qty="1">' . icon('cart', 15) . 'Add to Cart</button>');
 
     // One trust line above the name: verified chip first, brand otherwise.
@@ -307,7 +307,11 @@ if (!function_exists('manual_pay_trust_label')) {
         $labels = [];
         foreach (\AllStore\Services\ManualPayService::wallets() as $w) { $labels[] = (string)($w['label'] ?? ''); }
         $labels = array_values(array_filter($labels));
-        if ($labels === []) { return \AllStore\Services\ManualPayService::codEnabled() ? 'Cash on delivery' : 'Secure checkout'; }
+        // Cash on delivery first: it is the calmest promise a Bangladeshi
+        // shopper can read, and leading with a wallet name reads as "pay before
+        // you get it".
+        if (\AllStore\Services\ManualPayService::codEnabled()) { return 'Cash on delivery'; }
+        if ($labels === []) { return 'Secure checkout'; }
         return implode(' & ', $labels) . (count($labels) === 1 ? ' payment' : ' payments');
     }
 }

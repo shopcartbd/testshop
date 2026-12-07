@@ -468,3 +468,64 @@ html[data-theme="dark"] .pdp-save-line.is-flash { color: #67dcaa; }
   .pdp-flash { gap: 8px; padding: 10px 12px; }
   .pdp-flash-timer { margin-left: 0; }
 }
+
+/* ------------------------------------------------- gallery, as shoppers see it
+   The photo is the product here: it now fills the frame edge to edge (no
+   inside padding shrinking it) and a thumbnail row sits tidily underneath. */
+.pdp-gallery-wrap .gallery-main {
+  background: #fff;
+  border-radius: 16px;
+}
+.pdp-gallery-wrap .gallery-main img {
+  padding: 0;
+  object-fit: contain;
+  background: #fff;
+}
+@media (min-width: 901px) {
+  .pdp-gallery-wrap .gallery-main { aspect-ratio: 1 / 1; }
+  .pdp-gallery-wrap .gallery-main img { border-radius: 15px; }
+}
+.pdp-gallery-wrap .gallery-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.pdp-gallery-wrap .gallery-thumbs::-webkit-scrollbar { display: none; }
+.pdp-gallery-wrap .gallery-thumbs button {
+  width: 74px;
+  height: 74px;
+  flex: 0 0 74px;
+  padding: 0;
+  border-radius: 12px;
+  border: 2px solid var(--c-border);
+  background: #fff;
+  overflow: hidden;
+}
+.pdp-gallery-wrap .gallery-thumbs button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.pdp-gallery-wrap .gallery-thumbs button.active {
+  border-color: var(--c-brand);
+  box-shadow: 0 0 0 3px var(--c-brand-soft);
+}
+@media (max-width: 600px) {
+  /* Phones: the gallery takes the full card width and the thumbs stay one
+     tidy row that scrolls instead of wrapping into a broken second line. */
+  .pdp-gallery-wrap .gallery-main { border-radius: 14px; }
+  .pdp-gallery-wrap .gallery-thumbs {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 2px 0 4px;
+  }
+  .pdp-gallery-wrap .gallery-thumbs button {
+    width: 68px; height: 68px; flex: 0 0 68px;
+  }
+}

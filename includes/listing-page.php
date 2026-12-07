@@ -58,7 +58,7 @@ function render_catalog_page(array $o): void
     }
     require __DIR__ . '/header.php';
     ?>
-    <?= breadcrumbs($o['crumbs'] ?? [['name'=>$o['heading']]]) ?>
+    <div class="container"><?= breadcrumbs($o['crumbs'] ?? [['name'=>$o['heading']]]) ?></div>
     <section class="page-hero"><div class="container">
       <div class="hero-split">
         <div class="hero-copy-inner">

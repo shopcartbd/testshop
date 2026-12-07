@@ -378,3 +378,12 @@ html.js-reveal .page-home [data-reveal].is-in { opacity: 1; transform: none; }
   .shop-bar-ico { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px; }
   .shop-bar-ico svg { width: 15px; height: 15px; }
 }
+
+/* phones: a taller hero so more of the photo is visible, and no thin 16:9 crop */
+@media (max-width: 640px) {
+  .page-home .hero-media { aspect-ratio: 4 / 3; }
+}
+@media (max-width: 480px) {
+  .page-home .hero-media { aspect-ratio: auto; height: 230px; }
+  .page-home .hero-media img { height: 100%; object-fit: cover; }
+}
