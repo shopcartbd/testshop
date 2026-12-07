@@ -220,3 +220,14 @@ html.dark .product-grid:empty::after { border-color: rgba(255, 255, 255, .12); }
   }
   .shop-toolbar .controls .btn { justify-content: center; }
 }
+
+/* A long product title in the breadcrumb stays on one line on phones; the H1
+   underneath already shows it in full. */
+@media (max-width: 640px) {
+  body:not(.page-home) .breadcrumbs .current {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

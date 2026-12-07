@@ -120,7 +120,7 @@ function render_catalog_page(array $o): void
         </aside>
         <div>
           <div class="shop-toolbar">
-            <span class="result-count"><strong><?= (int)$result['total'] ?></strong> products found</span>
+            <span class="result-count"><strong><?= (int)$result['total'] ?></strong> <?= (int)$result['total'] === 1 ? 'product' : 'products' ?> found</span>
             <div class="controls">
               <button type="button" class="btn btn-outline btn-sm" data-open-filters style="display:none"><?= icon('filter',15) ?> Filters</button>
               <label class="visually-hidden" for="sortSelect">Sort products</label>
