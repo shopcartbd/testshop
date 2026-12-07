@@ -207,20 +207,27 @@ require APP_ROOT . '/includes/header.php';
     </div>
   </div>
 </div></div></div>
-<div class="container" style="margin-top:var(--sp-10)">
+<div class="container pdp-tabs-wrap" style="margin-top:var(--sp-10)">
+  <?php
+  // A product without a description must not open on a blank card.
+  $hasDescription = trim((string)$p['full_description']) !== ''
+      || $meta['kind'] !== 'physical'
+      || $meta['service_details'] !== ''
+      || !empty($meta['bundle_items']);
+  ?>
   <div class="pdp-tabs" role="tablist">
-    <button type="button" class="active" data-tab="description" role="tab">Description</button>
-    <button type="button" data-tab="specs" role="tab">Specifications</button>
+    <?php if ($hasDescription): ?><button type="button" class="active" data-tab="description" role="tab">Description</button><?php endif; ?>
+    <button type="button" class="<?= $hasDescription ? '' : 'active' ?>" data-tab="specs" role="tab">Specifications</button>
     <button type="button" data-tab="reviews" role="tab">Reviews (<?= (int)$p['rating_count'] ?>)</button>
     <button type="button" data-tab="qa" role="tab">Questions</button>
   </div>
-  <div class="tab-panel active" data-tab-panel="description"><div class="prose" style="max-width:80ch"><p itemprop="description"><?= nl2br(Helpers::e((string)$p['full_description'])) ?></p>
+  <div class="tab-panel<?= $hasDescription ? ' active' : '' ?>" data-tab-panel="description"<?= $hasDescription ? '' : ' hidden' ?>><div class="prose" style="max-width:80ch"><p itemprop="description"><?= nl2br(Helpers::e((string)$p['full_description'])) ?></p>
     <?php if ($meta['kind'] !== 'physical'): ?><p><strong>Product type:</strong> <?= Helpers::e(ucwords(str_replace('_',' ', $meta['kind']))) ?>.</p><?php endif; ?>
     <?php if ($meta['service_details'] !== ''): ?><p><?= nl2br(Helpers::e($meta['service_details'])) ?></p><?php endif; ?>
     <?php if ($meta['kind'] === 'digital' || $meta['kind'] === 'service' || $meta['kind'] === 'subscription'): ?><p>Digital fulfilment is shown in your order after the store confirms payment. No courier is required.</p><?php endif; ?>
     <?php if (!empty($meta['bundle_items'])): ?><h3>Included in this bundle</h3><ul><?php foreach ($meta['bundle_items'] as $bundle): ?><li><?= Helpers::e($bundle['name']) ?><?= $bundle['sku'] !== '' ? ' ('.Helpers::e($bundle['sku']).')' : '' ?> × <?= (int)$bundle['qty'] ?></li><?php endforeach; ?></ul><?php endif; ?>
   </div></div>
-  <div class="tab-panel" data-tab-panel="specs"><table class="spec-table">
+  <div class="tab-panel<?= $hasDescription ? '' : ' active' ?>" data-tab-panel="specs"><table class="spec-table">
     <tr><th>Brand</th><td><?= Helpers::e($p['brand_name'] ?? '—') ?></td></tr>
     <tr><th>SKU</th><td><?= Helpers::e($p['sku']) ?></td></tr>
     <?php if ($p['barcode']): ?><tr><th>Barcode</th><td><?= Helpers::e($p['barcode']) ?></td></tr><?php endif; ?>

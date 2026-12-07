@@ -531,3 +531,63 @@ body.lp-body {
   .lp-top-wa { padding: 6px 9px; font-size: 12px; }
   .lp-brand-name { font-size: 15.5px; }
 }
+
+/* ------------------------------------------------------- phone fitting pass
+   The six thumbnails set a 424px min-content width, which widened the grid
+   column and pushed the whole page 47px past the edge of a phone screen
+   (photo, thumbs and the sticky bar all ran off the right side). Grid children
+   must be allowed to shrink, and the photo should show whole and large. */
+.lp-hero-grid > *,
+.lp-gallery,
+.lp-order-card { min-width: 0; }
+.lp-thumbs { max-width: 100%; }
+
+@media (max-width: 900px) {
+  /* Full, uncropped photo — it is the product. */
+  .lp-shot img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
+    display: block;
+    background: #fff;
+  }
+  .lp-shot { overflow: hidden; }
+  .lp-gallery { border-radius: 20px; }
+
+  .lp-sticky { padding-left: 13px; padding-right: 13px; }
+  .lp-sticky-inner { gap: 10px; }
+  .lp-sticky-price { min-width: 0; }
+  .lp-sticky-price strong { font-size: 16px; }
+  .lp-sticky-price span { display: block; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lp-sticky .lp-submit { padding: 11px 16px; font-size: 14.5px; white-space: nowrap; }
+}
+
+@media (max-width: 400px) {
+  .lp-top-inner { gap: 8px; }
+  .lp-top-inner .lp-brand-name { display: none; }
+  .lp-sticky .lp-submit { padding: 10px 14px; font-size: 14px; }
+}
+
+/* Phones: every photo thumbnail fits in one neat row — no half-cut last tile. */
+@media (max-width: 600px) {
+  .lp-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .lp-thumb {
+    width: auto;
+    height: auto;
+    flex: none;
+    aspect-ratio: 1 / 1;
+    border-radius: 11px;
+    border-width: 2px;
+  }
+  .lp-thumb img { border-radius: 9px; }
+}
+
+/* Never crop the product photo, at any width. */
+.lp-shot img { object-fit: contain; background: #fff; }

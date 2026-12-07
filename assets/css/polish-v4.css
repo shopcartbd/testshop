@@ -231,3 +231,31 @@ html.dark .product-grid:empty::after { border-color: rgba(255, 255, 255, .12); }
     white-space: nowrap;
   }
 }
+
+/* ------------------------------------------- phones: forms and PDP spacing
+   The newsletter input inherited flex-basis:220px in a column layout, which
+   stretched it 220px tall on every phone. The PDP tabs clipped the last tab,
+   and the gaps between blocks read as empty space. */
+@media (max-width: 640px) {
+  .newsletter { padding: 20px 16px; gap: 14px; }
+  .newsletter-form { flex-direction: column; align-items: stretch; }
+  .newsletter-form .input { flex: 0 0 auto; height: 48px; min-height: 48px; }
+  .newsletter-form .btn { width: 100%; }
+
+  .pdp-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 16px;
+    width: 100%;
+  }
+  .pdp-tabs button { flex: 0 0 auto; padding: 8px 13px; font-size: 12.5px; }
+  .pdp-tabs-wrap { margin-top: 20px !important; }
+  .tab-panel.active { margin-top: 12px; padding: 14px 14px 16px; border-radius: 16px; }
+  .spec-table th { width: auto; padding-right: 10px; }
+
+  /* PDP: the buy box and the trust list breathe instead of stacking into a wall */
+  .page-product .pdp-summary { gap: 12px; }
+}

@@ -305,7 +305,7 @@ if ($placed !== null) {
             <div>
               <label for="lpDivision" class="lp-sublabel">Division</label>
               <select class="lp-select" id="lpDivision" name="division_id" data-selected="<?= Helpers::e($selDivision) ?>" required>
-                <option value="">Select division</option>
+                <option value="">Select</option>
                 <?php foreach ($bd['divisions'] as $d): ?>
                   <option value="<?= Helpers::e($d['id']) ?>" <?= $selDivision === $d['id'] ? 'selected' : '' ?>><?= Helpers::e(($d['en'] ?? '') !== '' ? $d['en'] : $d['name']) ?></option>
                 <?php endforeach; ?>
@@ -314,7 +314,7 @@ if ($placed !== null) {
             <div>
               <label for="lpDistrict" class="lp-sublabel">District</label>
               <select class="lp-select" id="lpDistrict" name="district_id" data-selected="<?= Helpers::e($selDistrict) ?>" required>
-                <option value="">Select district</option>
+                <option value="">Select</option>
                 <?php foreach ($bd['divisions'] as $d): foreach ($d['districts'] as $x): ?>
                   <option value="<?= Helpers::e($x['id']) ?>" data-division="<?= Helpers::e($d['id']) ?>" <?= $selDistrict === $x['id'] ? 'selected' : '' ?>><?= Helpers::e(($x['en'] ?? '') !== '' ? $x['en'] : $x['name']) ?></option>
                 <?php endforeach; endforeach; ?>
@@ -323,7 +323,7 @@ if ($placed !== null) {
             <div>
               <label for="lpThana" class="lp-sublabel">Thana / Upazila</label>
               <select class="lp-select" id="lpThana" name="area_id" data-selected="<?= Helpers::e($selArea) ?>" required>
-                <option value="">Select district first</option>
+                <option value="">Select</option>
               </select>
             </div>
           </div>
