@@ -81,7 +81,7 @@ if (Request::isPost()) {
       catch (\Throwable $e) { Logger::exception($e); Session::flash('error','Product could not be saved.'); Response::redirect(Request::path().($id!==''?'?id='.rawurlencode($id):'')); }
 }
 $p = $p ?: [];
-$cats = Database::all('SELECT id,name FROM categories WHERE deleted_at IS NULL ORDER BY name');
+$cats = Database::all('SELECT id,name,name_bn FROM categories WHERE deleted_at IS NULL ORDER BY sort_order, name');
 $brands = Database::all('SELECT id,name FROM brands WHERE is_active=1 ORDER BY name');
 $gallery = $id !== '' ? array_column(CatalogRepository::images($id),'url') : [];
 $meta = $id !== '' ? CatalogRepository::productMeta($id) : ['kind'=>'physical','custom_options_text'=>'','digital_file_url'=>'','bundle_items_text'=>'','service_details'=>''];
@@ -118,7 +118,7 @@ echo '<div class="field"><label for="slug">URL slug</label><input class="input" 
 echo '<div class="field"><label for="sku">SKU</label><input class="input" id="sku" name="sku" maxlength="64" value="'.$v('sku').'"></div>';
 echo '<div class="field"><label for="barcode">Barcode</label><input class="input" id="barcode" name="barcode" maxlength="64" value="'.$v('barcode').'"></div>';
 echo '<div class="field"><label for="category_id">Category</label><select class="select" id="category_id" name="category_id"><option value="">— None —</option>';
-foreach ($cats as $c) echo '<option value="'.Helpers::e($c['id']).'" '.$sel('category_id',(string)$c['id']).'>'.Helpers::e($c['name']).'</option>';
+foreach ($cats as $c) echo '<option value="'.Helpers::e($c['id']).'" '.$sel('category_id',(string)$c['id']).'>'.Helpers::e(admin_cat_label($c)).'</option>';
 echo '</select></div>';
 echo '<div class="field"><label for="brand_id">Brand</label><select class="select" id="brand_id" name="brand_id"><option value="">— None —</option>';
 foreach ($brands as $b) echo '<option value="'.Helpers::e($b['id']).'" '.$sel('brand_id',(string)$b['id']).'>'.Helpers::e($b['name']).'</option>';

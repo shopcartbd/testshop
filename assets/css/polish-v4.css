@@ -62,8 +62,10 @@ html { scroll-behavior: smooth; }
 
 /* ------------------------------------------------------------------ category strip */
 /* eight tiles used to wrap into an orphan row; one tidy row on wide screens */
-@media (min-width: 1100px) { .category-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
-@media (min-width: 780px) and (max-width: 1099px) { .category-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Ten shop groups: five per row reads as two even rows instead of a long row
+   with two lonely tiles under it. */
+@media (min-width: 1100px) { .category-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 780px) and (max-width: 1099px) { .category-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .category-tile {
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
   border: 1px solid rgba(11, 32, 26, .07);

@@ -262,6 +262,32 @@ final class CatalogRepository
         }
         return Database::all("SELECT * FROM categories WHERE parent_id=:p AND $w ORDER BY sort_order, name", ['p'=>$parentId]);
     }
+    /**
+     * Admin view of the catalogue: parents in their own order, each followed by
+     * its children, with a `depth` so the table can indent them. Products and
+     * sort order are respected, nothing is re-sorted alphabetically.
+     */
+    public static function orderedForAdmin(): array
+    {
+        $all = self::allCategories();
+        $byParent = [];
+        foreach ($all as $c) { $byParent[(string)($c['parent_id'] ?? '')][] = $c; }
+        $out = [];
+        $walk = static function (string $parent, int $depth) use (&$walk, &$out, $byParent): void {
+            foreach ($byParent[$parent] ?? [] as $row) {
+                $row['depth'] = $depth;
+                $out[] = $row;
+                if ($depth < 3) { $walk((string)$row['id'], $depth + 1); }
+            }
+        };
+        $walk('', 0);
+        // Rows whose parent vanished are still listed rather than hidden.
+        foreach ($all as $row) {
+            if (!in_array($row['id'], array_column($out, 'id'), true)) { $row['depth'] = 0; $out[] = $row; }
+        }
+        return $out;
+    }
+
     public static function allCategories(): array
     {
         return Database::all('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.deleted_at IS NULL) AS product_count FROM categories c WHERE c.deleted_at IS NULL ORDER BY c.sort_order, c.name');
@@ -337,6 +363,10 @@ final class CatalogRepository
             'sort_order'=>(int)($in['sort_order'] ?? 0), 'is_active'=>(int)($in['is_active'] ?? 1),
             'is_featured'=>(int)($in['is_featured'] ?? 0), 'updated_at'=>Helpers::now(),
         ];
+        // Admin-only Bengali label; the storefront keeps using `name`.
+        if (Database::hasColumn('categories', 'name_bn')) {
+            $data['name_bn'] = trim((string)($in['name_bn'] ?? ''));
+        }
         if ($id) {
             $exists = Database::first('SELECT id FROM categories WHERE slug=:s AND id<>:i', ['s'=>$slug,'i'=>$id]);
             if ($exists) { $slug .= '-' . substr(Helpers::token(3), 0, 5); $data['slug'] = $slug; }

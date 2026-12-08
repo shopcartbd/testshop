@@ -149,7 +149,7 @@ $__bundleV = $__assetMtime('/assets/min/site.min.css') ?: '20261206a';
   </div>
   <div class="mega-columns">
     <?php foreach ($tree as $i => $c): ?>
-    <div class="mega-group" data-mega-panel="<?= Helpers::e($c['slug']) ?>" <?= $i > 3 ? 'hidden' : '' ?>>
+    <div class="mega-group" data-mega-panel="<?= Helpers::e($c['slug']) ?>" <?= $i > 0 ? 'hidden' : '' ?>>
       <h4><a href="<?= Helpers::url('/category/'.$c['slug']) ?>"><?= Helpers::e($c['name']) ?></a></h4>
       <?php foreach (($c['children'] ?? []) as $child): ?>
       <a href="<?= Helpers::url('/category/'.$child['slug']) ?>"><?= Helpers::e($child['name']) ?></a>

@@ -38,15 +38,16 @@ if (Request::isPost()) {
     } catch (AppException $e) { Session::flash('error',$e->getMessage()); Response::redirect('/admin/categories'); }
       catch (\Throwable $e) { Logger::exception($e); Session::flash('error','Category could not be saved.'); Response::redirect('/admin/categories'); }
 }
-$cats = CatalogRepository::allCategories(); $attrs = CatalogRepository::allAttributes();
+$cats = CatalogRepository::orderedForAdmin(); $attrs = CatalogRepository::allAttributes();
 $selected = $cat ? array_column(Database::all('SELECT attribute_id FROM category_attributes WHERE category_id=:c',['c'=>$cat['id']]),'attribute_id') : [];
 $v = static fn(string $k,string $d='') => Helpers::e((string)($cat[$k] ?? $d));
 admin_header(['title'=>'Categories','subtitle'=>'Categories and the filters shown in them','active'=>'categories']);
 echo '<div class="admin-split"><div class="card card-pad" style="align-self:start"><h3 style="margin-bottom:14px">'.($cat?'Edit':'Add').' category</h3><form method="post" enctype="multipart/form-data">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($id).'"><input type="hidden" name="op" value="save"><div class="form-grid">';
-echo '<div class="field span-2"><label for="name">Name *</label><input class="input" id="name" name="name" required value="'.$v('name').'"></div>';
+echo '<div class="field"><label for="name">Name *</label><input class="input" id="name" name="name" required value="'.$v('name').'"><span class="field-hint">Shown to customers on the storefront.</span></div>';
+echo '<div class="field"><label for="name_bn">বাংলা নাম</label><input class="input" id="name_bn" name="name_bn" value="'.$v('name_bn').'"><span class="field-hint">Admin only — never shown on the storefront.</span></div>';
 echo '<div class="field"><label for="slug">Slug</label><input class="input" id="slug" name="slug" value="'.$v('slug').'"></div>';
 echo '<div class="field"><label for="parent_id">Parent</label><select class="select" id="parent_id" name="parent_id"><option value="">— Top level —</option>';
-foreach ($cats as $c) { if ($cat && $c['id']===$cat['id']) continue; echo '<option value="'.Helpers::e($c['id']).'" '.(($cat['parent_id'] ?? '')===$c['id']?'selected':'').'>'.Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)).$c['name']).'</option>'; }
+foreach ($cats as $c) { if ($cat && $c['id']===$cat['id']) continue; echo '<option value="'.Helpers::e($c['id']).'" '.(($cat['parent_id'] ?? '')===$c['id']?'selected':'').'>'.Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)).admin_cat_label($c)).'</option>'; }
 echo '</select></div>';
 echo '<div class="field"><label for="icon">Icon name</label><input class="input" id="icon" name="icon" value="'.$v('icon','box').'"></div>';
 echo '<div class="field"><label for="sort_order">Sort order</label><input class="input" type="number" id="sort_order" name="sort_order" value="'.$v('sort_order','0').'"></div>';
@@ -61,7 +62,11 @@ echo '</div><span class="field-hint">These attributes appear as dynamic storefro
 foreach (['is_active'=>'Active','is_featured'=>'Featured'] as $k=>$l) echo '<div class="field"><label class="checkbox"><input type="checkbox" name="'.$k.'" value="1" '.((int)($cat[$k] ?? 1)?'checked':'').'><span>'.$l.'</span></label></div>';
 echo '</div><button class="btn btn-primary" type="submit" style="margin-top:14px">Save category</button></form></div>';
 echo '<div class="card"><div class="card-header"><h3>Category tree</h3></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Slug</th><th>Parent</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
-$byId=[]; foreach ($cats as $c) $byId[$c['id']]=$c['name'];
-foreach ($cats as $c) { echo '<tr><td class="cell-strong">'.Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)).$c['name']).'</td><td>'.Helpers::e($c['slug']).'</td><td>'.Helpers::e($byId[$c['parent_id'] ?? ''] ?? '—').'</td><td>'.(int)($c['product_count'] ?? 0).'</td><td>'.admin_bool($c,'is_active').'</td><td class="row" style="gap:5px"><a class="btn btn-outline btn-sm" href="?edit='.Helpers::e($c['id']).'">Edit</a><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($c['id']).'"><input type="hidden" name="op" value="delete"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Archive this category?">'.icon('trash',13).'</button></form></td></tr>'; }
+$byId=[]; foreach ($cats as $c) $byId[$c['id']]=admin_cat_label($c);
+foreach ($cats as $c) {
+    $bn = trim((string)($c['name_bn'] ?? ''));
+    $label = Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)) . ($bn !== '' ? $bn : $c['name']));
+    if ($bn !== '' && $bn !== $c['name']) { $label .= '<span class="cat-en">'.Helpers::e($c['name']).'</span>'; }
+    echo '<tr><td class="cell-strong">'.$label.'</td><td>'.Helpers::e($c['slug']).'</td><td>'.Helpers::e($byId[$c['parent_id'] ?? ''] ?? '—').'</td><td>'.(int)($c['product_count'] ?? 0).'</td><td>'.admin_bool($c,'is_active').'</td><td class="row" style="gap:5px"><a class="btn btn-outline btn-sm" href="?edit='.Helpers::e($c['id']).'">Edit</a><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($c['id']).'"><input type="hidden" name="op" value="delete"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Archive this category?">'.icon('trash',13).'</button></form></td></tr>'; }
 echo '</tbody></table></div></div></div>';
 admin_footer();

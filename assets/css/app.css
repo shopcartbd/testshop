@@ -61,8 +61,12 @@
 .mega-cat { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: var(--fw-medium); cursor: pointer; }
 .mega-cat:hover, .mega-cat.active { background: var(--c-brand-tint); color: var(--c-brand-dark); }
 .mega-cat svg { width: 15px; height: 15px; }
-.mega-columns { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--sp-6); }
-.mega-group h4 { font-size: var(--fs-sm); margin-bottom: var(--sp-3); }
+.mega-columns { display: block; }
+/* One group is shown at a time (the left rail switches it); its links flow
+   into three columns so a 14-item group stays short and readable. */
+.mega-group { column-count: 3; column-gap: var(--sp-6); }
+.mega-group[hidden] { display: none; }
+.mega-group h4 { font-size: var(--fs-sm); margin-bottom: var(--sp-3); column-span: all; }
 .mega-group a { display: block; font-size: var(--fs-sm); color: var(--c-muted); padding: 5px 0; }
 .mega-group a:hover { color: var(--c-brand); }
 .mega-promo { background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--radius); overflow: hidden; }

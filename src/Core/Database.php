@@ -267,4 +267,31 @@ final class Database
     }
 
     public static function driver(): string { return (string)Config::get('db.driver'); }
+
+    /**
+     * Does the table already have this column? Lets a new feature ship before an
+     * older database has been migrated, instead of turning every write into a
+     * hard SQL error. The answer is remembered for the rest of the request.
+     */
+    public static function hasColumn(string $table, string $column): bool
+    {
+        static $cache = [];
+        $key = self::ident($table) . '.' . self::ident($column);
+        if (array_key_exists($key, $cache)) { return $cache[$key]; }
+        try {
+            if (self::driver() === 'local') {
+                $found = false;
+                foreach (self::all('PRAGMA table_info(' . self::ident($table) . ')') as $col) {
+                    if (($col['name'] ?? '') === $column) { $found = true; break; }
+                }
+                return $cache[$key] = $found;
+            }
+            return $cache[$key] = (bool)self::value(
+                'SELECT 1 FROM information_schema.columns WHERE table_name = :t AND column_name = :c',
+                ['t' => $table, 'c' => $column],
+            );
+        } catch (\Throwable $e) {
+            return $cache[$key] = false;
+        }
+    }
 }

@@ -12,6 +12,7 @@ use AllStore\Core\Database;
 use AllStore\Core\Helpers;
 use AllStore\Core\Config;
 use AllStore\Services\DeliveryZoneService;
+use AllStore\Data\CatalogTaxonomy;
 
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI only.'); }
 if (!function_exists('allstore_seed_output')) {
@@ -67,36 +68,26 @@ $settings = [
 foreach ($settings as $k=>$v) { allstore_seed_row('settings', ['key'=>$k,'value'=>$v,'group_name'=>'general','updated_at'=>$now]); }
 
 /* -------------------------------------------------------------- catalogue */
-$categories = [
-    'Electronics'=>['icon'=>'cpu','children'=>['Mobile Phones','Computers & Laptops','Audio & Headphones','Cameras']],
-    'Fashion & Clothing'=>['icon'=>'shirt','children'=>['Shoes','Bags & Accessories','Watches','Jewelry']],
-    'Home & Living'=>['icon'=>'home','children'=>['Furniture','Kitchen & Dining','Office Products']],
-    'Beauty & Personal Care'=>['icon'=>'sparkles','children'=>[]],
-    'Sports & Fitness'=>['icon'=>'dumbbell','children'=>[]],
-    'Books & Stationery'=>['icon'=>'book','children'=>[]],
-    'Grocery & Food'=>['icon'=>'coffee','children'=>[]],
-    'Automotive Accessories'=>['icon'=>'car','children'=>[]],
-    'Pet Supplies'=>['icon'=>'paw','children'=>[]],
-    'Travel & Outdoor'=>['icon'=>'compass','children'=>[]],
-    'Toys & Games'=>['icon'=>'game','children'=>[]],
-    'Other'=>['icon'=>'grid','children'=>[]],
-];
-// Per-category listing banners (fall back to the generic promo image).
-$catBanners = ['Electronics' => '/assets/img/category-electronics.jpg'];
+// The category catalogue lives in one place (src/Data/CatalogTaxonomy.php) so a
+// fresh install and the live shop always show the same tree.
+$groups = CatalogTaxonomy::groups();
 $catIds = []; $sort = 0;
-foreach ($categories as $name => $meta) {
-    $id = allstore_seed_uuid(); $catIds[$name] = $id;
-    allstore_seed_row('categories', ['id'=>$id,'parent_id'=>null,'name'=>$name,'slug'=>Helpers::slugify($name),
-        'description'=>'Explore our curated ' . strtolower($name) . ' collection.',
-        'image_url'=>'/assets/img/products/laptop.jpg','icon'=>$meta['icon'],'banner_url'=>$catBanners[$name] ?? '/assets/img/promo-wide.jpg',
-        'seo_title'=>$name.' | AllStore','seo_description'=>'Shop '.$name.' at AllStore.',
+foreach ($groups as $g) {
+    $id = allstore_seed_uuid(); $catIds[$g['name']] = $id;
+    allstore_seed_row('categories', ['id'=>$id,'parent_id'=>null,'name'=>$g['name'],'name_bn'=>$g['name_bn'],
+        'slug'=>Helpers::slugify($g['name']),
+        'description'=>'Explore our ' . strtolower($g['name']) . ' collection.',
+        'image_url'=>'/assets/img/products/laptop.jpg','icon'=>$g['icon'],'banner_url'=>'/assets/img/promo-wide.jpg',
+        'seo_title'=>$g['name'].' | AllStore','seo_description'=>'Shop '.$g['name'].' at AllStore.',
         'sort_order'=>$sort++,'is_active'=>1,'is_featured'=>$sort <= 8 ? 1 : 0,'created_at'=>$now,'updated_at'=>$now]);
-    foreach ($meta['children'] as $child) {
-        $cid = allstore_seed_uuid(); $catIds[$child] = $cid;
-        allstore_seed_row('categories', ['id'=>$cid,'parent_id'=>$id,'name'=>$child,'slug'=>Helpers::slugify($child),
-            'description'=>'Discover ' . strtolower($child) . '.','image_url'=>'/assets/img/products/headphones.jpg',
-            'icon'=>$meta['icon'],'banner_url'=>'','seo_title'=>$child.' | AllStore','seo_description'=>'Shop '.$child,
-            'sort_order'=>0,'is_active'=>1,'is_featured'=>0,'created_at'=>$now,'updated_at'=>$now]);
+    $childSort = 0;
+    foreach ($g['children'] as $child) {
+        $cid = allstore_seed_uuid(); $catIds[$child['name']] = $cid;
+        allstore_seed_row('categories', ['id'=>$cid,'parent_id'=>$id,'name'=>$child['name'],'name_bn'=>$child['name_bn'],
+            'slug'=>Helpers::slugify($child['name']),
+            'description'=>'Discover ' . strtolower($child['name']) . '.','image_url'=>'/assets/img/products/headphones.jpg',
+            'icon'=>$g['icon'],'banner_url'=>'','seo_title'=>$child['name'].' | AllStore','seo_description'=>'Shop '.$child['name'],
+            'sort_order'=>$childSort++,'is_active'=>1,'is_featured'=>0,'created_at'=>$now,'updated_at'=>$now]);
     }
 }
 $brandNames = ['Aurora','Nord','Kanto','Meridian','Lumen','Terra','Vela','Atlas'];
@@ -127,7 +118,7 @@ foreach ($attributeDefs as $name => $def) {
             'sort_order'=>0]);
     }
 }
-foreach (['Electronics','Fashion & Clothing','Home & Living'] as $c) {
+foreach (['Electronics Items',"Men's Products",'Home & Lifestyle'] as $c) {
     foreach (['Color','Size','Material','Storage','RAM'] as $a) {
         allstore_seed_row('category_attributes', ['category_id'=>$catIds[$c],'attribute_id'=>$attrIds[$a],'is_filterable'=>1,'sort_order'=>0]);
     }
@@ -142,30 +133,30 @@ $img = [
     'beauty'=>'/assets/img/products/skincare.jpg','coffee'=>'/assets/img/products/coffee.jpg',
 ];
 $products = [
-    ['Aurora Studio Wireless Headphones','headphones','Electronics','Aurora',24900,32900,48,1,1,0,1,'Over-ear headphones with balanced sound, memory-foam cushions and a 40-hour battery.'],
-    ['Nord Titanium Smartphone 256GB','phone','Mobile Phones','Nord',89900,99900,32,1,1,1,1,'A refined 6.1-inch smartphone with an aerospace-grade frame and all-day battery.'],
-    ['Kanto AirBook 14 Laptop','laptop','Computers & Laptops','Kanto',129900,149900,18,1,1,1,0,'A 14-inch ultraportable laptop built for focused work, with a crisp matte display.'],
+    ['Aurora Studio Wireless Headphones','headphones','Other Gadgets','Aurora',24900,32900,48,1,1,0,1,'Over-ear headphones with balanced sound, memory-foam cushions and a 40-hour battery.'],
+    ['Nord Titanium Smartphone 256GB','phone','Mobile Accessories','Nord',89900,99900,32,1,1,1,1,'A refined 6.1-inch smartphone with an aerospace-grade frame and all-day battery.'],
+    ['Kanto AirBook 14 Laptop','laptop','Other Gadgets','Kanto',129900,149900,18,1,1,1,0,'A 14-inch ultraportable laptop built for focused work, with a crisp matte display.'],
     ['Vela Everyday Leather Sneakers','shoes','Shoes','Vela',12900,15900,64,1,1,0,1,'Minimal low-top sneakers in supple full-grain leather with a cushioned footbed.'],
-    ['Meridian Field Watch 38mm','watch','Watches','Meridian',21900,26900,27,1,0,0,0,'A quiet, precise three-hand watch with a sapphire crystal and Italian leather strap.'],
-    ['Terra Oak Lounge Chair','chair','Furniture','Terra',47900,59900,12,1,0,1,0,'Solid oak frame with boucle upholstery. Designed for long, comfortable evenings.'],
-    ['Lumen Daily Skincare Duo','beauty','Beauty & Personal Care','Lumen',4900,6400,120,1,1,0,1,'A gentle cleanser and barrier-supporting moisturiser for everyday routines.'],
-    ['Atlas Pour-Over Coffee Set','coffee','Kitchen & Dining','Atlas',7900,9900,55,1,0,0,1,'Everything for a considered morning: dripper, glass carafe and ceramic cup.'],
-    ['Aurora Buds Pro','headphones','Audio & Headphones','Aurora',14900,18900,88,0,1,1,1,'Compact wireless earbuds with adaptive noise control and a pocketable case.'],
-    ['Nord Compact Phone 128GB','phone','Mobile Phones','Nord',64900,72900,41,0,0,1,0,'All the essentials in a smaller, lighter form factor with a bright OLED screen.'],
-    ['Kanto Workstation 16','laptop','Computers & Laptops','Kanto',179900,199900,9,1,0,0,0,'A powerful 16-inch workstation for creative professionals.'],
-    ['Vela Canvas Weekender','shoes','Bags & Accessories','Vela',18900,22900,36,0,1,0,1,'A structured weekender in waxed canvas with vegetable-tanned leather trim.'],
-    ['Meridian Chrono Steel','watch','Watches','Meridian',38900,44900,14,0,0,1,0,'Brushed steel chronograph with a clean dial and reliable automatic movement.'],
-    ['Terra Dining Table','chair','Furniture','Terra',89900,109900,6,0,0,0,0,'Solid oak dining table with a soft matte finish, seats six comfortably.'],
-    ['Lumen Hand Balm','beauty','Beauty & Personal Care','Lumen',2400,3200,210,0,1,0,0,'A rich, fast-absorbing balm with shea butter and a subtle cedar scent.'],
-    ['Atlas Ceramic Cup Set','coffee','Kitchen & Dining','Atlas',3900,4900,140,0,0,1,0,'Four hand-finished stoneware cups with a comfortable, balanced weight.'],
-    ['Aurora Desk Speaker','headphones','Audio & Headphones','Aurora',19900,24900,29,1,0,0,0,'Room-filling sound from a compact, fabric-wrapped desktop speaker.'],
-    ['Nord Tablet 11','phone','Electronics','Nord',54900,62900,23,0,1,1,1,'An 11-inch tablet for reading, sketching and everything in between.'],
-    ['Kanto Mechanical Keyboard','laptop','Office Products','Kanto',12900,15900,74,0,0,0,1,'Low-profile mechanical keyboard with a warm white backlight.'],
+    ['Meridian Field Watch 38mm','watch','Men\'s Watch','Meridian',21900,26900,27,1,0,0,0,'A quiet, precise three-hand watch with a sapphire crystal and Italian leather strap.'],
+    ['Terra Oak Lounge Chair','chair','Home Decoration','Terra',47900,59900,12,1,0,1,0,'Solid oak frame with boucle upholstery. Designed for long, comfortable evenings.'],
+    ['Lumen Daily Skincare Duo','beauty','Skin Care','Lumen',4900,6400,120,1,1,0,1,'A gentle cleanser and barrier-supporting moisturiser for everyday routines.'],
+    ['Atlas Pour-Over Coffee Set','coffee','Home Decoration','Atlas',7900,9900,55,1,0,0,1,'Everything for a considered morning: dripper, glass carafe and ceramic cup.'],
+    ['Aurora Buds Pro','headphones','Other Gadgets','Aurora',14900,18900,88,0,1,1,1,'Compact wireless earbuds with adaptive noise control and a pocketable case.'],
+    ['Nord Compact Phone 128GB','phone','Mobile Accessories','Nord',64900,72900,41,0,0,1,0,'All the essentials in a smaller, lighter form factor with a bright OLED screen.'],
+    ['Kanto Workstation 16','laptop','Other Gadgets','Kanto',179900,199900,9,1,0,0,0,'A powerful 16-inch workstation for creative professionals.'],
+    ['Vela Canvas Weekender','shoes','Men\'s Bag','Vela',18900,22900,36,0,1,0,1,'A structured weekender in waxed canvas with vegetable-tanned leather trim.'],
+    ['Meridian Chrono Steel','watch','Men\'s Watch','Meridian',38900,44900,14,0,0,1,0,'Brushed steel chronograph with a clean dial and reliable automatic movement.'],
+    ['Terra Dining Table','chair','Home Decoration','Terra',89900,109900,6,0,0,0,0,'Solid oak dining table with a soft matte finish, seats six comfortably.'],
+    ['Lumen Hand Balm','beauty','Skin Care','Lumen',2400,3200,210,0,1,0,0,'A rich, fast-absorbing balm with shea butter and a subtle cedar scent.'],
+    ['Atlas Ceramic Cup Set','coffee','Home Decoration','Atlas',3900,4900,140,0,0,1,0,'Four hand-finished stoneware cups with a comfortable, balanced weight.'],
+    ['Aurora Desk Speaker','headphones','Speaker','Aurora',19900,24900,29,1,0,0,0,'Room-filling sound from a compact, fabric-wrapped desktop speaker.'],
+    ['Nord Tablet 11','phone','Other Gadgets','Nord',54900,62900,23,0,1,1,1,'An 11-inch tablet for reading, sketching and everything in between.'],
+    ['Kanto Mechanical Keyboard','laptop','Other Gadgets','Kanto',12900,15900,74,0,0,0,1,'Low-profile mechanical keyboard with a warm white backlight.'],
     ['Vela Runner Knit','shoes','Shoes','Vela',10900,13900,58,0,0,1,0,'Breathable knit runners with a responsive foam sole.'],
-    ['Terra Floor Lamp','chair','Home & Living','Terra',16900,20900,19,0,0,0,1,'A slim floor lamp with a linen shade and dimmable warm light.'],
-    ['Atlas Travel Tumbler','coffee','Travel & Outdoor','Atlas',3400,4200,160,0,1,0,0,'Double-walled stainless tumbler that keeps drinks warm for eight hours.'],
-    ['Lumen Sunscreen SPF 40','beauty','Beauty & Personal Care','Lumen',3200,3900,95,0,0,1,1,'Lightweight daily sunscreen with no white cast.'],
-    ['Meridian Leather Card Holder','watch','Bags & Accessories','Meridian',5900,7400,82,0,0,0,0,'Slim card holder in vegetable-tanned leather, holds six cards.'],
+    ['Terra Floor Lamp','chair','Home Decoration','Terra',16900,20900,19,0,0,0,1,'A slim floor lamp with a linen shade and dimmable warm light.'],
+    ['Atlas Travel Tumbler','coffee','Home Decoration','Atlas',3400,4200,160,0,1,0,0,'Double-walled stainless tumbler that keeps drinks warm for eight hours.'],
+    ['Lumen Sunscreen SPF 40','beauty','Skin Care','Lumen',3200,3900,95,0,0,1,1,'Lightweight daily sunscreen with no white cast.'],
+    ['Meridian Leather Card Holder','watch','Men\'s Bag','Meridian',5900,7400,82,0,0,0,0,'Slim card holder in vegetable-tanned leather, holds six cards.'],
 ];
 $productIds = []; $pIndex = 0;
 foreach ($products as $p) {
@@ -227,7 +218,7 @@ allstore_seed_row('banners', ['id'=>allstore_seed_uuid(),'title'=>'The everyday 
     'image_url'=>'/assets/img/promo-wide.jpg','mobile_image_url'=>'/assets/img/promo-wide.jpg',
     'link_url'=>'/deals','placement'=>'promo','sort_order'=>0,'starts_at'=>null,'expires_at'=>null,'is_active'=>1,'created_at'=>$now,'updated_at'=>$now]);
 $sections = [
-    ['hero_slider','','','{}',1], ['categories','Shop by category','Explore every corner of the store','{"limit":8}',2],
+    ['hero_slider','','','{}',1], ['categories','Shop by category','Explore every corner of the store','{"limit":10}',2],
     ['flash_sale','Flash sale','Limited-time prices, while stock lasts','{"limit":6}',3],
     ['best_sellers','Best sellers','The pieces our customers come back for','{"limit":8}',4],
     ['trending','Trending now','What everyone is looking at this week','{"limit":8}',5],

@@ -19,6 +19,18 @@ function admin_post(?string $action = null): bool
 }
 
 function admin_flash_ok(string $message): void { Session::flash('success', $message); }
+
+/**
+ * Category label for admin screens: the owner's Bengali wording first, then the
+ * English name the storefront shows. Admin-only — never printed on the shop.
+ */
+function admin_cat_label(array $c): string
+{
+    $bn = trim((string)($c['name_bn'] ?? ''));
+    $en = trim((string)($c['name'] ?? ''));
+    if ($bn === '') { return $en; }
+    return $bn . ($en !== '' && $en !== $bn ? ' · ' . $en : '');
+}
 function admin_flash_err(string $message): void { Session::flash('error', $message); }
 
 /**
