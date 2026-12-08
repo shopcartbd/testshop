@@ -212,6 +212,16 @@ check(
 )
 
 check(
+    "The old variant script can never auto-click a product link (page ping-pong)",
+    "const optionWrap = qs('[data-option-chips]')" in read("assets/js/shop.js")
+    and "qsa('[data-variant]:not(.disabled)')[0]" not in read("assets/js/shop.js"),
+)
+check(
+    "Gallery thumbnails use one small image each",
+    "fetchpriority=\"low\"" in read("pages/product.php") and "'w'=>160" in read("pages/product.php"),
+)
+
+check(
     "Pages advertise speculation rules for instant product opening",
     "Speculation-Rules" in read("src/Core/Security.php")
     and (ROOT / "pages/speculation-rules.php").is_file()

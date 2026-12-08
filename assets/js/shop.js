@@ -122,12 +122,20 @@
     main.addEventListener('click', () => main.classList.toggle('zoomed'));
   }
 
-  /* ------------------------------------------------------------- variants */
+  /* ------------------------------------------------------------- variants
+     Scope this legacy block to the option group of THIS product page. The
+     selector used to match every [data-variant] in the document, and a product
+     card's "View details" link carries data-variant="size" too — so on a page
+     whose own option buttons are the newer [data-option-chip] ones, the auto
+     "preselect the first option" below clicked the first related product and
+     ping-ponged between two product pages forever. */
   const variantHidden = qs('[data-pdp-variant]');
-  qsa('[data-variant]').forEach(btn => {
+  const optionWrap = qs('[data-option-chips]') || qs('.variant-options');
+  const optionButtons = optionWrap ? Array.from(optionWrap.querySelectorAll('button[data-variant]')) : [];
+  optionButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.classList.contains('disabled')) return;
-      qsa('[data-variant]').forEach(x => x.classList.remove('active'));
+      optionButtons.forEach(x => x.classList.remove('active'));
       btn.classList.add('active');
       if (variantHidden) variantHidden.value = btn.dataset.variantId || '';
       const price = qs('[data-pdp-price]'); if (price) price.textContent = money(btn.dataset.price);
@@ -146,8 +154,9 @@
     });
   });
   // Preselect the first available option so Add to cart never sends an empty
-  // variant id on a variant product when the shopper taps immediately.
-  const firstAvailableVariant = qsa('[data-variant]:not(.disabled)')[0];
+  // variant id when the shopper taps immediately. Only ever a real option
+  // button inside the option group — never a link.
+  const firstAvailableVariant = optionButtons.find(b => !b.classList.contains('disabled'));
   if (firstAvailableVariant && variantHidden && variantHidden.value === '') {
     firstAvailableVariant.click();
   }

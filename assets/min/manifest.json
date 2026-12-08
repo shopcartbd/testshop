@@ -1,5 +1,5 @@
 {
-  "digest": "50ec6db292e7aeef",
+  "digest": "17e7f1219afaf544",
   "generated_by": "scripts/bundle_assets.py",
   "bundles": [
     {
@@ -32,9 +32,9 @@
         "ui-v2.js",
         "shop.js"
       ],
-      "bytes": 31849
+      "bytes": 31932
     }
   ],
   "raw_css_bytes": 156736,
-  "raw_js_bytes": 53221
+  "raw_js_bytes": 53906
 }
