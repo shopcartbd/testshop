@@ -160,6 +160,37 @@ check(
     "if (($d['products'] ?? []) === []) { return ''; }" in home_sections,
 )
 
+# --- no-stock shop + real deletes -----------------------------------------
+repo_src = read("src/Models/CatalogRepository.php")
+products_admin = read("admin/products.php")
+check(
+    "The product form asks for no stock number at all",
+    'id="stock"' not in product_form_src
+    and 'id="low_stock_threshold"' not in product_form_src
+    and "STOCK_UNTRACKED" in product_form_src
+    and "STOCK_UNTRACKED = 999999" in repo_src,
+)
+check(
+    "A product with no stock count never looks sold out",
+    "$stockUntracked" in read("pages/product.php")
+    and "$stockUntracked ? '' : 'data-stock" in read("pages/product.php")
+    and "CatalogRepository::stockTracked" in products_admin,
+)
+check(
+    "Deleting a product removes its rows from the database",
+    "Database::delete('products', 'id=:i'" in repo_src
+    and "'cart_items', 'wishlist_items', 'recently_viewed', 'reviews'" in repo_src
+    and "archiveProduct" in repo_src,
+)
+check(
+    "Deleting a product keeps past orders (order_items are never touched)",
+    "order_items" not in repo_src.split("public static function deleteProduct")[1].split("public static function archiveProduct")[0],
+)
+check(
+    "The admin lists deleted products so they can be purged",
+    "$status === 'deleted'" in products_admin and "'deleted'" in products_admin,
+)
+
 check(
     "Pages advertise speculation rules for instant product opening",
     "Speculation-Rules" in read("src/Core/Security.php")

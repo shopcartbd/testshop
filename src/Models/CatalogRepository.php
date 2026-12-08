@@ -5,10 +5,24 @@ namespace AllStore\Models;
 use AllStore\Core\Database;
 use AllStore\Core\Helpers;
 use AllStore\Core\AppException;
+use AllStore\Core\Logger;
 
 /** All catalogue reads/writes. Dynamic categories, attributes, variants, stock. */
 final class CatalogRepository
 {
+    /**
+     * The stock figure used when the shop does not count stock. A product saved
+     * with this number is always sellable, so adding a product can never fail
+     * because of a stock field nobody filled in.
+     */
+    public const STOCK_UNTRACKED = 999999;
+
+    /** True when this stock figure means "we do not count stock". */
+    public static function stockTracked(int $stock): bool
+    {
+        return $stock < self::STOCK_UNTRACKED;
+    }
+
     private const SELECT = "SELECT p.*, c.name AS category_name, c.slug AS category_slug,
         b.name AS brand_name, b.slug AS brand_slug,
         (SELECT pi.url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS image_url,
@@ -1122,7 +1136,43 @@ final class CatalogRepository
         }
         return $newId;
     }
-    public static function deleteProduct(string $id): void
+    /**
+     * Permanently remove a product and everything that belongs to it.
+     *
+     * Until now "delete" only archived the row: the product disappeared from the
+     * shop while the database kept it forever. This really deletes. Rows that
+     * must survive — order_items, which store their own name/SKU/price snapshot
+     * and have no foreign key to products — are deliberately untouched, so past
+     * orders, invoices and returns still show what the customer bought.
+     */
+    public static function deleteProduct(string $id): array
+    {
+        $row = Database::first('SELECT id, name, sku FROM products WHERE id=:i', ['i'=>$id]);
+        if (!$row) { throw new AppException('Product not found.', 404); }
+        $children = [
+            'cart_items', 'wishlist_items', 'recently_viewed', 'reviews', 'product_questions',
+            'product_images', 'product_attribute_values', 'inventory', 'stock_movements',
+            'flash_sale_items', 'product_variants',
+        ];
+        $counts = [];
+        Database::tx(static function () use ($children, $id, &$counts): void {
+            foreach ($children as $table) {
+                try {
+                    $counts[$table] = Database::delete($table, 'product_id=:p', ['p'=>$id]);
+                } catch (\Throwable $e) {
+                    // A table that does not exist on an older deployment must not
+                    // block deleting the product itself.
+                    Logger::exception($e);
+                }
+            }
+            Database::delete('products', 'id=:i', ['i'=>$id]);
+        });
+        Logger::audit('admin.product.deleted', 'products', $id, ['name'=>(string)$row['name'], 'sku'=>(string)$row['sku'], 'rows'=>$counts]);
+        return ['name'=>(string)$row['name'], 'rows'=>$counts];
+    }
+
+    /** Hide a product from the shop but keep the row (reversible). */
+    public static function archiveProduct(string $id): void
     {
         Database::update('products', ['deleted_at'=>Helpers::now(),'status'=>'archived','updated_at'=>Helpers::now()], 'id=:id', ['id'=>$id]);
     }
@@ -1132,6 +1182,7 @@ final class CatalogRepository
         foreach ($ids as $id) {
             if (!preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', $id)) { continue; }
             if ($action === 'delete') { self::deleteProduct($id); $n++; }
+            elseif ($action === 'archive') { self::archiveProduct($id); $n++; }
             elseif ($action === 'duplicate') { self::duplicateProduct($id); $n++; }
             elseif ($action === 'status') {
                 $s = (string)($extra['status'] ?? 'draft');

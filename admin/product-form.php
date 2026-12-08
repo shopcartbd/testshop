@@ -31,6 +31,11 @@ if (Request::isPost()) {
                 ? $digital : ($digital === '' ? '' : admin_safe_url($digital));
         }
         $in['sizes'] = Request::str('sizes','',400);
+        // The shop does not count stock: a product is available until the owner
+        // says otherwise. This is what "Stock" used to do, badly — a number left
+        // at 0 made a brand-new product look sold out.
+        $in['stock'] = CatalogRepository::STOCK_UNTRACKED;
+        $in['low_stock_threshold'] = 0;
         // Trust signals shown on the product card and the PDP.
         $in['is_verified'] = Request::bool('is_verified') ? '1' : '0';
         $in['rating_avg'] = max(0, min(5, Request::float('rating_avg', 0)));
@@ -111,7 +116,7 @@ $chk = static function(string $k, int $d=0) use ($p): string { return (Request::
 // Coming from a category board ("+ Product"): start with that category chosen.
 if ($id === '' && Request::str('category','',80) !== '') { $p['category_id'] = Request::str('category','',80); }
 $sel = static function(string $k, string $val) use ($p): string { return (string)Request::input($k,(string)($p[$k] ?? ''))===$val ? 'selected' : ''; };
-admin_header(['title'=>$id!==''?'Edit product':'New product','subtitle'=>'Photos, price, stock and details','active'=>'products']);
+admin_header(['title'=>$id!==''?'Edit product':'New product','subtitle'=>'Photos, price and details','active'=>'products']);
 // Stacked cards: the old 1.6fr/1fr split left a ~680px empty hole under the
 // short "Basics" column while the pricing/media column ran long.
 echo '<form method="post" enctype="multipart/form-data">'.Session::csrfField().'<div class="admin-form-stack"><div class="card card-pad"><h3 style="margin-bottom:16px">Basics</h3><div class="form-grid">';
@@ -157,14 +162,15 @@ foreach (['draft'=>'Draft','active'=>'Active','inactive'=>'Inactive','archived'=
 echo '</select></div>';
 echo '<div class="field span-2"><label for="short_description">Short description</label><textarea class="textarea" id="short_description" name="short_description" maxlength="500">'.$v('short_description').'</textarea></div>';
 echo '<div class="field span-2"><label for="full_description">Full description</label><textarea class="textarea" id="full_description" name="full_description" style="min-height:150px">'.$v('full_description','',20000).'</textarea></div>';
-echo '</div></div><div class="card card-pad" style="margin-top:16px"><h3 style="margin-bottom:16px">Pricing, stock &amp; media</h3><div class="form-grid">';
+echo '</div></div><div class="card card-pad" style="margin-top:16px"><h3 style="margin-bottom:16px">Pricing &amp; media</h3><div class="form-grid">';
 echo '<div class="field"><label for="price">Price *</label><input class="input" type="number" step="0.01" min="0" id="price" name="price" value="'.$money('price','price_cents').'" required></div>';
 echo '<div class="field"><label for="compare_price">Compare-at price</label><input class="input" type="number" step="0.01" min="0" id="compare_price" name="compare_price" value="'.$money('compare_price','compare_cents').'"></div>';
 echo '<div class="field"><label for="cost">Unit cost</label><input class="input" type="number" step="0.01" min="0" id="cost" name="cost" value="'.$money('cost','cost_cents').'"></div>';
 echo '<div class="field"><label for="tax_rate">Tax rate %</label><input class="input" type="number" step="0.001" min="0" max="100" id="tax_rate" name="tax_rate" value="'.$v('tax_rate','0').'"></div>';
-echo '<div class="field"><label for="stock">Stock</label><input class="input" type="number" step="1" min="0" id="stock" name="stock" value="'.$v('stock','0').'">'
-    . '<span class="field-hint">Single size: this is the stock. With sizes, each size keeps its own — raising this re-stocks any size left at 0.</span></div>';
-echo '<div class="field"><label for="low_stock_threshold">Low-stock threshold</label><input class="input" type="number" step="1" min="0" id="low_stock_threshold" name="low_stock_threshold" value="'.$v('low_stock_threshold','5').'"></div>';
+// No stock field at all: stock is not counted for this shop, so a product is
+// always sellable and the owner never loses a sale to a forgotten number.
+echo '<div class="field span-2"><div class="stock-note">' . icon('check-circle', 15)
+    . '<span><strong>Stock is not counted.</strong> Every product stays available until you delete it or set it to Draft. No number to fill in, nothing that can show “Out of stock”.</span></div></div>';
 echo '<div class="field"><label for="weight_grams">Weight (g)</label><input class="input" type="number" step="1" min="0" id="weight_grams" name="weight_grams" value="'.$v('weight_grams','0').'"></div>';
 echo '<div class="field"><label for="return_days">Return window (days)</label><input class="input" type="number" step="1" min="0" id="return_days" name="return_days" value="'.$v('return_days','14').'"></div>';
 echo '<div class="field"><label for="dimensions">Dimensions</label><input class="input" id="dimensions" name="dimensions" value="'.$v('dimensions').'"></div>';
@@ -175,23 +181,10 @@ echo '<div class="field span-2"><label for="gallery_urls">Gallery URLs (optional
 $sizesValue = $id !== '' ? CatalogRepository::sizeFieldValue($id) : '';
 echo '<div class="field span-2"><label for="sizes">Sizes / options (optional)</label>'
     . '<input class="input" id="sizes" name="sizes" value="' . Helpers::e($sizesValue) . '" placeholder="S, M, L, XL" maxlength="400">'
-    . '<span class="field-hint">Comma separated, e.g. <code>34, 35, 36</code> — each one becomes a real option the customer must pick. '
-    . 'Add stock per size with <code>34:10, 35:6</code>; a size without a number uses the Stock above. '
-    . 'Empty = single-size product. Per-size price/photo: <a href="' . Helpers::url('/admin/products/' . ($id !== '' ? rawurlencode($id) : '') . '/variants') . '">Variants</a>.</span>';
-$sizeStockList = '';
-if ($id !== '') {
-    $pieces = [];
-    foreach (CatalogRepository::sizeVariants($id) as $sv) {
-        $svOpts = (array)Helpers::decode((string)($sv['options'] ?? '{}'), []);
-        $svLabel = (string)($svOpts['Size'] ?? $sv['name']);
-        $svStock = (int)$sv['stock'];
-        $pieces[] = '<span class="badge ' . ($svStock > 0 ? 'badge-success' : 'badge-danger') . '">' . Helpers::e($svLabel) . ' · ' . ($svStock > 0 ? $svStock . ' pcs' : 'out of stock') . '</span>';
-    }
-    if ($pieces !== []) {
-        $sizeStockList = '<div class="row wrap" style="gap:6px;margin-top:8px">' . implode('', $pieces) . '</div>';
-    }
-}
-echo $sizeStockList . '</div>';
+    . '<span class="field-hint">Comma separated, e.g. <code>S, M, L, XL</code> or <code>34, 35, 36</code> — each one becomes a button the customer must pick. '
+    . 'Sizes are only names; stock is not counted. Empty = a single-size product. '
+    . 'Per-size price or photo: <a href="' . Helpers::url('/admin/products/' . ($id !== '' ? rawurlencode($id) : '') . '/variants') . '">Variants</a>.</span>';
+echo '</div>';
 $mediaStatus = UploadService::status();
 $mediaHint = $mediaStatus['provider'] === 'cloudinary'
     ? 'Uploads pass through the server API to Cloudinary (' . $mediaStatus['cloudinary']['cloud_name'] . ' · /' . $mediaStatus['cloudinary']['folder'] . '). Only the secure URL is saved in the database.'
@@ -223,7 +216,7 @@ foreach ([
  'bundle'=>'Bundle or kit',
  'variable'=>'Variable product (options and variants)',
 ] as $k=>$label) { echo '<option value="'.Helpers::e($k).'" '.($kind===$k?'selected':'').'>'.Helpers::e($label).'</option>'; }
-echo '</select><span class="field-hint" id="product_kind_hint">Physical products are shipped by courier and need stock. Pick a different option to change how the order and the delivery are handled.</span></div>';
+echo '</select><span class="field-hint" id="product_kind_hint">Physical products are shipped by courier. Pick a different option to change how the order and the delivery are handled.</span></div>';
 echo '<div class="field span-2"><label for="custom_options">Customer order fields (one per line: Label|text/textarea/select|required|Choice 1,Choice 2)</label><textarea class="textarea" id="custom_options" name="custom_options" style="min-height:80px" placeholder="Name on card|text|required|">'.$metaText('custom_options','custom_options_text').'</textarea><span class="field-hint">Shown on product page · saved with orders</span></div>';
 echo '<div class="field span-2" data-kind-field="digital"><label for="digital_file_url">Digital delivery file URL (https or /storage/uploads/...)</label><input class="input" type="url" id="digital_file_url" name="digital_file_url" maxlength="1000" value="'.$metaText('digital_file_url','digital_file_url').'"></div>';
 echo '<div class="field span-2" data-kind-field="digital"><label for="digital_file">Or upload a private digital delivery file (PDF, ZIP, image or text)</label><input class="input" type="file" id="digital_file" name="digital_file" accept=".pdf,.zip,.png,.jpg,.jpeg,.webp,.gif,.txt"><span class="field-hint">Private download · available after payment</span></div>';

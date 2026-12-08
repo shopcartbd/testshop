@@ -932,3 +932,19 @@ html.is-saving::after {
 
 /* [hidden] must beat .btn's display rule in the upload queue */
 .media-item .btn[hidden], .media-item .media-state[hidden] { display: none; }
+
+/* No-stock shop: the product form says so instead of asking for a number. */
+.stock-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: #f2f9f6;
+  border: 1px solid #cfe7dd;
+  color: #14614a;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.stock-note svg { flex: 0 0 auto; margin-top: 1px; }
+.stock-note strong { font-weight: 700; }

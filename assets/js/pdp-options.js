@@ -121,8 +121,11 @@
       });
       if (hidden) hidden.value = chip.dataset.variantId || chip.dataset.optionValue || '';
       if (summary) {
+        // A chip with no data-stock comes from a shop that does not count stock:
+        // say "in stock" rather than reading the missing number as zero.
+        const tracks = chip.hasAttribute('data-stock');
         const stock = parseInt(chip.dataset.stock || '0', 10);
-        const note = stock <= 0 ? ' · out of stock' : (stock <= 5 ? ' · only ' + stock + ' left' : ' · in stock');
+        const note = !tracks ? ' · in stock' : (stock <= 0 ? ' · out of stock' : (stock <= 5 ? ' · only ' + stock + ' left' : ' · in stock'));
         summary.textContent = 'Selected: ' + chip.dataset.optionName + note;
       }
       clearError();

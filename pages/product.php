@@ -29,6 +29,9 @@ $effStock = $variantStockTotal !== null ? $variantStockTotal : (int)$p['stock'];
 // stock: that is an untracked-size product, not a sold-out one. Without this the
 // page announced "Out of stock" the moment a shopper picked any size.
 if ($effStock <= 0 && $variants !== [] && (int)$p['stock'] > 0) { $effStock = (int)$p['stock']; }
+// This shop does not count stock: no number is shown, no size can look sold out,
+// and the add-to-cart buttons always work.
+$stockUntracked = !CatalogRepository::stockTracked((int)$p['stock']);
 $attrs = CatalogRepository::productAttributes((string)$p['id']);
 $meta = CatalogRepository::productMeta((string)$p['id']);
 $reviews = CatalogRepository::reviews((string)$p['id'], 12);
@@ -130,7 +133,7 @@ require APP_ROOT . '/includes/header.php';
     <?php if (trim((string)($p['short_description'] ?? '')) !== ''): ?><p class="pdp-short"><?= Helpers::e($p['short_description']) ?></p><?php endif; ?>
     <div class="pdp-stock-row <?= $effStock > 0 ? 'is-in' : 'is-out' ?>">
       <span class="pdp-stock-dot" aria-hidden="true"></span>
-      <strong data-pdp-stock><?= (int)$p['is_digital'] === 1 ? 'Digital delivery — unlimited availability' : ($effStock > 0 ? 'In stock'.($variantStockTotal !== null ? ' · '.$effStock.' pcs across '.count($variants).($variantIsSize ? ' sizes' : ' options') : ' · '.$effStock.' pcs') : 'Out of stock') ?></strong>
+      <strong data-pdp-stock><?= (int)$p['is_digital'] === 1 ? 'Digital delivery — unlimited availability' : ($stockUntracked ? 'In stock — ready for delivery' : ($effStock > 0 ? 'In stock'.($variantStockTotal !== null ? ' · '.$effStock.' pcs across '.count($variants).($variantIsSize ? ' sizes' : ' options') : ' · '.$effStock.' pcs') : 'Out of stock')) ?></strong>
     </div>
     <?php if ($variants !== []): ?>
     <div class="pdp-block pdp-options" data-option-group="variant" data-option-label="<?= Helpers::e($variantLabel) ?>" data-option-required="1">
@@ -154,8 +157,8 @@ require APP_ROOT . '/includes/header.php';
           data-option data-option-chip="variant" data-option-value="<?= Helpers::e($v['id']) ?>" data-option-name="<?= Helpers::e($v['name']) ?>"
           data-variant-id="<?= Helpers::e($v['id']) ?>"
           data-price="<?= $vPrice ?>" data-option-compare="<?= (int)$v['compare_cents'] ?>" data-sku="<?= Helpers::e($v['sku']) ?>"
-          data-stock="<?= $vStock ?>" data-image="<?= Helpers::e($v['image_url'] ?: '') ?>"
-          <?= $vStock <= 0 ? 'aria-disabled="true" title="'.Helpers::e($v['name']).' is out of stock"' : '' ?>><?= Helpers::e($v['name']) ?><?php if ($vStock <= 0): ?><span class="sr-only"> (out of stock)</span><?php endif; ?></button>
+          <?= $stockUntracked ? '' : 'data-stock="'.$vStock.'"' ?> data-image="<?= Helpers::e($v['image_url'] ?: '') ?>"
+          <?= (!$stockUntracked && $vStock <= 0) ? 'aria-disabled="true" title="'.Helpers::e($v['name']).' is out of stock"' : '' ?>><?= Helpers::e($v['name']) ?><?php if (!$stockUntracked && $vStock <= 0): ?><span class="sr-only"> (out of stock)</span><?php endif; ?></button>
         <?php endforeach; ?>
       </div>
       <input type="hidden" data-pdp-variant value="">
@@ -189,10 +192,10 @@ require APP_ROOT . '/includes/header.php';
       <div class="qty-control"><button type="button" data-cart-step="-1" aria-label="Decrease quantity"><?= icon('minus',16) ?></button><input type="number" value="1" min="1" max="99" data-pdp-qty aria-label="Quantity"><button type="button" data-cart-step="1" aria-label="Increase quantity"><?= icon('plus',16) ?></button></div>
     </div>
     <div class="pdp-actions">
-      <button type="button" class="btn btn-primary btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= icon('cart',18) ?> Add to cart</button>
+      <button type="button" class="btn btn-primary btn-lg" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= ($effStock <= 0 && !$stockUntracked) ? 'disabled' : '' ?>><?= icon('cart',18) ?> Add to cart</button>
       <button type="button" class="btn btn-outline btn-lg pdp-wish" data-wishlist="<?= Helpers::e($p['id']) ?>" aria-label="Save to wishlist"><?= icon('heart',18) ?></button>
     </div>
-    <button type="button" class="btn btn-dark btn-lg pdp-buynow" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= $effStock <= 0 ? 'disabled' : '' ?>>Buy now</button>
+    <button type="button" class="btn btn-dark btn-lg pdp-buynow" data-add-to-cart="<?= Helpers::e($p['id']) ?>" data-buy-now="1" <?= ($effStock <= 0 && !$stockUntracked) ? 'disabled' : '' ?>>Buy now</button>
     <ul class="pdp-trust">
       <?php if ($delivery['enabled']):
         // Real, per-area charges and the same 1–3 / 3–6 day windows checkout
@@ -304,7 +307,7 @@ require APP_ROOT . '/includes/header.php';
       <strong class="truncate"><?= Helpers::e($p['name']) ?></strong>
       <span class="pdp-sticky-price"><span class="now"><?= Helpers::money((int)(($p['sale_price_cents'] ?? null) ?: $p['price_cents'])) ?></span><?php if ($off > 0): ?><span class="badge badge-sale">-<?= (int)$off ?>%</span><?php endif; ?></span>
     </div>
-    <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= $effStock <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
+    <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= ($effStock <= 0 && !$stockUntracked) ? 'disabled' : '' ?>><?= ($effStock <= 0 && !$stockUntracked) ? 'Out of stock' : 'Add to cart' ?></button>
   </div>
 </div>
 <script src="<?= Helpers::e(Helpers::asset('js/product-gallery.js')) ?>" defer></script>
