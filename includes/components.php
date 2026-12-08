@@ -107,12 +107,9 @@ function product_card(array $p, array $opts = []): string
 
 function category_tile(array $c): string
 {
-    $count = isset($c['product_count']) ? (int)$c['product_count'] : -1;
     return '<a class="category-tile" href="' . Helpers::url('/category/' . $c['slug']) . '">'
         . '<span class="cat-icon">' . icon((string)($c['icon'] ?: 'box'), 24) . '</span>'
-        . '<span class="cat-name">' . Helpers::e($c['name']) . '</span>'
-        . ($count > 0 ? '<span class="cat-count">' . $count . ' item' . ($count === 1 ? '' : 's') . '</span>' : '')
-        . '</a>';
+        . '<span>' . Helpers::e($c['name']) . '</span></a>';
 }
 
 function breadcrumbs(array $items): string
@@ -179,9 +176,6 @@ function product_grid(array $products, string $columns = '4', array $opts = []):
 {
     if ($products === []) { return empty_state('package','No products found','Try adjusting your filters or explore another category.', '/shop', 'Browse all products'); }
     $cls = 'product-grid' . ($columns !== '4' ? ' grid-' . $columns : '');
-    // One or two products in a four-column row leaves a hole that reads as a
-    // half-loaded page; those rows stretch their cards instead.
-    if (count($products) <= 2) { $cls .= ' is-few'; }
     // One lookup fills the option word for every card ("Choose size").
     $missing = [];
     foreach ($products as $row) { if (!isset($row['variant_label']) && (string)($row['product_type'] ?? '') === 'variable') { $missing[] = (string)$row['id']; } }

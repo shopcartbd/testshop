@@ -159,10 +159,6 @@ check(
     "The homepage never renders an empty product row",
     "if (($d['products'] ?? []) === []) { return ''; }" in home_sections,
 )
-check(
-    "Homepage category tiles show how many products they hold",
-    "home_category_counts" in home_sections and "cat-count" in read("includes/components.php"),
-)
 
 check(
     "Pages advertise speculation rules for instant product opening",

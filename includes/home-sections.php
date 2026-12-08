@@ -48,36 +48,6 @@ if (!function_exists('home_shop_bar')) {
     }
 }
 
-if (!function_exists('home_category_counts')) {
-    /**
-     * How many live products sit in each category, sub-categories included.
-     * One grouped query for the whole page: a tile that says 0 keeps the shop
-     * honest, and a tile with a number invites a tap.
-     */
-    function home_category_counts(): array
-    {
-        static $counts = null;
-        if ($counts !== null) { return $counts; }
-        $rows = \AllStore\Core\Database::all(
-            "SELECT c.id, c.parent_id, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.status='active' AND p.deleted_at IS NULL) AS n FROM categories c WHERE c.deleted_at IS NULL"
-        );
-        $own = [];
-        $parent = [];
-        foreach ($rows as $r) { $own[(string)$r['id']] = (int)$r['n']; $parent[(string)$r['id']] = (string)($r['parent_id'] ?? ''); }
-        $counts = [];
-        foreach ($own as $id => $n) {
-            $counts[$id] = $n;
-            $up = $parent[$id] ?? '';
-            $guard = 0;
-            while ($up !== '' && $guard++ < 5) {
-                $counts[$up] = ($counts[$up] ?? $own[$up] ?? 0) + $n;
-                $up = $parent[$up] ?? '';
-            }
-        }
-        return $counts;
-    }
-}
-
 function render_home_section(array $s): string
 {
     $key = $s['key'];
@@ -104,34 +74,12 @@ function render_home_section(array $s): string
                 . '</div>';
             // Trust + delivery facts sit next to the banner, where a shopper looks
             // before deciding whether the shop is worth their phone number.
-            // If a flash campaign is live, the hero says what the offer is worth
-            // instead of leaving the first screen without a reason to tap.
-            try {
-                $items = \AllStore\Models\CmsRepository::flashProducts(24);
-                $best = 0;
-                foreach ($items as $fp) {
-                    $was = (int)($fp['price_cents'] ?? 0);
-                    $now = (int)($fp['sale_price_cents'] ?? 0);
-                    if ($was > 0 && $now > 0 && $now < $was) { $best = max($best, (int)round((1 - $now / $was) * 100)); }
-                }
-                if ($best >= 5) {
-                    $out = str_replace('</div><div class="hero-media">',
-                        '<div class="hero-offer">' . icon('percent', 15) . '<span>Up to ' . $best . '% off — flash prices live now</span><a href="' . Helpers::e(Helpers::url('/flash-sale')) . '">See the deals ' . icon('arrow-right', 14) . '</a></div></div><div class="hero-media">',
-                        $out);
-                }
-            } catch (\Throwable $e) { /* the hero must never fail because of a promo lookup */ }
             $out .= home_shop_bar();
             break;
         case 'categories':
         case 'featured_categories':
             $out .= section_head($title ?: 'Shop by category', $sub, '/shop', 'All categories');
-            $counts = home_category_counts();
-            $tiles = [];
-            foreach (($d['categories'] ?? []) as $c) {
-                $c['product_count'] = (int)($counts[(string)$c['id']] ?? 0);
-                $tiles[] = category_tile($c);
-            }
-            $out .= '<div class="category-strip">' . implode('', $tiles) . '</div>';
+            $out .= '<div class="category-strip">' . implode('', array_map('category_tile', $d['categories'] ?? [])) . '</div>';
             break;
         case 'flash_sale':
             // Nothing to show (no live campaign, or every item sold out) — an
