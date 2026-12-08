@@ -107,9 +107,12 @@ function product_card(array $p, array $opts = []): string
 
 function category_tile(array $c): string
 {
+    $count = isset($c['product_count']) ? (int)$c['product_count'] : -1;
     return '<a class="category-tile" href="' . Helpers::url('/category/' . $c['slug']) . '">'
         . '<span class="cat-icon">' . icon((string)($c['icon'] ?: 'box'), 24) . '</span>'
-        . '<span>' . Helpers::e($c['name']) . '</span></a>';
+        . '<span class="cat-name">' . Helpers::e($c['name']) . '</span>'
+        . ($count >= 0 ? '<span class="cat-count">' . ($count > 0 ? $count . ' item' . ($count === 1 ? '' : 's') : 'New') . '</span>' : '')
+        . '</a>';
 }
 
 function breadcrumbs(array $items): string

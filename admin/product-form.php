@@ -66,7 +66,7 @@ if (Request::isPost()) {
         }
         $images = array_values(array_merge($uploaded, $images));
         foreach ($images as $k=>$u) { if (!preg_match('#^(/assets/|/storage/uploads/[A-Za-z0-9/_\.\-]+|https://)#',$u)) { unset($images[$k]); } }
-        $in['images'] = array_values(array_slice($images, 0, 12));
+        $in['images'] = array_values(array_slice($images, 0, 20));
         $saved = CatalogRepository::saveProduct($in, $id !== '' ? $id : null);
         Logger::audit($id!==''?'admin.product.updated':'admin.product.created','products',$saved);
         $sizeInfo = CatalogRepository::sizeVariants($saved);
@@ -119,31 +119,36 @@ echo '<div class="field span-2"><label for="name">Product name *</label><input c
 echo '<div class="field"><label for="slug">URL slug</label><input class="input" id="slug" name="slug" maxlength="180" value="'.$v('slug').'"><span class="field-hint">Leave blank to generate from the name.</span></div>';
 echo '<div class="field"><label for="sku">SKU</label><input class="input" id="sku" name="sku" maxlength="64" value="'.$v('sku').'"></div>';
 echo '<div class="field"><label for="barcode">Barcode</label><input class="input" id="barcode" name="barcode" maxlength="64" value="'.$v('barcode').'"></div>';
-// Category picker grouped by shop group, each option in Bengali first (with the
-// English name the customer sees), so picking the right place for a product is
-// a short scan instead of a 100-item flat list.
-echo '<div class="field"><label for="category_id">Category</label><select class="select" id="category_id" name="category_id"><option value="">— None —</option>';
+// Category picker in two steps: choose the shop group, then the sub-category
+// list of that group appears underneath. The sub-category <select> ships with
+// every option in the markup (with data-parent), so it still works without
+// JavaScript and the browser can find the saved value.
 $catGroups = [];
 $catKids = [];
 foreach ($cats as $c) {
     if (($c['parent_id'] ?? null) === null || $c['parent_id'] === '') { $catGroups[] = $c; }
     else { $catKids[(string)$c['parent_id']][] = $c; }
 }
+$selectedCat = (string)Request::input('category_id', (string)($p['category_id'] ?? ''));
+$parentOf = [];
+foreach ($catKids as $gid => $kids) { foreach ($kids as $kid) { $parentOf[(string)$kid['id']] = (string)$gid; } }
+$presetGroup = $parentOf[$selectedCat] ?? $selectedCat;
+echo '<div class="field span-2 cat-picker" data-cat-picker>';
+echo '<label for="category_group">Category group</label>';
+echo '<div class="cat-picker-row"><select class="select" id="category_group" data-cat-group aria-controls="category_id"><option value="">— Choose a group —</option>';
 foreach ($catGroups as $g) {
-    echo '<optgroup label="'.Helpers::e(admin_cat_label($g)).'">';
-    echo '<option value="'.Helpers::e($g['id']).'" '.$sel('category_id',(string)$g['id']).'>'.Helpers::e(admin_cat_label($g)).' — all '.Helpers::e($g['name']).'</option>';
-    foreach ($catKids[(string)$g['id']] ?? [] as $kid) {
-        echo '<option value="'.Helpers::e($kid['id']).'" '.$sel('category_id',(string)$kid['id']).'>&nbsp;&nbsp;— '.Helpers::e(admin_cat_label($kid)).'</option>';
-    }
-    echo '</optgroup>';
+    echo '<option value="' . Helpers::e((string)$g['id']) . '"' . ($presetGroup === (string)$g['id'] ? ' selected' : '') . '>' . Helpers::e(admin_cat_label($g)) . '</option>';
 }
+echo '</select>';
+echo '<select class="select" id="category_id" name="category_id" data-cat-sub><option value="">— None —</option>';
 foreach ($cats as $c) {
-    if (($c['parent_id'] ?? '') === null || $c['parent_id'] === '') { continue; }
-    $known = false;
-    foreach ($catGroups as $g) { if ((string)$g['id'] === (string)$c['parent_id']) { $known = true; break; } }
-    if (!$known) { echo '<option value="'.Helpers::e($c['id']).'" '.$sel('category_id',(string)$c['id']).'>'.Helpers::e(admin_cat_label($c)).'</option>'; }
+    $isGroup = ($c['parent_id'] ?? null) === null || $c['parent_id'] === '';
+    $label = ($isGroup ? '' : '&nbsp;&nbsp;— ') . Helpers::e(admin_cat_label($c)) . ($isGroup ? ' · whole group' : '');
+    echo '<option value="' . Helpers::e((string)$c['id']) . '" data-parent="' . Helpers::e($isGroup ? (string)$c['id'] : (string)$c['parent_id'])
+        . '" data-whole="' . ($isGroup ? '1' : '0') . '"' . ($selectedCat === (string)$c['id'] ? ' selected' : '') . '>' . $label . '</option>';
 }
-echo '</select><span class="field-hint">Pick the group itself if the product does not need a sub-category. <a href="/admin/categories">Manage categories</a>.</span></div>';
+echo '</select></div><span class="field-hint" data-cat-hint>Choose the group first — only that group\'s sub-categories will be listed. <a href="/admin/categories">Manage categories</a>.</span></div>';
+
 echo '<div class="field"><label for="brand_id">Brand</label><select class="select" id="brand_id" name="brand_id"><option value="">— None —</option>';
 foreach ($brands as $b) echo '<option value="'.Helpers::e($b['id']).'" '.$sel('brand_id',(string)$b['id']).'>'.Helpers::e($b['name']).'</option>';
 echo '</select></div>';
@@ -193,11 +198,11 @@ $mediaHint = $mediaStatus['provider'] === 'cloudinary'
     : ($mediaStatus['ready']
         ? 'Cloudinary is not configured, so images are stored in ' . $mediaStatus['label'] . '. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Vercel to use Cloudinary.'
         : 'Image storage is not configured. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Vercel → Settings → Environment Variables.');
-echo '<div class="field span-2"><label for="gallery_files">Upload product images (select multiple)</label>'
-    . '<input class="input" type="file" id="gallery_files" name="gallery_files[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"'
+echo '<div class="field span-2"><label for="gallery_files">Product photos</label>'
+    . '<input class="input" type="file" id="gallery_files" name="gallery_files[]" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"'
     . ' data-media-upload="1" data-media-endpoint="' . Helpers::e(Helpers::url('/api/admin/media/upload')) . '"'
-    . ' data-media-target="#gallery_urls" data-media-preview="#gallery_upload_preview" data-media-csrf="' . Helpers::e(Session::csrfToken()) . '">'
-    . '<span class="field-hint">JPEG, PNG, WebP or GIF · up to 12 images · 5 MB each · ' . Helpers::e($mediaHint) . '</span></div>';
+    . ' data-media-target="#gallery_urls" data-media-preview="#gallery_upload_preview" data-media-max="20" data-media-csrf="' . Helpers::e(Session::csrfToken()) . '">'
+    . '<span class="field-hint">Choose as many as you like (up to 20). Each photo uploads on its own with a progress bar, so a slow connection never loses the batch; phone photos are shrunk in the browser first. The first photo is the main image. ' . Helpers::e($mediaHint) . '</span></div>';
 echo '<div class="field span-2" id="gallery_upload_preview" data-media-preview-box hidden></div>';
 if ($gallery !== []) {
     echo '<div class="field span-2"><label>Current gallery</label><div style="display:flex;flex-wrap:wrap;gap:8px">';

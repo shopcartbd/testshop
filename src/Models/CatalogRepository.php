@@ -1052,7 +1052,7 @@ final class CatalogRepository
         if (is_array($images) && $id) {
             Database::delete('product_images', 'product_id=:p', ['p'=>$id]);
             $i = 0;
-            foreach (array_slice($images, 0, 12) as $url) {
+            foreach (array_slice($images, 0, 20) as $url) {
                 $url = trim((string)$url);
                 if ($url === '') { continue; }
                 if (!preg_match('#^(/assets/|/storage/uploads/[A-Za-z0-9/_\.\-]+|https://)#', $url)) { continue; }

@@ -877,3 +877,58 @@ html.cmdk-open, html.cmdk-open body { overflow: hidden; }
 .cat-chip em { font-style: normal; font-size: 10.5px; color: var(--c-muted, #6b7a76); }
 .cat-chip b { font-size: 10.5px; font-weight: 700; color: #14614a; }
 .cat-chip.is-empty { color: var(--c-muted, #6b7a76); font-size: 12px; border-style: dashed; }
+
+/* ------------------------------------------------ product photos: upload queue
+   One row per photo with its own progress bar, so a merchant on a slow phone
+   connection can see exactly what is uploading and retry what failed. */
+.media-queue { grid-column: 1 / -1; display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--c-border, #d8e0dd); border-radius: 12px; background: #fbfdfc; }
+.media-head { font-size: 12.5px; color: var(--c-muted, #6b7a76); }
+.media-head.is-busy { color: #0f5c47; font-weight: 600; }
+.media-head.is-ok { color: #14614a; font-weight: 600; }
+.media-head.is-error { color: #b42318; font-weight: 600; }
+.media-bar { height: 6px; border-radius: 999px; background: #e6ecea; overflow: hidden; }
+.media-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #14614a, #2f9e74); transition: width 220ms linear; }
+.media-bar.is-busy i { background-image: linear-gradient(90deg, #14614a, #2f9e74, #14614a); background-size: 200% 100%; animation: mediaBar 1.1s linear infinite; }
+@keyframes mediaBar { from { background-position: 0 0; } to { background-position: -200% 0; } }
+.media-list { display: grid; gap: 6px; }
+.media-item {
+  position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto auto;
+  align-items: center; gap: 10px; padding: 7px 9px; border-radius: 10px;
+  border: 1px solid var(--c-border, #e4e9e7); background: #fff; overflow: hidden;
+}
+.media-item::after {
+  content: ''; position: absolute; inset: auto 0 0 0; height: 2px; width: var(--p, 0%);
+  background: #2f9e74; transition: width 200ms linear;
+}
+.media-item img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; background: #eef2f1; }
+.media-meta { display: grid; min-width: 0; }
+.media-meta strong { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-meta em { font-style: normal; font-size: 11px; color: var(--c-muted, #6b7a76); }
+.media-state { font-size: 11.5px; font-weight: 700; color: var(--c-muted, #6b7a76); white-space: nowrap; }
+.media-item.is-uploading .media-state { color: #0f5c47; }
+.media-item.is-done .media-state { color: #14614a; }
+.media-item.is-done { border-color: #bfe3d5; background: #f6fcf9; }
+.media-item.is-failed { border-color: #f3c2bd; background: #fff8f7; }
+.media-item.is-failed .media-state { color: #b42318; }
+.media-drop {
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--c-border, #e4e9e7);
+  background: #fff; color: #b42318; font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
+}
+.media-drop:hover { background: #fff2f0; }
+.field.is-drop { outline: 2px dashed #2f9e74; outline-offset: 3px; border-radius: 12px; }
+
+/* ------------------------------------------------ two-step category picker */
+.cat-picker-row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 720px) { .cat-picker-row { grid-template-columns: 1fr; } }
+.cat-picker-row .select:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ------------------------------------------------ saving indicator */
+html.is-saving::after {
+  content: ''; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 9999;
+  background: linear-gradient(90deg, #14614a, #2f9e74, #14614a); background-size: 200% 100%;
+  animation: mediaBar .9s linear infinite;
+}
+.btn[data-busy] { opacity: .75; cursor: progress; }
+
+/* [hidden] must beat .btn's display rule in the upload queue */
+.media-item .btn[hidden], .media-item .media-state[hidden] { display: none; }

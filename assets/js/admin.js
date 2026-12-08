@@ -216,82 +216,273 @@
     });
   });
 
-  /* --------------------------------------------------- media upload (Cloudinary) */
+  /* --------------------------------------------------- media upload queue
+     One file per request, with a live progress bar. Sending twelve phone photos
+     in a single POST is what used to fail: the body is far bigger than
+     post_max_size and the request dies on a slow line, so "add more photos"
+     looked broken. Each file is downscaled in the browser, uploaded on its own,
+     retried once on error, and only its URL is kept in the hidden field. */
   qsa('[data-media-upload]').forEach(input => {
-    input.addEventListener('change', async () => {
-      const files = Array.from(input.files || []);
-      if (!files.length) return;
-      const endpoint = input.dataset.mediaEndpoint || '/api/admin/media/upload';
-      const target = input.dataset.mediaTarget ? qs(input.dataset.mediaTarget) : null;
-      const box = input.dataset.mediaPreview ? qs(input.dataset.mediaPreview) : null;
-      const token = input.dataset.mediaCsrf || document.body.dataset.csrf || '';
-      /* Phone photos are 3–12 MB and often HEIC: shrink them in the browser
-         (max 1600px, JPEG) so an upload always fits the server limits. */
-      const shrink = async (file) => {
-        if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') return file;
-        try {
-          const bmp = typeof createImageBitmap === 'function' ? await createImageBitmap(file) : null;
-          if (!bmp) return file;
-          const biggest = Math.max(bmp.width || 1, bmp.height || 1);
-          const scale = Math.min(1, 1600 / biggest);
-          if (scale === 1 && file.size < 1200 * 1024) { if (bmp.close) bmp.close(); return file; }
-          const w = Math.max(1, Math.round((bmp.width || 1) * scale));
-          const h = Math.max(1, Math.round((bmp.height || 1) * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
-          if (bmp.close) bmp.close();
-          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-          if (!blob) return file;
-          return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-        } catch (err) {
-          return file;
-        }
-      };
-      const prepared = await Promise.all(files.slice(0, 12).map(shrink));
-      const form = new FormData();
-      prepared.forEach(f => form.append('files[]', f, f.name));
-      if (box) {
-        box.hidden = false;
-        box.innerHTML = '<span class="field-hint">Uploading ' + files.length + ' image(s)…</span>';
-      }
-      input.disabled = true;
+    const endpoint = input.dataset.mediaEndpoint || '/api/admin/media/upload';
+    const target = input.dataset.mediaTarget ? qs(input.dataset.mediaTarget) : null;
+    const box = input.dataset.mediaPreview ? qs(input.dataset.mediaPreview) : null;
+    const token = input.dataset.mediaCsrf || document.body.dataset.csrf || '';
+    const limit = parseInt(input.dataset.mediaMax || '20', 10);
+    if (!box) return;
+    box.hidden = false;
+    box.className = 'media-queue';
+    const head = document.createElement('div');
+    head.className = 'media-head';
+    const bar = document.createElement('div');
+    bar.className = 'media-bar';
+    const barFill = document.createElement('i');
+    bar.appendChild(barFill);
+    const list = document.createElement('div');
+    list.className = 'media-list';
+    box.append(head, bar, list);
+    const say = (text, tone = '') => {
+      head.textContent = text;
+      head.className = 'media-head' + (tone ? ' is-' + tone : '');
+    };
+    say('No photos added yet. Choose one or many — every photo uploads separately so a slow connection cannot lose the batch.');
+
+    /* Phone photos are 3–12 MB and often HEIC: shrink them in the browser
+       (max 1600px, JPEG q0.82) so each upload is a few hundred KB. */
+    const shrink = async (file) => {
+      if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') return file;
       try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          body: form,
-          headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-          credentials: 'same-origin'
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data || data.success !== true) {
-          throw new Error((data && data.message) || 'Upload failed.');
-        }
-        const images = (data.data && data.data.images) || [];
-        if (!images.length) throw new Error('No image URL was returned.');
-        if (target) {
-          const existing = target.value.trim();
-          const added = images.map(i => i.url).join('\n');
-          target.value = existing ? existing + '\n' + added : added;
-          target.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        if (box) {
-          box.innerHTML = '<span class="field-hint">Uploaded to ' + (data.data.provider === 'cloudinary' ? 'Cloudinary' : data.data.provider) + ' — only the secure URL is saved.</span>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + images.map(i =>
-              '<img src="' + i.url + '" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--c-border)">').join('') + '</div>';
-        }
-        // Uploaded through the API already: clear the picker so the form POST
-        // does not upload the same file a second time.
-        input.value = '';
-        window.AllStore?.toast?.('success', images.length + ' image(s) uploaded.');
+        const bmp = typeof createImageBitmap === 'function' ? await createImageBitmap(file) : null;
+        if (!bmp) return file;
+        const biggest = Math.max(bmp.width || 1, bmp.height || 1);
+        const scale = Math.min(1, 1600 / biggest);
+        if (scale === 1 && file.size < 700 * 1024) { if (bmp.close) bmp.close(); return file; }
+        const w = Math.max(1, Math.round((bmp.width || 1) * scale));
+        const h = Math.max(1, Math.round((bmp.height || 1) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, 0, 0, w, h);
+        if (bmp.close) bmp.close();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+        if (!blob) return file;
+        return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
       } catch (err) {
-        // Leave the files selected: the normal form submit still uploads them
-        // server-side, so the admin is never blocked.
-        if (box) box.innerHTML = '<span class="field-hint" style="color:var(--c-danger,#b42318)">' + (err && err.message ? err.message : 'Upload failed.') + '</span>';
-        window.AllStore?.toast?.('error', err && err.message ? err.message : 'Upload failed.');
-      } finally {
-        input.disabled = false;
+        return file;
       }
+    };
+
+    const kb = (n) => (n / 1024 < 1000 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+    const items = [];
+    let running = false;
+
+    const refresh = () => {
+      const done = items.filter(i => i.state_ === 'done').length;
+      const failed = items.filter(i => i.state_ === 'failed').length;
+      const waiting = items.filter(i => i.state_ === 'waiting' || i.state_ === 'uploading').length;
+      const pct = items.length ? Math.round(items.reduce((a, i) => a + (i.state_ === 'done' ? 100 : i.pct), 0) / items.length) : 0;
+      barFill.style.width = pct + '%';
+      bar.classList.toggle('is-busy', waiting > 0);
+      bar.classList.toggle('is-done', items.length > 0 && waiting === 0 && failed === 0);
+      if (running) { say('Uploading… ' + done + ' of ' + items.length + ' done · ' + pct + '%', 'busy'); return; }
+      if (failed) { say(done + ' uploaded · ' + failed + ' failed — press Retry on the red row.', 'error'); return; }
+      if (done) { say(done + ' photo' + (done === 1 ? '' : 's') + ' ready. Press “Save product” to keep them.', 'ok'); return; }
+      say('No photos added yet. Choose one or many — every photo uploads separately so a slow connection cannot lose the batch.');
+    };
+
+    const paint = (item) => {
+      item.row.style.setProperty('--p', item.pct + '%');
+      item.state.textContent = item.state_ === 'done' ? '✓ uploaded' : item.state_ === 'failed' ? (item.msg || 'failed') : item.state_ === 'uploading' ? item.pct + '%' : 'waiting';
+      item.row.className = 'media-item is-' + item.state_;
+      item.retry.hidden = item.state_ !== 'failed';
+    };
+
+    const uploadOne = (item) => new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', endpoint, true);
+      xhr.setRequestHeader('X-CSRF-TOKEN', token);
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.withCredentials = true;
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
+        item.pct = Math.min(99, Math.round((e.loaded / e.total) * 100));
+        item.state_ = 'uploading';
+        paint(item); refresh();
+      };
+      xhr.onload = () => {
+        let data = null;
+        try { data = JSON.parse(xhr.responseText || 'null'); } catch (err) { data = null; }
+        const first = data && data.data && data.data.images && data.data.images[0];
+        if (xhr.status >= 200 && xhr.status < 300 && first && first.url) {
+          item.pct = 100; item.state_ = 'done';
+          paint(item);
+          if (target) {
+            const existing = target.value.trim();
+            target.value = existing ? existing + '\n' + first.url : first.url;
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          resolve(true);
+          return;
+        }
+        item.msg = (data && (data.message || data.error)) || ('HTTP ' + xhr.status);
+        resolve(false);
+      };
+      xhr.onerror = () => { item.msg = 'network error'; resolve(false); };
+      xhr.ontimeout = () => { item.msg = 'timed out'; resolve(false); };
+      const form = new FormData();
+      form.append('file', item.file, item.file.name);
+      try { xhr.send(form); } catch (err) { item.msg = 'could not start'; resolve(false); }
+    });
+
+    const work = async (item) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        item.state_ = 'uploading'; item.pct = 0; paint(item); refresh();
+        if (await uploadOne(item)) return;
+        if (attempt === 0) { await new Promise(r => setTimeout(r, 900)); }
+      }
+      item.state_ = 'failed'; paint(item); refresh();
+    };
+
+    const pump = async () => {
+      if (running) return;
+      running = true;
+      try {
+        for (const item of items) {
+          if (item.state_ === 'done' || item.state_ === 'failed') continue;
+          await work(item);
+        }
+      } finally {
+        running = false;
+        refresh();
+        const done = items.filter(i => i.state_ === 'done').length;
+        const failed = items.filter(i => i.state_ === 'failed').length;
+        if (done) window.AllStore?.toast?.('success', done + ' photo' + (done === 1 ? '' : 's') + ' uploaded.');
+        if (failed) window.AllStore?.toast?.('error', failed + ' photo' + (failed === 1 ? '' : 's') + ' failed — press Retry.');
+      }
+    };
+
+    const add = async (files) => {
+      const chosen = Array.from(files || []).filter(f => f && (f.type ? f.type.startsWith('image/') : /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name || '')));
+      if (!chosen.length) { window.AllStore?.toast?.('error', 'That file is not an image. Use JPEG, PNG, WebP or HEIC.'); return; }
+      const room = limit - items.filter(i => i.state_ !== 'failed').length;
+      if (room <= 0) { window.AllStore?.toast?.('error', 'Up to ' + limit + ' photos per product. Remove one first.'); return; }
+      if (chosen.length > room) window.AllStore?.toast?.('info', 'Only ' + room + ' more photo(s) fit — the rest were skipped.');
+      for (const raw of chosen.slice(0, room)) {
+        const file = await shrink(raw);
+        const item = { file, pct: 0, state_: 'waiting', msg: '' };
+        const row = document.createElement('div');
+        row.className = 'media-item is-waiting';
+        const thumb = document.createElement('img');
+        try { thumb.src = URL.createObjectURL(file); } catch (err) { thumb.src = ''; }
+        thumb.alt = '';
+        const meta = document.createElement('div');
+        meta.className = 'media-meta';
+        const name = document.createElement('strong');
+        name.textContent = raw.name || file.name || 'photo';
+        const size = document.createElement('em');
+        size.textContent = kb(file.size) + (file.size < raw.size ? ' (shrunk from ' + kb(raw.size) + ')' : '');
+        const state = document.createElement('span');
+        state.className = 'media-state';
+        state.textContent = 'waiting';
+        meta.append(name, size);
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-sm btn-outline';
+        retry.textContent = 'Retry';
+        retry.hidden = true;
+        const drop = document.createElement('button');
+        drop.type = 'button';
+        drop.className = 'media-drop';
+        drop.setAttribute('aria-label', 'Remove ' + name.textContent + ' from the queue');
+        drop.textContent = '×';
+        drop.addEventListener('click', () => {
+          if (item.state_ === 'uploading') return;
+          row.remove();
+          items.splice(items.indexOf(item), 1);
+          refresh();
+        });
+        retry.addEventListener('click', () => { item.state_ = 'waiting'; paint(item); refresh(); pump(); });
+        row.append(thumb, meta, state, retry, drop);
+        list.appendChild(row);
+        item.row = row; item.state = state; item.retry = retry;
+        paint(item);
+        items.push(item);
+      }
+      input.value = '';
+      refresh();
+      pump();
+    };
+
+    input.addEventListener('change', () => add(input.files));
+    /* Drag and drop onto the same card, because on desktop it is faster. */
+    const card = input.closest('.field') || input.parentElement;
+    if (card) {
+      ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, (e) => { e.preventDefault(); card.classList.add('is-drop'); }));
+      ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, (e) => { e.preventDefault(); card.classList.remove('is-drop'); }));
+      card.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files); });
+    }
+    refresh();
+  });
+
+  /* ---------------------------------------- two-step category picker
+     Group first, then only that group's sub-categories. Every option is in the
+     markup, so the form still submits correctly with JavaScript disabled. */
+  qsa('[data-cat-picker]').forEach(picker => {
+    const group = qs('[data-cat-group]', picker);
+    const sub = qs('[data-cat-sub]', picker);
+    const hint = qs('[data-cat-hint]', picker);
+    if (!group || !sub) return;
+    const all = Array.from(sub.querySelectorAll('option[data-parent]')).map(o => ({
+      el: o,
+      parent: o.dataset.parent,
+      whole: o.dataset.whole === '1',
+      text: o.textContent
+    }));
+    const build = (groupId, keep) => {
+      const kids = all.filter(o => o.parent === groupId);
+      const none = document.createElement('option');
+      none.value = '';
+      none.textContent = groupId ? '— Use the whole group —' : '— Choose a group first —';
+      sub.textContent = '';
+      sub.appendChild(none);
+      kids.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o.el.value;
+        opt.textContent = o.text;
+        if (keep === o.el.value) opt.selected = true;
+        sub.appendChild(opt);
+      });
+      sub.disabled = !groupId;
+      if (keep && kids.some(o => o.el.value === keep)) sub.value = keep;
+      if (hint) {
+        hint.innerHTML = groupId
+          ? 'Now pick the sub-category, or keep “Use the whole group”. <a href="/admin/categories">Manage categories</a>.'
+          : 'Choose the group first — only that group\'s sub-categories will be listed. <a href="/admin/categories">Manage categories</a>.';
+      }
+    };
+    const current = all.find(o => o.el.getAttribute('selected') !== null || o.el.selected);
+    group.addEventListener('change', () => build(group.value, ''));
+    if (group.value) build(group.value, current ? current.el.value : '');
+    else build('', '');
+  });
+
+  /* ------------------------------------------- "is it saving?" feedback
+     The owner asked for a clear sign that a product is really being added:
+     the button turns into a spinner, the page drops a thin progress bar and
+     the tab title says so, so a slow save never looks like nothing happened. */
+  qsa('form[method="post"]').forEach(form => {
+    form.addEventListener('submit', () => {
+      const btn = form.querySelector('button[type="submit"].btn-primary, button[type="submit"]');
+      if (btn && !btn.dataset.busy) {
+        btn.dataset.busy = '1';
+        btn.dataset.label = btn.textContent;
+        btn.textContent = 'Saving…';
+        btn.disabled = true;
+      }
+      document.documentElement.classList.add('is-saving');
+      document.title = 'Saving… · ' + document.title;
+      if (btn) setTimeout(() => { btn.disabled = false; btn.textContent = btn.dataset.label || 'Save'; }, 20000);
     });
   });
 

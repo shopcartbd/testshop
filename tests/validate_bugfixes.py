@@ -126,6 +126,44 @@ check(
     and "filemtime" in read("includes/footer.php")
     and "filemtime" in read("includes/header.php"),
 )
+# --- admin: two-step category picker, upload queue, save feedback ----------
+product_form_src = read("admin/product-form.php")
+admin_js = read("assets/js/admin.js")
+admin_layout = read("includes/admin-layout.php")
+check(
+    "Product form picks a category group first, then its sub-categories",
+    "data-cat-picker" in product_form_src
+    and 'id="category_group"' in product_form_src
+    and "data-cat-sub" in product_form_src
+    and "data-parent=" in product_form_src
+    and "[data-cat-picker]" in admin_js,
+)
+check(
+    "Each photo uploads on its own with a progress bar (slow lines survive)",
+    "xhr.upload.onprogress" in admin_js
+    and "form.append('file'" in admin_js
+    and "form.append('files[]'" not in admin_js
+    and "media-item" in read("assets/css/admin.css"),
+)
+check(
+    "Saving a product shows progress instead of a silent wait",
+    "is-saving" in admin_js and "is-saving" in read("assets/css/admin.css"),
+)
+check(
+    "Admin CSS/JS are stamped from the file, not hard-coded",
+    "?v=2026" not in admin_layout and "Helpers::asset('css/admin.css')" in admin_layout
+    and "Helpers::asset('js/admin.js')" in admin_layout,
+)
+home_sections = read("includes/home-sections.php")
+check(
+    "The homepage never renders an empty product row",
+    "if (($d['products'] ?? []) === []) { return ''; }" in home_sections,
+)
+check(
+    "Homepage category tiles show how many products they hold",
+    "home_category_counts" in home_sections and "cat-count" in read("includes/components.php"),
+)
+
 check(
     "Pages advertise speculation rules for instant product opening",
     "Speculation-Rules" in read("src/Core/Security.php")

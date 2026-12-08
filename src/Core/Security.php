@@ -54,7 +54,7 @@ final class Security
         $csp = implode('; ', [
             "default-src 'self'", "base-uri 'self'", "object-src 'none'",
             "frame-ancestors 'none'", "form-action 'self'",
-            "img-src 'self' data: https:", "font-src 'self' data:",
+            "img-src 'self' blob: data: https:", "font-src 'self' data:",
             "style-src 'self' 'unsafe-inline'", "script-src 'self'",
             "connect-src 'self'", "worker-src 'none'", "manifest-src 'self'",
         ]);

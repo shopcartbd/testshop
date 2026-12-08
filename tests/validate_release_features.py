@@ -190,7 +190,8 @@ check("BD cascade uses the visible division-first flow for simple checkout too",
 
 checkout_gallery_js = read("assets/js/product-gallery.js")
 check("Admin product form accepts multiple gallery image uploads",
-      all(x in product_form for x in ['name="gallery_files[]"', 'multiple', "array_slice($images, 0, 12)", "UploadService::store($file)"])
+      all(x in product_form for x in ['name="gallery_files[]"', 'multiple', "array_slice($images, 0, 20)", "UploadService::store($file)",
+                                      'data-media-max="20"'])
       and 'id="image_file"' not in product_form)
 check("PDP gallery has a large image, thumbnails below and a PDP-only switcher",
       all(x in product_page for x in ['data-pdp-main', 'data-pdp-thumbs', 'data-pdp-thumb', 'product-gallery.js'])

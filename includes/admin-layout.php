@@ -82,11 +82,11 @@ function admin_header(array $opts = []): void
 <meta name="robots" content="noindex, nofollow">
 <title><?= Helpers::e($page['title']) ?> · <?= Helpers::e($appName) ?> Admin</title>
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/css/tokens.css">
-<link rel="stylesheet" href="/assets/css/app.css">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261126a">
-<link rel="stylesheet" href="/assets/css/admin-compact.css?v=20261203f">
-<link rel="stylesheet" href="/assets/css/responsive.css">
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::asset('css/tokens.css')) ?>">
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::asset('css/app.css')) ?>">
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::asset('css/admin.css')) ?>">
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::asset('css/admin-compact.css')) ?>">
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::asset('css/responsive.css')) ?>">
 <?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
 </head>
 <body class="admin-body" data-csrf="<?= Helpers::e(Session::csrfToken()) ?>" data-logged-in="1" data-currency-symbol="<?= Helpers::e(Helpers::currencySymbol()) ?>">
@@ -149,8 +149,8 @@ function admin_footer(): void
   <?php endforeach; ?>
 </div>
 <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true"><div class="modal"><h3>Please confirm</h3><p data-modal-message>Are you sure?</p><div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-cancel>Cancel</button><button type="button" class="btn btn-primary" data-modal-ok>Confirm</button></div></div></div>
-<script src="/assets/js/app.js?v=20261203b" defer></script>
-<script src="/assets/js/admin.js?v=20261125a" defer></script>
+<script src="<?= Helpers::e(Helpers::asset('js/app.js')) ?>" defer></script>
+<script src="<?= Helpers::e(Helpers::asset('js/admin.js')) ?>" defer></script>
 </body></html>
 <?php
 }
