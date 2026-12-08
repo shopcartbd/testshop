@@ -1,5 +1,5 @@
 {
-  "digest": "a4379b695e8f7d9b",
+  "digest": "50ec6db292e7aeef",
   "generated_by": "scripts/bundle_assets.py",
   "bundles": [
     {
@@ -23,7 +23,7 @@
       "sources": [
         "home-v2.css"
       ],
-      "bytes": 12008
+      "bytes": 11925
     },
     {
       "file": "site.min.js",
@@ -35,6 +35,6 @@
       "bytes": 31849
     }
   ],
-  "raw_css_bytes": 156696,
+  "raw_css_bytes": 156736,
   "raw_js_bytes": 53221
 }

@@ -142,6 +142,37 @@ check("Checkout has professional styling and auto-zone notice", all(s in checkou
 order_views = [read("pages/cart.php"), read("pages/order-confirmation.php"), read("pages/account/order-details.php"), order_admin]
 check("Zero discount is not shown as a negative amount", "discount_cents'] ?? 0) > 0 ? '−' : ''" in read("api/handlers/_common.php") and "discount_cents'] > 0 ? '−' : ''" in checkout and all("> 0 ? '−' : ''" in v for v in order_views) and "−'.Helpers::money($totals['discount_cents'])" not in checkout)
 check("Product view has professional styling and delivery summary", all(s in product_page for s in ["product.css", "pdp-shell", "pdp-trust", "DeliveryZoneService::publicSummary"]) and (ROOT / "assets/css/product.css").is_file() and (ROOT / "assets/css/checkout.css").is_file())
+# --- round 15: the shop's own category catalogue ---------------------------
+taxonomy = read("src/Data/CatalogTaxonomy.php")
+admin_categories = read("admin/categories.php")
+check(
+    "Catalogue ships the ten shop groups with English and Bengali names",
+    taxonomy.startswith("<?php")
+    and taxonomy.count("'name' =>") >= 102
+    and taxonomy.count("'name_bn' =>") >= 102
+    and "\u09b2\u09c7\u09a1\u09bf\u09b8 \u0989\u0987\u09a8\u09cd\u099f\u09be\u09b0" in taxonomy   # লেডিস উইন্টার
+    and "'name' => 'Men\\'s Winter'" in taxonomy
+    and "'name' => 'Polo T-Shirt'" in taxonomy,
+)
+check(
+    "Storefront prints English names while the admin panel shows Bengali",
+    "admin_cat_label" in admin_categories
+    and "withLabels" in admin_categories
+    and "name_bn" not in read("includes/components.php")
+    and "name_bn" not in read("includes/home-sections.php")
+    and "name_bn" not in read("includes/header.php"),
+)
+check(
+    "Bengali category labels need no schema change on the live database",
+    "category_labels_bn" in read("src/Models/CatalogRepository.php")
+    and "Helpers::setSetting" in read("src/Models/CatalogRepository.php")
+    and "ADD COLUMN" not in read("scripts/apply_catalog_taxonomy.php"),
+)
+check(
+    "Category tree lists each parent directly above its children",
+    "orderedForAdmin" in read("src/Models/CatalogRepository.php")
+    and "orderedForAdmin" in admin_categories,
+)
 check("Home grids are compact and the PDP purchase panel is enlarged", "grid-template-columns: repeat(4, minmax(0,1fr))" in read("assets/css/app.css") and "minmax(420px, .98fr)" in read("assets/css/product.css") and "min-height: 58px" in read("assets/css/product.css") and "Ships from our main warehouse" not in product_page)
 
 simple_checkout = read("pages/checkout-simple-bd.php")

@@ -270,17 +270,16 @@ html.js-reveal .page-home [data-reveal].is-in { opacity: 1; transform: none; }
   .shop-bar-item { flex: 0 0 46%; max-width: 240px; padding: 10px 12px; scroll-snap-align: start; }
   .page-home .hero-media::after { background: linear-gradient(180deg, rgba(247, 250, 248, .9), rgba(255, 255, 255, 0) 34%); }
   .page-home .hero-dots { bottom: auto; top: 14px; left: auto; right: 18px; }
+  /* Ten shop groups: two tidy columns show every one of them without a swipe
+     that nobody discovers, and the rows stay even (5 x 2). */
   .page-home .category-strip {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    padding-bottom: 6px;
-    scrollbar-width: none;
   }
-  .page-home .category-strip::-webkit-scrollbar { display: none; }
-  .page-home .category-tile { flex: 0 0 104px; scroll-snap-align: start; padding: 14px 8px; }
-  .page-home .category-tile .cat-icon { width: 46px; height: 46px; border-radius: 15px; }
+  .page-home .category-tile { padding: 12px 8px; gap: 8px; }
+  .page-home .category-tile .cat-icon { width: 40px; height: 40px; border-radius: 13px; }
+  .page-home .category-tile span { font-size: 12px; }
   .page-home .flash-shell .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-home .promo-grid { grid-template-columns: 1fr; }
   .page-home .promo-card { min-height: 210px; }
