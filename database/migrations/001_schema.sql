@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS settings (
 
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY, parent_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
-  name TEXT NOT NULL, name_bn TEXT, slug TEXT NOT NULL UNIQUE, description TEXT,
+  name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, description TEXT,
   image_url TEXT, icon TEXT, banner_url TEXT, seo_title TEXT, seo_description TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1,
   is_featured INTEGER NOT NULL DEFAULT 0,

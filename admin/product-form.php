@@ -81,7 +81,7 @@ if (Request::isPost()) {
       catch (\Throwable $e) { Logger::exception($e); Session::flash('error','Product could not be saved.'); Response::redirect(Request::path().($id!==''?'?id='.rawurlencode($id):'')); }
 }
 $p = $p ?: [];
-$cats = Database::all('SELECT id,name,name_bn FROM categories WHERE deleted_at IS NULL ORDER BY sort_order, name');
+$cats = CatalogRepository::withLabels(CatalogRepository::orderedForAdmin());
 $brands = Database::all('SELECT id,name FROM brands WHERE is_active=1 ORDER BY name');
 $gallery = $id !== '' ? array_column(CatalogRepository::images($id),'url') : [];
 $meta = $id !== '' ? CatalogRepository::productMeta($id) : ['kind'=>'physical','custom_options_text'=>'','digital_file_url'=>'','bundle_items_text'=>'','service_details'=>''];

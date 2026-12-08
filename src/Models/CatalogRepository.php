@@ -262,6 +262,66 @@ final class CatalogRepository
         }
         return Database::all("SELECT * FROM categories WHERE parent_id=:p AND $w ORDER BY sort_order, name", ['p'=>$parentId]);
     }
+    /* ------------------------------------------------- Bengali admin labels
+     * The storefront is English; the person running the shop reads Bengali.
+     * The live database is owned by a different role than the app connects as,
+     * so no new column can be added to `categories` there. The labels therefore
+     * live in one settings row (id => Bengali name) — the same table the rest of
+     * the admin-managed content already uses. Products and the storefront never
+     * look at it.
+     */
+    public const LABELS_KEY = 'category_labels_bn';
+
+    /** @return array<string,string> category id => Bengali label */
+    public static function categoryLabels(): array
+    {
+        $raw = (string)Database::value('SELECT value FROM settings WHERE key=:k', ['k' => self::LABELS_KEY]);
+        $map = $raw !== '' ? json_decode($raw, true) : [];
+        return is_array($map) ? array_map('strval', $map) : [];
+    }
+
+    /** @param array<string,string> $map category id => Bengali label */
+    public static function saveCategoryLabels(array $map): void
+    {
+        $clean = [];
+        foreach ($map as $id => $label) {
+            $label = trim((string)$label);
+            if ($id !== '' && $label !== '') { $clean[(string)$id] = $label; }
+        }
+        Helpers::setSetting(self::LABELS_KEY, (string)json_encode($clean, JSON_UNESCAPED_UNICODE), 'catalogue');
+    }
+
+    public static function setCategoryLabel(string $id, string $label): void
+    {
+        $map = self::categoryLabels();
+        $label = trim($label);
+        if ($label === '') { unset($map[$id]); } else { $map[$id] = $label; }
+        self::saveCategoryLabels($map);
+    }
+
+    public static function forgetCategoryLabel(string $id): void
+    {
+        $map = self::categoryLabels();
+        if (!isset($map[$id])) { return; }
+        unset($map[$id]);
+        self::saveCategoryLabels($map);
+    }
+
+    /**
+     * Adds `name_bn` to category rows for admin screens only.
+     * @param list<array<string,mixed>> $rows
+     * @return list<array<string,mixed>>
+     */
+    public static function withLabels(array $rows): array
+    {
+        $labels = self::categoryLabels();
+        foreach ($rows as &$row) {
+            $row['name_bn'] = $labels[(string)($row['id'] ?? '')] ?? '';
+        }
+        unset($row);
+        return $rows;
+    }
+
     /**
      * Admin view of the catalogue: parents in their own order, each followed by
      * its children, with a `depth` so the table can indent them. Products and
@@ -269,7 +329,7 @@ final class CatalogRepository
      */
     public static function orderedForAdmin(): array
     {
-        $all = self::allCategories();
+        $all = self::withLabels(self::allCategories());
         $byParent = [];
         foreach ($all as $c) { $byParent[(string)($c['parent_id'] ?? '')][] = $c; }
         $out = [];
@@ -363,10 +423,6 @@ final class CatalogRepository
             'sort_order'=>(int)($in['sort_order'] ?? 0), 'is_active'=>(int)($in['is_active'] ?? 1),
             'is_featured'=>(int)($in['is_featured'] ?? 0), 'updated_at'=>Helpers::now(),
         ];
-        // Admin-only Bengali label; the storefront keeps using `name`.
-        if (Database::hasColumn('categories', 'name_bn')) {
-            $data['name_bn'] = trim((string)($in['name_bn'] ?? ''));
-        }
         if ($id) {
             $exists = Database::first('SELECT id FROM categories WHERE slug=:s AND id<>:i', ['s'=>$slug,'i'=>$id]);
             if ($exists) { $slug .= '-' . substr(Helpers::token(3), 0, 5); $data['slug'] = $slug; }

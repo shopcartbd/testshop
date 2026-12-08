@@ -13,6 +13,7 @@ use AllStore\Core\Helpers;
 use AllStore\Core\Config;
 use AllStore\Services\DeliveryZoneService;
 use AllStore\Data\CatalogTaxonomy;
+use AllStore\Models\CatalogRepository;
 
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI only.'); }
 if (!function_exists('allstore_seed_output')) {
@@ -71,10 +72,11 @@ foreach ($settings as $k=>$v) { allstore_seed_row('settings', ['key'=>$k,'value'
 // The category catalogue lives in one place (src/Data/CatalogTaxonomy.php) so a
 // fresh install and the live shop always show the same tree.
 $groups = CatalogTaxonomy::groups();
-$catIds = []; $sort = 0;
+$catIds = []; $catBnLabels = []; $sort = 0;
 foreach ($groups as $g) {
     $id = allstore_seed_uuid(); $catIds[$g['name']] = $id;
-    allstore_seed_row('categories', ['id'=>$id,'parent_id'=>null,'name'=>$g['name'],'name_bn'=>$g['name_bn'],
+    $catBnLabels[$id] = $g['name_bn'];
+    allstore_seed_row('categories', ['id'=>$id,'parent_id'=>null,'name'=>$g['name'],
         'slug'=>Helpers::slugify($g['name']),
         'description'=>'Explore our ' . strtolower($g['name']) . ' collection.',
         'image_url'=>'/assets/img/products/laptop.jpg','icon'=>$g['icon'],'banner_url'=>'/assets/img/promo-wide.jpg',
@@ -83,13 +85,17 @@ foreach ($groups as $g) {
     $childSort = 0;
     foreach ($g['children'] as $child) {
         $cid = allstore_seed_uuid(); $catIds[$child['name']] = $cid;
-        allstore_seed_row('categories', ['id'=>$cid,'parent_id'=>$id,'name'=>$child['name'],'name_bn'=>$child['name_bn'],
+        $catBnLabels[$cid] = $child['name_bn'];
+        allstore_seed_row('categories', ['id'=>$cid,'parent_id'=>$id,'name'=>$child['name'],
             'slug'=>Helpers::slugify($child['name']),
             'description'=>'Discover ' . strtolower($child['name']) . '.','image_url'=>'/assets/img/products/headphones.jpg',
             'icon'=>$g['icon'],'banner_url'=>'','seo_title'=>$child['name'].' | AllStore','seo_description'=>'Shop '.$child['name'],
             'sort_order'=>$childSort++,'is_active'=>1,'is_featured'=>0,'created_at'=>$now,'updated_at'=>$now]);
     }
 }
+// Bengali names for the admin panel (the storefront stays English).
+Helpers::setSetting(CatalogRepository::LABELS_KEY, (string)json_encode($catBnLabels, JSON_UNESCAPED_UNICODE), 'catalogue');
+
 $brandNames = ['Aurora','Nord','Kanto','Meridian','Lumen','Terra','Vela','Atlas'];
 $brandIds = []; $i = 0;
 foreach ($brandNames as $b) {

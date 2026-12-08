@@ -19,25 +19,12 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 use AllStore\Core\Database;
 use AllStore\Core\Helpers;
 use AllStore\Data\CatalogTaxonomy;
+use AllStore\Models\CatalogRepository;
 
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI only.'); }
 
 $dry = in_array('--dry-run', $argv ?? [], true);
 $log = static function (string $line): void { fwrite(STDOUT, $line . "\n"); };
-
-/* --------------------------------------------------------------- schema */
-$hasBn = Database::hasColumn('categories', 'name_bn');
-if (!$hasBn) {
-    if ($dry) {
-        $log('would add column categories.name_bn');
-    } else {
-        Database::run(Database::driver() === 'local'
-            ? 'ALTER TABLE categories ADD COLUMN name_bn TEXT'
-            : 'ALTER TABLE categories ADD COLUMN IF NOT EXISTS name_bn TEXT');
-        $log('added column categories.name_bn');
-        $hasBn = true;
-    }
-}
 
 /* ------------------------------------------------------------- taxonomy */
 $groups = CatalogTaxonomy::groups();
@@ -55,12 +42,13 @@ foreach ($groups as $g) {
 }
 $log(count($wanted) . ' categories in the catalogue (' . count($groups) . ' groups)');
 
-$existing = Database::all('SELECT id,name,slug,parent_id' . ($hasBn ? ',name_bn' : '') . ' FROM categories');
+$existing = Database::all('SELECT id,name,slug,parent_id FROM categories');
 $bySlug = [];
 foreach ($existing as $row) { $bySlug[$row['slug']] = $row; }
 
 /* Keep products that already sit in a category which survives this run. */
 $ids = [];        // slug => id
+$labels = [];     // category id => Bengali name
 $toDrop = [];     // old rows that disappear
 $now = Helpers::now();
 
@@ -68,17 +56,19 @@ foreach ($wanted as $slug => $def) {
     $row = $bySlug[$slug] ?? null;
     if ($row) {
         $ids[$slug] = $row['id'];
+        $labels[$row['id']] = $def['name_bn'];
         if (!$dry) {
             Database::update('categories', [
-                'name' => $def['name'], 'name_bn' => $def['name_bn'], 'icon' => $def['icon'],
+                'name' => $def['name'], 'icon' => $def['icon'],
                 'sort_order' => $def['sort'], 'is_active' => 1, 'deleted_at' => null, 'updated_at' => $now,
             ], 'id=:id', ['id'=>$row['id']]);
         }
     } else {
         $ids[$slug] = Helpers::uuid();
+        $labels[$ids[$slug]] = $def['name_bn'];
         if (!$dry) {
             Database::insert('categories', [
-                'id' => $ids[$slug], 'parent_id' => null, 'name' => $def['name'], 'name_bn' => $def['name_bn'],
+                'id' => $ids[$slug], 'parent_id' => null, 'name' => $def['name'],
                 'slug' => $slug, 'description' => '', 'image_url' => '', 'icon' => $def['icon'], 'banner_url' => '',
                 'seo_title' => $def['name'] . ' | AllStore', 'seo_description' => '', 'sort_order' => $def['sort'],
                 'is_active' => 1, 'is_featured' => $def['depth'] === 0 ? 1 : 0,
@@ -151,6 +141,7 @@ $log($moved . ' products moved, ' . $orphaned . ' left without a category');
 
 /* ---------------------------------------------------------------- clean */
 if (!$dry) {
+    CatalogRepository::saveCategoryLabels($labels);
     Database::tx(static function () use ($toDrop, $ids): void {
         foreach ($toDrop as $row) {
             Database::delete('category_attributes', 'category_id=:c', ['c'=>$row['id']]);

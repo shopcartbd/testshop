@@ -15,6 +15,7 @@ require_once APP_ROOT . '/includes/admin-crud.php';
 Auth::requireAdmin('categories.manage');
 $id = Request::str('edit','',80);
 $cat = $id !== '' ? Database::first('SELECT * FROM categories WHERE id=:i AND deleted_at IS NULL',['i'=>$id]) : null;
+if ($cat) { $cat = CatalogRepository::withLabels([$cat])[0]; }
 if (Request::isPost()) {
     Session::requireCsrf();
     try {
@@ -22,7 +23,7 @@ if (Request::isPost()) {
         $catId = Request::id('id');
         if ($op === 'delete') {
             if ($catId === '') throw new AppException('Missing category id.',422);
-            CatalogRepository::deleteCategory($catId); Logger::audit('admin.category.deleted','categories',$catId); Session::flash('success','Category archived.'); Response::redirect('/admin/categories');
+            CatalogRepository::deleteCategory($catId); CatalogRepository::forgetCategoryLabel($catId); Logger::audit('admin.category.deleted','categories',$catId); Session::flash('success','Category archived.'); Response::redirect('/admin/categories');
         }
         $in = Request::all();
         $upload = $_FILES['image_file'] ?? null;
@@ -34,6 +35,7 @@ if (Request::isPost()) {
         $attributes = CatalogRepository::allAttributes();
         $allowed = array_column($attributes,'id');
         foreach (Request::ids('attribute_ids') as $ai) { if (in_array($ai,$allowed,true)) { Database::insert('category_attributes',['category_id'=>$saved,'attribute_id'=>$ai,'is_filterable'=>1,'sort_order'=>0]); } }
+        if (array_key_exists('name_bn', $in)) { CatalogRepository::setCategoryLabel($saved, (string)($in['name_bn'] ?? '')); }
         Logger::audit('admin.category.saved','categories',$saved); Session::flash('success','Category saved.'); Response::redirect('/admin/categories');
     } catch (AppException $e) { Session::flash('error',$e->getMessage()); Response::redirect('/admin/categories'); }
       catch (\Throwable $e) { Logger::exception($e); Session::flash('error','Category could not be saved.'); Response::redirect('/admin/categories'); }
