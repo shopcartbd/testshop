@@ -445,3 +445,10 @@ html[data-theme="dark"] .product-cta.is-muted:hover { background: #212d32; borde
 @media (min-width: 700px) { .wish-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; } }
 .wish-grid .product-body { padding: 12px 12px 14px; }
 @media (max-width: 420px) { .wish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* A row with only one or two products must not leave a hole in the grid. */
+.product-grid.is-few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+@media (max-width: 640px) {
+  .product-grid.is-few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .product-grid.is-few .product-card .product-link img { aspect-ratio: 4 / 3; }
+}

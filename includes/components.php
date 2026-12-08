@@ -179,6 +179,9 @@ function product_grid(array $products, string $columns = '4', array $opts = []):
 {
     if ($products === []) { return empty_state('package','No products found','Try adjusting your filters or explore another category.', '/shop', 'Browse all products'); }
     $cls = 'product-grid' . ($columns !== '4' ? ' grid-' . $columns : '');
+    // One or two products in a four-column row leaves a hole that reads as a
+    // half-loaded page; those rows stretch their cards instead.
+    if (count($products) <= 2) { $cls .= ' is-few'; }
     // One lookup fills the option word for every card ("Choose size").
     $missing = [];
     foreach ($products as $row) { if (!isset($row['variant_label']) && (string)($row['product_type'] ?? '') === 'variable') { $missing[] = (string)$row['id']; } }
