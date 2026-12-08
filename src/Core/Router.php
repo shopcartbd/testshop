@@ -36,6 +36,7 @@ final class Router
         '/shipping-policy' => 'pages/shipping.php',
         '/sitemap.xml' => 'pages/sitemap.php',
         '/robots.txt' => 'pages/robots.php',
+        '/speculation-rules' => 'pages/speculation-rules.php',
         '/403' => 'pages/403.php',
         '/404' => 'pages/404.php',
         '/500' => 'pages/500.php',

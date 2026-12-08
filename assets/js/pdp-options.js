@@ -131,9 +131,13 @@
       // regular price again, because the cart will charge the flash price.
       const price = document.querySelector('[data-pdp-price]');
       const flash = price ? parseInt(price.dataset.pdpFlash || '0', 10) : 0;
-      const variantPrice = parseInt(chip.dataset.price || '0', 10);
+      const base = price ? parseInt(price.dataset.pdpBase || '0', 10) : 0;
+      const raw = parseInt(chip.dataset.price || '0', 10);
+      // A size saved before the product had a price carries 0; showing "৳0.00"
+      // there is worse than showing the product price, so fall back to it.
+      const variantPrice = raw > 0 ? raw : base;
       const paid = (flash > 0 && flash <= variantPrice) ? flash : variantPrice;
-      if (price && chip.dataset.price) price.textContent = money(paid);
+      if (price && paid > 0) price.textContent = money(paid);
       const compare = document.querySelector('[data-pdp-compare]');
       const was = flash > 0 ? Math.max(parseInt(chip.dataset.optionCompare || '0', 10), variantPrice) : parseInt(chip.dataset.optionCompare || '0', 10);
       if (compare && was > paid) {
@@ -144,15 +148,18 @@
       }
       const sku = document.querySelector('[data-pdp-sku]');
       if (sku && chip.dataset.sku) sku.textContent = chip.dataset.sku;
+      // No stock attribute at all means "this size does not track stock": keep the
+      // page's own line instead of inventing an "Out of stock" state.
+      const knowsStock = chip.hasAttribute('data-stock');
+      const n = parseInt(chip.dataset.stock || '0', 10);
       const stockLine = document.querySelector('[data-pdp-stock]');
-      if (stockLine) {
-        const n = parseInt(chip.dataset.stock || '0', 10);
+      if (stockLine && knowsStock) {
         stockLine.textContent = n > 0 ? 'In stock (' + n + ' available)' : 'Out of stock';
         stockLine.className = n > 0 ? 'text-success' : 'text-danger';
       }
       document.querySelectorAll('.pdp-actions [data-add-to-cart]').forEach((btn) => {
         btn.dataset.variantId = chip.dataset.variantId || '';
-        btn.disabled = parseInt(chip.dataset.stock || '0', 10) <= 0;
+        btn.disabled = knowsStock && n <= 0;
       });
       if (chip.dataset.image) activateThumbFor(chip.dataset.image);
     };

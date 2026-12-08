@@ -835,3 +835,45 @@ html.cmdk-open, html.cmdk-open body { overflow: hidden; }
   color: var(--c-muted, #6b7a76);
   margin-top: 2px;
 }
+
+/* ---------------------------------------- categories as readable boards
+   Ten shop groups, each one card with its sub-categories as chips. The old
+   single table listed 100+ rows alphabetically, which made it hard to see where
+   a product belonged. */
+.cat-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+  padding: 16px;
+}
+.cat-board {
+  border: 1px solid var(--c-border, #e4e9e7);
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.cat-board-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cat-board-title { display: grid; gap: 1px; min-width: 0; }
+.cat-board-title strong { font-size: 14.5px; letter-spacing: -.01em; }
+.cat-board-title span { font-size: 11.5px; color: var(--c-muted, #6b7a76); }
+.cat-board-count {
+  flex: 0 0 auto; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  color: #14614a; background: #e8f4ef; border-radius: 999px; padding: 3px 9px;
+  white-space: nowrap;
+}
+.cat-board-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-board-actions .btn { padding: 4px 9px; font-size: 11.5px; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-chip {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 5px 9px; border-radius: 9px; border: 1px solid var(--c-border, #e4e9e7);
+  background: #f8fbfa; text-decoration: none; color: inherit; line-height: 1.25;
+}
+.cat-chip:hover { border-color: #14614a; background: #eef8f3; }
+.cat-chip span { font-size: 12.5px; font-weight: 600; }
+.cat-chip em { font-style: normal; font-size: 10.5px; color: var(--c-muted, #6b7a76); }
+.cat-chip b { font-size: 10.5px; font-weight: 700; color: #14614a; }
+.cat-chip.is-empty { color: var(--c-muted, #6b7a76); font-size: 12px; border-style: dashed; }

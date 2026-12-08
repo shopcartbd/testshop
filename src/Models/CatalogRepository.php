@@ -755,6 +755,13 @@ final class CatalogRepository
                     'options'=>Helpers::json(['Size'=>$label, '__managed'=>'size', '__order'=>$index]),
                     'updated_at'=>Helpers::now(),
                 ];
+                // A size created while the product still had no price stays at 0
+                // forever and then shows "৳0.00" on the product page. Adopt the
+                // product price as soon as the product has one.
+                if ((int)($row['price_cents'] ?? 0) <= 0 && (int)$product['price_cents'] > 0) {
+                    $update['price_cents'] = (int)$product['price_cents'];
+                    $update['compare_cents'] = max((int)($row['compare_cents'] ?? 0), (int)$product['compare_cents']);
+                }
                 $wanted = $entryStock[$key] ?? null;
                 if ($wanted !== null) {
                     $update['stock'] = $wanted;

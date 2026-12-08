@@ -201,6 +201,14 @@ final class CartService
             if (!$v) { throw new AppException('The selected variant is not available.', 404); }
             $baseVariant = $v;
             $stock = (int)$v['stock']; $price = (int)$v['price_cents'];
+            // A size saved while the product was still a draft can carry price 0 or
+            // stock 0. Charge the product price rather than giving the item away,
+            // and fall back to the product's stock when no size tracks stock at all.
+            if ($price <= 0) { $price = (int)$p['price_cents']; }
+            if ($stock < 1 && (int)$p['stock'] > 0
+                && (int)Database::value('SELECT COALESCE(MAX(stock),0) FROM product_variants WHERE product_id=:p AND is_active=1', ['p'=>$productId]) < 1) {
+                $stock = (int)$p['stock'];
+            }
         }
         if ($stock < 1) { throw new AppException('This item is currently out of stock.', 409); }
         // The gallery image the shopper actually chose is stored per cart line so the

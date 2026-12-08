@@ -94,6 +94,45 @@ check("Shipping rates are cached per request", "$ratesCache" in shipping)
 checkout = read("src/Services/CheckoutService.php")
 check("Checkout invalidates cart cache", "CartService::invalidate();" in checkout)
 
+# --- a half-filled product must never look broken --------------------------
+pdp_page = read("pages/product.php")
+pdp_js = read("assets/js/pdp-options.js")
+cart_service = read("src/Services/CartService.php")
+check(
+    "A size with no price shows the product price, never ৳0.00",
+    "data-pdp-base" in pdp_page
+    and "$vPrice = (int)$v['price_cents'] > 0" in pdp_page
+    and "raw > 0 ? raw : base" in pdp_js
+    and "if (price && paid > 0)" in pdp_js,
+)
+check(
+    "Sizes that do not track stock are not announced as sold out",
+    "sizesUntracked" in pdp_page
+    and "knowsStock" in pdp_js
+    and "COALESCE(MAX(stock),0)" in cart_service,
+)
+check(
+    "The cart charges the product price when a size price is missing",
+    "if ($price <= 0) { $price = (int)$p['price_cents']; }" in cart_service,
+)
+check(
+    "Saving a product heals sizes that were created with price 0",
+    "(int)($row['price_cents'] ?? 0) <= 0" in read("src/Models/CatalogRepository.php"),
+)
+check(
+    "Scripts and stylesheets are stamped from the file, not by hand",
+    "Helpers::asset(" in pdp_page
+    and "?v=2026" not in pdp_page
+    and "filemtime" in read("includes/footer.php")
+    and "filemtime" in read("includes/header.php"),
+)
+check(
+    "Pages advertise speculation rules for instant product opening",
+    "Speculation-Rules" in read("src/Core/Security.php")
+    and (ROOT / "pages/speculation-rules.php").is_file()
+    and "'/speculation-rules'" in read("src/Core/Router.php"),
+)
+
 # Never allow a real classic GitHub PAT or Vercel token into the source tree.
 token_re = re.compile(rb"(?:ghp_[A-Za-z0-9]{20,}|vcp_[A-Za-z0-9]{20,})")
 token_hits = []

@@ -14,7 +14,7 @@ $page = [
     'description' => 'Limited-time prices on selected products.',
     'body_class' => 'page-flash',
     'extra_css' => ['/assets/css/flash.css'],
-    'extra_js' => ['/assets/js/flash.js?v=20261125a'],
+    'extra_js' => ['/assets/js/flash.js'],
 ];
 require APP_ROOT . '/includes/header.php';
 echo breadcrumbs([['name'=>'Flash sale']]);

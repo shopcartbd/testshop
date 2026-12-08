@@ -107,5 +107,14 @@ $flashes = Session::flashes();
   </div>
 </div>
 <script src="/assets/min/site.min.js?v=<?= Helpers::e((string)(filemtime(APP_ROOT . '/assets/min/site.min.js') ?: '1')) ?>" defer></script>
-<?php foreach ((array)($page['extra_js'] ?? []) as $extraJs): ?><script src="<?= Helpers::e((string)$extraJs) ?>" defer></script><?php endforeach; ?>
+<?php foreach ((array)($page['extra_js'] ?? []) as $extraJs):
+    // Same rule as the stylesheets: the stamp comes from the file, so an edited
+    // script can never keep running from a phone's cache in its old form.
+    $__js = (string)$extraJs;
+    $__jsPath = strtok($__js, '?');
+    if (is_string($__jsPath) && $__jsPath !== '' && str_starts_with($__jsPath, '/assets/')) {
+        $__jsFile = APP_ROOT . $__jsPath;
+        $__js = $__jsPath . '?v=' . (is_file($__jsFile) ? (string)filemtime($__jsFile) : '1');
+    }
+    ?><script src="<?= Helpers::e($__js) ?>" defer></script><?php endforeach; ?>
 </body></html>

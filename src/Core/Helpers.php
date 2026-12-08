@@ -41,7 +41,18 @@ final class Helpers
         if (str_starts_with($path, 'http') || str_starts_with($path, '//')) { return $path; }
         return '/' . ltrim($path, '/');
     }
-    public static function asset(string $path): string { return self::url('/assets/' . ltrim($path, '/')); }
+    /**
+     * Local asset URL with a version stamp taken from the file itself.
+     * Hand-written "?v=2026…" strings once left phones running an old stylesheet
+     * and an old size chooser after both had been fixed, so nothing is stamped by
+     * hand any more: change the file and every browser fetches it again.
+     */
+    public static function asset(string $path): string
+    {
+        $path = '/assets/' . ltrim($path, '/');
+        $file = APP_ROOT . $path;
+        return self::url($path) . '?v=' . (is_file($file) ? (string)filemtime($file) : '1');
+    }
     public static function e(mixed $v): string { return htmlspecialchars((string)($v ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
     public static function json(mixed $v): string { return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR); }
     public static function decode(?string $s, mixed $default = []): mixed

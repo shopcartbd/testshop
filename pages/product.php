@@ -25,6 +25,10 @@ $variantIsSize = $variantLabel === 'Size';
 // "In stock (127)" above a row of sold-out sizes.
 $variantStockTotal = $variants !== [] ? CatalogRepository::variantStockTotal((string)$p['id']) : null;
 $effStock = $variantStockTotal !== null ? $variantStockTotal : (int)$p['stock'];
+// Sizes created before stock was entered all sit at 0 while the product itself has
+// stock: that is an untracked-size product, not a sold-out one. Without this the
+// page announced "Out of stock" the moment a shopper picked any size.
+if ($effStock <= 0 && $variants !== [] && (int)$p['stock'] > 0) { $effStock = (int)$p['stock']; }
 $attrs = CatalogRepository::productAttributes((string)$p['id']);
 $meta = CatalogRepository::productMeta((string)$p['id']);
 $reviews = CatalogRepository::reviews((string)$p['id'], 12);
@@ -52,6 +56,10 @@ if ($flash !== null) {
 }
 $listCents = (int)$p['price_cents'];
 $payCents = $flashCents > 0 ? $flashCents : $listCents;
+// Never advertise a zero price when the product does have one: a half-filled
+// product used to be able to render "৳0.00" next to a struck-out real price.
+if ($payCents <= 0) { $payCents = $flashCents > 0 ? $flashCents : max($listCents, (int)$p['compare_cents']); }
+$basePriceCents = $payCents > 0 ? $payCents : max($listCents, (int)$p['compare_cents']);
 // On a flash item the regular price becomes the crossed-out "was" price.
 $wasCents = $flashCents > 0 ? max((int)$p['compare_cents'], $listCents) : (int)$p['compare_cents'];
 $off = Helpers::percentOff($payCents, $wasCents);
@@ -113,7 +121,7 @@ require APP_ROOT . '/includes/header.php';
     <div class="pdp-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
       <meta itemprop="priceCurrency" content="<?= Helpers::e((string)Config::get('app.currency')) ?>">
       <div class="pdp-price-main">
-        <span class="now<?= $flashCents > 0 ? ' is-flash' : '' ?>" data-pdp-price itemprop="price" content="<?= number_format($payCents/100,2,'.','') ?>"<?= $flashCents > 0 ? ' data-pdp-flash="' . $flashCents . '"' : '' ?>><?= Helpers::money($payCents) ?></span>
+        <span class="now<?= $flashCents > 0 ? ' is-flash' : '' ?>" data-pdp-price data-pdp-base="<?= $basePriceCents ?>" itemprop="price" content="<?= number_format($payCents/100,2,'.','') ?>"<?= $flashCents > 0 ? ' data-pdp-flash="' . $flashCents . '"' : '' ?>><?= Helpers::money($payCents) ?></span>
         <?php if ($off > 0): ?><span class="was" data-pdp-compare><?= Helpers::money($wasCents) ?></span><span class="pdp-off">-<?= $off ?>%</span><?php endif; ?>
       </div>
       <?php if ($off > 0): ?><div class="pdp-save-line<?= $flashCents > 0 ? ' is-flash' : '' ?>"><?= icon('tag',13) ?> You save <?= Helpers::money($wasCents - $payCents) ?> (<?= $off ?>% off)<?= $flashCents > 0 ? ' — flash price' : '' ?></div><?php endif; ?>
@@ -131,11 +139,21 @@ require APP_ROOT . '/includes/header.php';
         <span class="pdp-option-pick" data-option-summary>Select<?= $variantIsSize ? ' a size' : ' an option' ?></span>
       </div>
       <div class="variant-options" role="radiogroup" aria-label="<?= Helpers::e($variantLabel) ?>" data-option-chips>
-        <?php foreach ($variants as $v): $vStock = (int)$v['stock']; ?>
+        <?php
+        // Sizes filled in while the product was still a draft can carry price 0 and
+        // stock 0. They then showed "৳0.00" and "Out of stock" the moment a shopper
+        // picked a size, which is what made the page look broken. Fall back to the
+        // product's own price, and to its stock when no size tracks stock at all.
+        $sizesUntracked = $variantStockTotal !== null && $variantStockTotal === 0 && (int)$p['stock'] > 0;
+        foreach ($variants as $v):
+            $vStock = (int)$v['stock'];
+            if ($vStock <= 0 && $sizesUntracked) { $vStock = (int)$p['stock']; }
+            $vPrice = (int)$v['price_cents'] > 0 ? (int)$v['price_cents'] : $basePriceCents;
+        ?>
         <button type="button" class="variant-option<?= $vStock <= 0 ? ' is-sold-out' : '' ?>" role="radio" aria-checked="false" tabindex="0"
           data-option data-option-chip="variant" data-option-value="<?= Helpers::e($v['id']) ?>" data-option-name="<?= Helpers::e($v['name']) ?>"
           data-variant-id="<?= Helpers::e($v['id']) ?>"
-          data-price="<?= (int)$v['price_cents'] ?>" data-option-compare="<?= (int)$v['compare_cents'] ?>" data-sku="<?= Helpers::e($v['sku']) ?>"
+          data-price="<?= $vPrice ?>" data-option-compare="<?= (int)$v['compare_cents'] ?>" data-sku="<?= Helpers::e($v['sku']) ?>"
           data-stock="<?= $vStock ?>" data-image="<?= Helpers::e($v['image_url'] ?: '') ?>"
           <?= $vStock <= 0 ? 'aria-disabled="true" title="'.Helpers::e($v['name']).' is out of stock"' : '' ?>><?= Helpers::e($v['name']) ?><?php if ($vStock <= 0): ?><span class="sr-only"> (out of stock)</span><?php endif; ?></button>
         <?php endforeach; ?>
@@ -289,6 +307,6 @@ require APP_ROOT . '/includes/header.php';
     <button type="button" class="btn btn-primary pdp-sticky-btn" data-add-to-cart="<?= Helpers::e($p['id']) ?>" <?= $effStock <= 0 ? 'disabled' : '' ?>><?= $effStock <= 0 ? 'Out of stock' : 'Add to cart' ?></button>
   </div>
 </div>
-<script src="/assets/js/product-gallery.js?v=20261203g" defer></script>
-<script src="/assets/js/pdp-options.js?v=20261203g" defer></script>
+<script src="<?= Helpers::e(Helpers::asset('js/product-gallery.js')) ?>" defer></script>
+<script src="<?= Helpers::e(Helpers::asset('js/pdp-options.js')) ?>" defer></script>
 <?php require APP_ROOT . '/includes/footer.php';

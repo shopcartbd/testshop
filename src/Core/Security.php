@@ -62,6 +62,14 @@ final class Security
         // TLS — adding it on plain HTTP would break local development.
         if (Request::isHttps()) { $csp .= "; upgrade-insecure-requests"; }
         header('Content-Security-Policy: ' . $csp);
+        // Product and category pages are the ones people tap all the time and are
+        // the slowest to appear on a 2G/3G phone. Handing the browser a rules file
+        // lets it fetch those pages ahead of the tap, so the product opens instead
+        // of showing the previous page for another five seconds. The rules live in
+        // a .json file because inline scripts are forbidden by the CSP above.
+        if (!preg_match('#^/(?:admin|account|api)#', Request::path())) {
+            header('Speculation-Rules: "/speculation-rules"');
+        }
     }
 
     public static function e(mixed $v): string { return Helpers::e($v); }

@@ -108,6 +108,8 @@ $ratingNow = Request::isPost() ? (string)Request::float('rating_avg', 0) : numbe
 $ratingCountNow = Request::isPost() ? (string)Request::int('rating_count', 0, 0, 1000000) : (string)(int)($p['rating_count'] ?? 0);
 $money = static function(string $k, string $col) use ($p): string { return Helpers::e(Request::str($k, number_format(((int)($p[$col] ?? 0))/100,2,'.',''))); };
 $chk = static function(string $k, int $d=0) use ($p): string { return (Request::isPost()?Request::bool($k):(int)($p[$k] ?? $d)) ? 'checked' : ''; };
+// Coming from a category board ("+ Product"): start with that category chosen.
+if ($id === '' && Request::str('category','',80) !== '') { $p['category_id'] = Request::str('category','',80); }
 $sel = static function(string $k, string $val) use ($p): string { return (string)Request::input($k,(string)($p[$k] ?? ''))===$val ? 'selected' : ''; };
 admin_header(['title'=>$id!==''?'Edit product':'New product','subtitle'=>'Photos, price, stock and details','active'=>'products']);
 // Stacked cards: the old 1.6fr/1fr split left a ~680px empty hole under the
@@ -117,9 +119,31 @@ echo '<div class="field span-2"><label for="name">Product name *</label><input c
 echo '<div class="field"><label for="slug">URL slug</label><input class="input" id="slug" name="slug" maxlength="180" value="'.$v('slug').'"><span class="field-hint">Leave blank to generate from the name.</span></div>';
 echo '<div class="field"><label for="sku">SKU</label><input class="input" id="sku" name="sku" maxlength="64" value="'.$v('sku').'"></div>';
 echo '<div class="field"><label for="barcode">Barcode</label><input class="input" id="barcode" name="barcode" maxlength="64" value="'.$v('barcode').'"></div>';
+// Category picker grouped by shop group, each option in Bengali first (with the
+// English name the customer sees), so picking the right place for a product is
+// a short scan instead of a 100-item flat list.
 echo '<div class="field"><label for="category_id">Category</label><select class="select" id="category_id" name="category_id"><option value="">— None —</option>';
-foreach ($cats as $c) echo '<option value="'.Helpers::e($c['id']).'" '.$sel('category_id',(string)$c['id']).'>'.Helpers::e(admin_cat_label($c)).'</option>';
-echo '</select></div>';
+$catGroups = [];
+$catKids = [];
+foreach ($cats as $c) {
+    if (($c['parent_id'] ?? null) === null || $c['parent_id'] === '') { $catGroups[] = $c; }
+    else { $catKids[(string)$c['parent_id']][] = $c; }
+}
+foreach ($catGroups as $g) {
+    echo '<optgroup label="'.Helpers::e(admin_cat_label($g)).'">';
+    echo '<option value="'.Helpers::e($g['id']).'" '.$sel('category_id',(string)$g['id']).'>'.Helpers::e(admin_cat_label($g)).' — all '.Helpers::e($g['name']).'</option>';
+    foreach ($catKids[(string)$g['id']] ?? [] as $kid) {
+        echo '<option value="'.Helpers::e($kid['id']).'" '.$sel('category_id',(string)$kid['id']).'>&nbsp;&nbsp;— '.Helpers::e(admin_cat_label($kid)).'</option>';
+    }
+    echo '</optgroup>';
+}
+foreach ($cats as $c) {
+    if (($c['parent_id'] ?? '') === null || $c['parent_id'] === '') { continue; }
+    $known = false;
+    foreach ($catGroups as $g) { if ((string)$g['id'] === (string)$c['parent_id']) { $known = true; break; } }
+    if (!$known) { echo '<option value="'.Helpers::e($c['id']).'" '.$sel('category_id',(string)$c['id']).'>'.Helpers::e(admin_cat_label($c)).'</option>'; }
+}
+echo '</select><span class="field-hint">Pick the group itself if the product does not need a sub-category. <a href="/admin/categories">Manage categories</a>.</span></div>';
 echo '<div class="field"><label for="brand_id">Brand</label><select class="select" id="brand_id" name="brand_id"><option value="">— None —</option>';
 foreach ($brands as $b) echo '<option value="'.Helpers::e($b['id']).'" '.$sel('brand_id',(string)$b['id']).'>'.Helpers::e($b['name']).'</option>';
 echo '</select></div>';

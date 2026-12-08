@@ -14,6 +14,7 @@ use AllStore\Services\UploadService;
 require_once APP_ROOT . '/includes/admin-crud.php';
 Auth::requireAdmin('categories.manage');
 $id = Request::str('edit','',80);
+$presetParent = Request::str('parent','',80);
 $cat = $id !== '' ? Database::first('SELECT * FROM categories WHERE id=:i AND deleted_at IS NULL',['i'=>$id]) : null;
 if ($cat) { $cat = CatalogRepository::withLabels([$cat])[0]; }
 if (Request::isPost()) {
@@ -49,7 +50,7 @@ echo '<div class="field"><label for="name">Name *</label><input class="input" id
 echo '<div class="field"><label for="name_bn">বাংলা নাম</label><input class="input" id="name_bn" name="name_bn" value="'.$v('name_bn').'"><span class="field-hint">Admin only — never shown on the storefront.</span></div>';
 echo '<div class="field"><label for="slug">Slug</label><input class="input" id="slug" name="slug" value="'.$v('slug').'"></div>';
 echo '<div class="field"><label for="parent_id">Parent</label><select class="select" id="parent_id" name="parent_id"><option value="">— Top level —</option>';
-foreach ($cats as $c) { if ($cat && $c['id']===$cat['id']) continue; echo '<option value="'.Helpers::e($c['id']).'" '.(($cat['parent_id'] ?? '')===$c['id']?'selected':'').'>'.Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)).admin_cat_label($c)).'</option>'; }
+foreach ($cats as $c) { if ($cat && $c['id']===$cat['id']) continue; echo '<option value="'.Helpers::e($c['id']).'" '.((($cat['parent_id'] ?? '')===$c['id']) || ($cat === null && $presetParent===$c['id'])?'selected':'').'>'.Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)).admin_cat_label($c)).'</option>'; }
 echo '</select></div>';
 echo '<div class="field"><label for="icon">Icon name</label><input class="input" id="icon" name="icon" value="'.$v('icon','box').'"></div>';
 echo '<div class="field"><label for="sort_order">Sort order</label><input class="input" type="number" id="sort_order" name="sort_order" value="'.$v('sort_order','0').'"></div>';
@@ -63,12 +64,38 @@ foreach ($attrs as $a) echo '<label class="checkbox"><input type="checkbox" name
 echo '</div><span class="field-hint">These attributes appear as dynamic storefront filters for products in this category.</span></div>';
 foreach (['is_active'=>'Active','is_featured'=>'Featured'] as $k=>$l) echo '<div class="field"><label class="checkbox"><input type="checkbox" name="'.$k.'" value="1" '.((int)($cat[$k] ?? 1)?'checked':'').'><span>'.$l.'</span></label></div>';
 echo '</div><button class="btn btn-primary" type="submit" style="margin-top:14px">Save category</button></form></div>';
-echo '<div class="card"><div class="card-header"><h3>Category tree</h3></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Slug</th><th>Parent</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
-$byId=[]; foreach ($cats as $c) $byId[$c['id']]=admin_cat_label($c);
+// Grouped boards instead of one 100-row table: every shop group is its own card
+// with its sub-categories as chips, so the catalogue can be read at a glance and
+// a product can be added straight into the right group.
+$groups = [];
+$children = [];
 foreach ($cats as $c) {
-    $bn = trim((string)($c['name_bn'] ?? ''));
-    $label = Helpers::e(str_repeat('— ',(int)($c['depth'] ?? 0)) . ($bn !== '' ? $bn : $c['name']));
-    if ($bn !== '' && $bn !== $c['name']) { $label .= '<span class="cat-en">'.Helpers::e($c['name']).'</span>'; }
-    echo '<tr><td class="cell-strong">'.$label.'</td><td>'.Helpers::e($c['slug']).'</td><td>'.Helpers::e($byId[$c['parent_id'] ?? ''] ?? '—').'</td><td>'.(int)($c['product_count'] ?? 0).'</td><td>'.admin_bool($c,'is_active').'</td><td class="row" style="gap:5px"><a class="btn btn-outline btn-sm" href="?edit='.Helpers::e($c['id']).'">Edit</a><form method="post" style="display:inline">'.Session::csrfField().'<input type="hidden" name="id" value="'.Helpers::e($c['id']).'"><input type="hidden" name="op" value="delete"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Archive this category?">'.icon('trash',13).'</button></form></td></tr>'; }
-echo '</tbody></table></div></div></div>';
+    if (($c['parent_id'] ?? null) === null || $c['parent_id'] === '') { $groups[] = $c; }
+    else { $children[(string)$c['parent_id']][] = $c; }
+}
+$countIn = static function (array $c) use ($children): int {
+    $n = (int)($c['product_count'] ?? 0);
+    foreach ($children[(string)$c['id']] ?? [] as $kid) { $n += (int)($kid['product_count'] ?? 0); }
+    return $n;
+};
+echo '<div class="card"><div class="card-header"><h3>Shop groups</h3><span class="field-hint">'.count($groups).' groups · '.count($cats).' categories</span></div><div class="cat-boards">';
+foreach ($groups as $g) {
+    $kids = $children[(string)$g['id']] ?? [];
+    $bn = trim((string)($g['name_bn'] ?? ''));
+    echo '<section class="cat-board"><header class="cat-board-head"><div class="cat-board-title"><strong>'.Helpers::e($bn !== '' ? $bn : $g['name']).'</strong><span>'.Helpers::e($g['name']).'</span></div>';
+    echo '<span class="cat-board-count">'.count($kids).' sub · '.$countIn($g).' products</span></header>';
+    echo '<div class="cat-board-actions">'
+        .'<a class="btn btn-outline btn-sm" href="'.Helpers::url('/admin/products/new?category='.rawurlencode((string)$g['id'])).'">'.icon('plus',13).' Product</a>'
+        .'<a class="btn btn-ghost btn-sm" href="?edit='.Helpers::e((string)$g['id']).'">'.icon('edit',13).' Edit</a>'
+        .'<a class="btn btn-ghost btn-sm" href="?parent='.Helpers::e((string)$g['id']).'">'.icon('plus',13).' Sub-category</a>'
+        .'</div><div class="cat-chips">';
+    foreach ($kids as $kid) {
+        $kbn = trim((string)($kid['name_bn'] ?? ''));
+        echo '<a class="cat-chip" href="?edit='.Helpers::e((string)$kid['id']).'"><span>'.Helpers::e($kbn !== '' ? $kbn : $kid['name']).'</span><em>'.Helpers::e($kid['name']).'</em><b>'.(int)($kid['product_count'] ?? 0).'</b></a>';
+    }
+    if ($kids === []) { echo '<span class="cat-chip is-empty">No sub-categories yet</span>'; }
+    echo '</div></section>';
+}
+echo '</div></div>';
+
 admin_footer();

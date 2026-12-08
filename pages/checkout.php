@@ -96,7 +96,7 @@ $page = [
     'description'=>'Checkout',
     'noindex'=>true,
     'body_class'=>'page-checkout',
-    'extra_css'=>['/assets/css/checkout.css?v=20261125c'],
+    'extra_css'=>['/assets/css/checkout.css'],
 ];
 require APP_ROOT . '/includes/header.php';
 echo breadcrumbs([['name'=>'Cart','url'=>'/cart'],['name'=>'Checkout']]);
@@ -269,5 +269,5 @@ echo '<div class="summary-pay"><div><span>Pay now</span><strong data-summary-now
 echo '<p class="field-hint checkout-delivery-hint" data-delivery-hint'.($deliveryPending ? '' : ' hidden').'>'.($deliveryPending ? 'Delivery charge is added after you choose division, district and thana — the total above is before delivery.' : '').'</p></div>';
 echo '<button class="btn btn-primary btn-block btn-lg" type="submit" style="margin-top:var(--sp-4)">Place order '.icon('lock',16).'</button>';
 echo '</aside></div></form></div></section>';
-echo '<script src="/assets/js/bd-locations.js" defer></script><script src="/assets/js/checkout.js?v=20261125b" defer></script>';
+echo '<script src="/assets/js/bd-locations.js" defer></script><script src="/assets/js/checkout.js" defer></script>';
 require APP_ROOT . '/includes/footer.php';
