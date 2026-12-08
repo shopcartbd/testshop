@@ -93,7 +93,10 @@ require APP_ROOT . '/includes/header.php';
     <div class="gallery">
       <div class="gallery-main" data-pdp-main><span class="pdp-img-count" data-pdp-counter>1 / <?= count($images) ?></span><img <?= Helpers::imgAttrs($images[0]['url'], '(max-width: 900px) 100vw, 620px', [480, 720, 960, 1280], true) ?> alt="<?= Helpers::e($images[0]['alt'] ?? $p['name']) ?>" itemprop="image" id="pdpMainImage"></div>
       <div class="gallery-thumbs" data-pdp-thumbs role="group" aria-label="Product images">
-        <?php foreach ($images as $i=>$im): ?><button type="button" data-pdp-thumb="<?= Helpers::e($im['url']) ?>" data-pdp-srcset="<?= Helpers::e(Helpers::imageSrcSet($im['url'], [480, 720, 960, 1280])) ?>" data-pdp-sizes="(max-width: 900px) 100vw, 620px" data-pdp-alt="<?= Helpers::e($im['alt'] ?? $p['name']) ?>" class="<?= $i===0?'active':'' ?>" aria-label="View image <?= $i+1 ?>" aria-pressed="<?= $i===0?'true':'false' ?>"><img <?= Helpers::imgAttrs($im['url'], '88px', [120, 200]) ?> alt=""></button><?php endforeach; ?>
+        <?php foreach ($images as $i=>$im): ?><button type="button" data-pdp-thumb="<?= Helpers::e($im['url']) ?>" data-pdp-srcset="<?= Helpers::e(Helpers::imageSrcSet($im['url'], [480, 720, 960, 1280])) ?>" data-pdp-sizes="(max-width: 900px) 100vw, 620px" data-pdp-alt="<?= Helpers::e($im['alt'] ?? $p['name']) ?>" class="<?= $i===0?'active':'' ?>" aria-label="View image <?= $i+1 ?>" aria-pressed="<?= $i===0?'true':'false' ?>"><?php // Thumbnails are 64–88 px on screen: one small CDN file each, never the
+        // four-width srcset the main image uses. Twenty photos on a 13 KB/s phone
+        // connection otherwise turn into forty large requests. ?>
+          <img src="<?= Helpers::e(Helpers::imageUrl($im['url'], ['w'=>160, 'h'=>160, 'c'=>'fill'])) ?>" width="88" height="88" alt="" loading="lazy" decoding="async" fetchpriority="low"></button><?php endforeach; ?>
       </div>
     </div>
     <?php if (!empty($p['video_url'])): ?><div style="margin-top:var(--sp-4)"><video controls style="width:100%;border-radius:var(--radius)" src="<?= Helpers::e($p['video_url']) ?>"></video></div><?php endif; ?>
