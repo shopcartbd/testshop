@@ -337,7 +337,15 @@
 .review-item { border-radius: 14px; }
 
 /* ------------------------------------------------------------- responsive */
-@media (max-width: 1080px) {
+/* Two columns from 861px up. Chrome's "Desktop site" on a phone lays the page
+   out at ~980px: keeping the split there shows a real PC product page instead of
+   one giant stacked column. Genuine tablets below that stack as before. */
+@media (max-width: 1080px) and (min-width: 861px) {
+  .pdp-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  .pdp-price .now { font-size: 1.85rem; }
+  .pdp-shell { padding: 20px; border-radius: 18px; }
+}
+@media (max-width: 860px) {
   .pdp-layout { grid-template-columns: 1fr; }
   .pdp-gallery-wrap { position: static; }
 }

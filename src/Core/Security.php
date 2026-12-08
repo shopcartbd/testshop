@@ -44,6 +44,12 @@ final class Security
         if (preg_match('#^/(?:admin|account)(?:/|$)#', Request::path()) === 1) {
             header('X-Robots-Tag: noindex, nofollow, noarchive');
             $emit('Cache-Control: private, no-store, max-age=0');
+        } else {
+            // Shop pages change the moment an owner edits a price or saves a
+            // product, and a phone that keeps yesterday's HTML shows "৳0.00" or
+            // "Out of stock" for a product that is fine. Revalidate every time.
+            $emit('Cache-Control: private, no-cache, must-revalidate, max-age=0');
+            $emit('Pragma: no-cache');
         }
         if ($prod && Request::isHttps() && !$edgeHeaders) {
             $emit('Strict-Transport-Security: max-age=31536000; includeSubDomains');

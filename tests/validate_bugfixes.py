@@ -191,6 +191,26 @@ check(
     "$status === 'deleted'" in products_admin and "'deleted'" in products_admin,
 )
 
+# --- stale pages, responsive PDP, no stock in the admin --------------------
+security_src = read("src/Core/Security.php")
+pdp_css = read("assets/css/pdp-v4.css")
+check(
+    "Shop pages are revalidated every time (no stale ৳0.00 pages on a phone)",
+    "private, no-cache, must-revalidate, max-age=0" in security_src and "Pragma: no-cache" in security_src,
+)
+check(
+    "A product without a price falls back to its size price",
+    "$vPrices" in read("pages/product.php") and "min($vPrices)" in read("pages/product.php"),
+)
+check(
+    "The variant screen has no stock field either",
+    'id="stock"' not in read("admin/variants.php") and "STOCK_UNTRACKED" in read("admin/variants.php"),
+)
+check(
+    "The product page keeps its PC layout in desktop mode (980px) and stacks on phones",
+    "@media (max-width: 860px)" in pdp_css and "min-width: 861px" in pdp_css,
+)
+
 check(
     "Pages advertise speculation rules for instant product opening",
     "Speculation-Rules" in read("src/Core/Security.php")

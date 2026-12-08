@@ -62,6 +62,13 @@ $payCents = $flashCents > 0 ? $flashCents : $listCents;
 // Never advertise a zero price when the product does have one: a half-filled
 // product used to be able to render "৳0.00" next to a struck-out real price.
 if ($payCents <= 0) { $payCents = $flashCents > 0 ? $flashCents : max($listCents, (int)$p['compare_cents']); }
+// Last resort: a product saved before its price was filled in still has sizes
+// carrying the real figure — never render ৳0.00 for a product that can be bought.
+if ($payCents <= 0 && $variants !== []) {
+    $vPrices = [];
+    foreach ($variants as $vv) { if ((int)$vv['price_cents'] > 0) { $vPrices[] = (int)$vv['price_cents']; } }
+    if ($vPrices !== []) { $payCents = min($vPrices); }
+}
 $basePriceCents = $payCents > 0 ? $payCents : max($listCents, (int)$p['compare_cents']);
 // On a flash item the regular price becomes the crossed-out "was" price.
 $wasCents = $flashCents > 0 ? max((int)$p['compare_cents'], $listCents) : (int)$p['compare_cents'];
@@ -98,7 +105,7 @@ require APP_ROOT . '/includes/header.php';
       <div class="pdp-social">
         <?php if ((int)$p['rating_count'] > 0): ?><a class="pdp-rate" href="#reviews"><?= stars((float)$p['rating_avg']) ?><strong><?= number_format((float)$p['rating_avg'],1) ?></strong><span>(<?= (int)$p['rating_count'] ?>)</span></a><?php else: ?><span class="pdp-rate is-empty"><?= icon('star',13) ?> No reviews yet</span><?php endif; ?>
         <?php if ((int)$p['sold_count'] > 0): ?><span class="pdp-social-dot" aria-hidden="true"></span><span class="pdp-sold"><?= (int)$p['sold_count'] ?> sold</span><?php endif; ?>
-        <span class="pdp-social-dot" aria-hidden="true"></span><span class="pdp-sku-line">SKU <strong data-pdp-sku><?= Helpers::e($p['sku']) ?></strong></span>
+        <?php if (trim((string)($p['sku'] ?? '')) !== ''): ?><span class="pdp-social-dot" aria-hidden="true"></span><span class="pdp-sku-line">SKU <strong data-pdp-sku><?= Helpers::e($p['sku']) ?></strong></span><?php endif; ?>
       </div>
     </div>
     <div class="pdp-buybox">
@@ -250,7 +257,7 @@ require APP_ROOT . '/includes/header.php';
   </div></div>
   <div class="tab-panel<?= $hasDescription ? '' : ' active' ?>" data-tab-panel="specs"><table class="spec-table">
     <tr><th>Brand</th><td><?= Helpers::e($p['brand_name'] ?? '—') ?></td></tr>
-    <tr><th>SKU</th><td><?= Helpers::e($p['sku']) ?></td></tr>
+    <?php if (trim((string)($p['sku'] ?? '')) !== ''): ?><tr><th>SKU</th><td><?= Helpers::e($p['sku']) ?></td></tr><?php endif; ?>
     <?php if ($p['barcode']): ?><tr><th>Barcode</th><td><?= Helpers::e($p['barcode']) ?></td></tr><?php endif; ?>
     <tr><th>Category</th><td><?= Helpers::e($p['category_name'] ?? '—') ?></td></tr>
     <tr><th>Weight</th><td><?= (int)$p['weight_grams'] ?> g</td></tr>

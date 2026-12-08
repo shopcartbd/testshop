@@ -30,7 +30,6 @@ function admin_header(array $opts = []): void
             ['Categories','/admin/categories','categories','layers'],
             ['Brands','/admin/brands','brands','award'],
             ['Attributes','/admin/attributes','attributes','sliders'],
-            ['Inventory','/admin/inventory','inventory','package'],
             ['Warehouses','/admin/warehouses','warehouses','home'],
         ],
         'Sales' => [
