@@ -81,7 +81,16 @@ $__bundleV = $__assetMtime('/assets/min/site.min.css') ?: '20261206a';
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <script src="/assets/js/theme-boot.js?v=20261203b"></script>
 <?php if ((string)($page['body_class'] ?? '') === 'page-home'): ?><link rel="stylesheet" href="/assets/min/home.min.css?v=<?= Helpers::e($__assetMtime('/assets/min/home.min.css') ?: $__bundleV) ?>"><?php endif; ?>
-<?php foreach ((array)($page['extra_css'] ?? []) as $extraCss): ?><link rel="stylesheet" href="<?= Helpers::e((string)$extraCss) ?>"><?php endforeach; ?>
+<?php foreach ((array)($page['extra_css'] ?? []) as $extraCss):
+    // Per-page sheets carry their own build stamp taken from the file itself, so
+    // editing a stylesheet can never leave phones on a cached older copy (a stale
+    // flash.css is exactly how a "fixed" page keeps behaving like the old one).
+    $__extra = (string)$extraCss;
+    $__extraPath = strtok($__extra, '?');
+    if (is_string($__extraPath) && $__extraPath !== '' && str_starts_with($__extraPath, '/assets/')) {
+        $__extra = $__extraPath . '?v=' . ($__assetMtime($__extraPath) ?: '1');
+    }
+    ?><link rel="stylesheet" href="<?= Helpers::e($__extra) ?>"><?php endforeach; ?>
 </head>
 <body class="<?= Helpers::e((string)$page['body_class']) ?>" data-csrf="<?= Helpers::e(Session::csrfToken()) ?>" data-logged-in="<?= Auth::check() ? '1' : '0' ?>" data-currency-symbol="<?= Helpers::e(Helpers::currencySymbol()) ?>">
 <a class="visually-hidden" href="#main">Skip to content</a>
