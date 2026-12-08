@@ -61,7 +61,6 @@
   letter-spacing: .03em;
   padding: 4px 9px;
   border-radius: 999px;
-  backdrop-filter: blur(6px);
 }
 
 .pdp-gallery-wrap .gallery-thumbs {
@@ -528,4 +527,11 @@ html[data-theme="dark"] .pdp-save-line.is-flash { color: #67dcaa; }
   .pdp-gallery-wrap .gallery-thumbs button {
     width: 68px; height: 68px; flex: 0 0 68px;
   }
+}
+
+/* A tap counts as hover on touch screens, and the photo then stayed zoomed —
+   the page appears to shift under the finger. */
+@media (hover: none) {
+  .pdp-gallery-wrap .gallery-main:hover img { transform: none; }
+  .pdp-gallery-wrap .gallery-main img { transition: none; }
 }

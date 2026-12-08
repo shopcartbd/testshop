@@ -259,3 +259,17 @@ html.dark .product-grid:empty::after { border-color: rgba(255, 255, 255, .12); }
   /* PDP: the buy box and the trust list breathe instead of stacking into a wall */
   .page-product .pdp-summary { gap: 12px; }
 }
+
+/* ---------------------------------------------- phones: cheaper fixed bars
+   A blurred sticky header and bottom bar have to be re-composited whenever
+   anything behind them changes — with a countdown ticking every second that is
+   a repaint per second on cheap phones, which shows up as a shudder. Both bars
+   are already 96–97% opaque, so dropping the blur is invisible but cheap. */
+@media (max-width: 960px) {
+  .site-header,
+  .bottom-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #fff;
+  }
+}

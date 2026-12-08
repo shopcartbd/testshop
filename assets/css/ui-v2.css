@@ -101,8 +101,9 @@ html.mini-cart-open, html.mini-cart-open body { overflow: hidden; }
   left: 0; right: 0;
   bottom: 0;
   z-index: 88;
-  background: rgba(255, 255, 255, .96);
-  backdrop-filter: blur(14px);
+  /* Solid, never frosted: the bar sits over a pinning photo and a blur there
+     repaints the whole strip on every scroll frame on cheap phones. */
+  background: rgba(255, 255, 255, .99);
   border-top: 1px solid var(--c-border);
   box-shadow: 0 -16px 40px -30px rgba(10, 20, 18, .5);
   transform: translateY(102%);
