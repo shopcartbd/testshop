@@ -447,3 +447,5 @@ html.js-reveal .page-home [data-reveal].is-in { opacity: 1; transform: none; }
   .page-home .hero-offer { font-size: .8rem; padding: 9px 12px; gap: 8px; }
   .page-home .hero-offer a { margin-left: 0; }
 }
+/* a category with nothing in it shows no count line at all */
+.page-home .category-tile:not(:has(.cat-count)) { padding-block: 18px; }
