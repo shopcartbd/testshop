@@ -212,6 +212,18 @@ check(
 )
 
 check(
+    "Every top-level category has its own logo (no five-tiles-one-icon)",
+    len(re.findall(r"=> \['#[0-9a-f]{6}', '", read("includes/category-logos.php"))) >= 10
+    and "category_logo_svg($slug" in read("includes/components.php"),
+)
+check(
+    "Category tiles carry inline SVG and no image request",
+    (lambda tile: "category_logo_svg(" in tile and "<img" not in tile)(
+        read("includes/components.php").split("function category_tile")[1].split("function breadcrumbs")[0]
+    )
+    and "cat-logo-svg" in read("assets/css/categories-v3.css"),
+)
+check(
     "The old variant script can never auto-click a product link (page ping-pong)",
     "const optionWrap = qs('[data-option-chips]')" in read("assets/js/shop.js")
     and "qsa('[data-variant]:not(.disabled)')[0]" not in read("assets/js/shop.js"),

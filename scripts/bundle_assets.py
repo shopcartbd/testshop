@@ -44,7 +44,7 @@ COMMON_CSS = [
     "polish-v3.css",
     "polish-v4.css",
 ]
-HOME_CSS = ["home-v2.css"]
+HOME_CSS = ["home-v2.css", "categories-v3.css"]
 SITE_JS = ["app.js", "ui-v2.js", "shop.js"]
 
 

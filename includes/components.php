@@ -8,7 +8,7 @@ use AllStore\Services\CustomerRepository;
 use AllStore\Models\CatalogRepository;
 
 if (!function_exists('component_bootstrap')) {
-    function component_bootstrap(): void { require_once __DIR__ . '/icons.php'; }
+    function component_bootstrap(): void { require_once __DIR__ . '/icons.php'; require_once __DIR__ . '/category-logos.php'; }
 }
 component_bootstrap();
 
@@ -105,11 +105,29 @@ function product_card(array $p, array $opts = []): string
         . '</div></article>';
 }
 
+/**
+ * A category tile with its own logo (see includes/category-logos.php).
+ *
+ * The logo is inline SVG tinted per category, so the ten groups read as ten
+ * distinct brands instead of five copies of the same line icon — and the tile
+ * stays text-only for a phone on a slow connection.
+ */
 function category_tile(array $c): string
 {
-    return '<a class="category-tile" href="' . Helpers::url('/category/' . $c['slug']) . '">'
-        . '<span class="cat-icon">' . icon((string)($c['icon'] ?: 'box'), 24) . '</span>'
-        . '<span>' . Helpers::e($c['name']) . '</span></a>';
+    $slug = (string)($c['slug'] ?? '');
+    $name = (string)($c['name'] ?? '');
+    $parent = array_key_exists('parent_slug', $c) && $c['parent_slug'] !== null ? (string)$c['parent_slug'] : '';
+    $logo = category_logo_svg($slug, $parent, $name);
+    $color = category_logo($slug, $parent)[0];
+    $style = $color !== '' ? ' style="--cat:' . Helpers::e($color) . '"' : '';
+    if ($logo === '') {
+        return '<a class="category-tile" href="' . Helpers::url('/category/' . $slug) . '"' . $style . '>'
+            . '<span class="cat-icon">' . icon((string)($c['icon'] ?: 'box'), 24) . '</span>'
+            . '<span class="cat-name">' . Helpers::e($name) . '</span></a>';
+    }
+    return '<a class="category-tile has-logo" href="' . Helpers::url('/category/' . $slug) . '"' . $style . '>'
+        . '<span class="cat-icon">' . $logo . '</span>'
+        . '<span class="cat-name">' . Helpers::e($name) . '</span></a>';
 }
 
 function breadcrumbs(array $items): string

@@ -1,0 +1,175 @@
+/* ------------------------------------------------------------------
+   Category logos on the home page.
+   Each of the ten groups has its own inline-SVG logo (includes/category-logos.php),
+   tinted with the category colour. Tiles are now a logo + a label instead of a
+   bordered card around a generic 24px line icon: the strip reads like a pharmacy
+   / app catalogue and is about half the height it used to be.
+   ------------------------------------------------------------------ */
+
+.page-home .category-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px 0;
+}
+
+.page-home .category-tile,
+.page-home .category-tile.has-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 9px 4px 11px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+    min-width: 0;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .18s ease, background-color .18s ease;
+}
+
+.page-home .category-tile:hover,
+.page-home .category-tile:focus-visible {
+    transform: translateY(-2px);
+    background: #f4f8f6;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.page-home .category-tile:active { transform: scale(.97); }
+
+/* The logo chip: soft tint of the category colour, ring, no image weight. */
+.page-home .category-tile .cat-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    flex: 0 0 54px;
+    border-radius: 19px;
+    background: none;
+    box-shadow: none;
+    color: var(--cat, #14624f);
+    transition: transform .2s ease;
+}
+
+.page-home .category-tile .cat-icon::before,
+.page-home .category-tile .cat-icon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.page-home .category-tile .cat-icon::before {
+    background: currentColor;
+    opacity: .085;
+    transition: opacity .2s ease;
+}
+
+.page-home .category-tile .cat-icon::after {
+    box-shadow: inset 0 0 0 1px currentColor;
+    opacity: .14;
+}
+
+.page-home .category-tile:hover .cat-icon::before { opacity: .14; }
+.page-home .category-tile:hover .cat-icon { transform: scale(1.05); }
+
+.page-home .category-tile .cat-logo-svg {
+    position: relative;
+    display: block;
+    width: 30px;
+    height: 30px;
+    fill: currentColor;
+}
+
+.page-home .category-tile .cat-name,
+.page-home .category-tile.has-logo > span:last-child {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -.012em;
+    color: var(--c-ink, #101a1c);
+    max-width: 100%;
+    overflow-wrap: break-word;
+    transition: color .18s ease;
+}
+
+.page-home .category-tile:hover .cat-name { color: var(--cat, var(--c-brand, #14624f)); }
+
+/* ------------------------------------------------------------ breakpoints */
+@media (max-width: 860px) {
+    .page-home .category-strip { gap: 2px 0; }
+
+    .page-home .category-tile,
+    .page-home .category-tile.has-logo { gap: 6px; padding: 7px 2px 9px; border-radius: 13px; }
+
+    .page-home .category-tile .cat-icon {
+        width: 46px;
+        height: 46px;
+        flex-basis: 46px;
+        border-radius: 16px;
+    }
+
+    .page-home .category-tile .cat-logo-svg { width: 26px; height: 26px; }
+
+    .page-home .category-tile .cat-name,
+    .page-home .category-tile.has-logo > span:last-child {
+        font-size: 11px;
+        line-height: 1.2;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+}
+
+@media (max-width: 380px) {
+    .page-home .category-tile .cat-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 14px; }
+    .page-home .category-tile .cat-logo-svg { width: 24px; height: 24px; }
+    .page-home .category-tile .cat-name { font-size: 10.5px; }
+}
+
+/* Desktop: one tidy row of ten, labels on a single line. */
+@media (min-width: 1100px) {
+    .page-home .category-strip { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0; }
+
+    .page-home .category-tile,
+    .page-home .category-tile.has-logo { padding: 12px 4px 14px; }
+
+    .page-home .category-tile .cat-icon { width: 58px; height: 58px; flex-basis: 58px; border-radius: 20px; }
+    .page-home .category-tile .cat-logo-svg { width: 33px; height: 33px; }
+
+    .page-home .category-tile .cat-name,
+    .page-home .category-tile.has-logo > span:last-child {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 861px) and (max-width: 1099px) {
+    .page-home .category-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+    .page-home .category-tile .cat-icon { width: 56px; height: 56px; flex-basis: 56px; }
+    .page-home .category-tile .cat-logo-svg { width: 32px; height: 32px; }
+    .page-home .category-tile .cat-name { font-size: 12.5px; }
+}
+
+/* Dark theme keeps the tint readable. */
+[data-theme="dark"] .page-home .category-tile:hover,
+html.dark .page-home .category-tile:hover { background: rgba(255, 255, 255, .05); }
+
+[data-theme="dark"] .page-home .category-tile .cat-name,
+html.dark .page-home .category-tile .cat-name { color: inherit; }
+
+[data-theme="dark"] .page-home .category-tile .cat-icon,
+html.dark .page-home .category-tile .cat-icon { color: var(--cat, #7ed3b2); }
+
+@media (prefers-reduced-motion: reduce) {
+    .page-home .category-tile,
+    .page-home .category-tile .cat-icon { transition: none !important; transform: none !important; }
+}
