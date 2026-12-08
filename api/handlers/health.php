@@ -102,6 +102,29 @@ if (str_starts_with($dsn, 'pgsql:')) {
 $appUrl = (string)Config::get('app.url');
 $appHost = (string)parse_url($appUrl, PHP_URL_HOST);
 $healthy = $connected && $schema && $sessionWriteOk !== false;
+// Who may see the detail block. The public answer must not be a fingerprint:
+// PHP build, database host/port, role name, which integrations are configured
+// and which environment variable names exist are all a map of the deployment
+// for someone planning an attack. Owners and monitors that need the full report
+// send X-Health-Token (HEALTH_TOKEN env), come from localhost, or are signed in
+// as an administrator.
+$healthToken = trim((string)getenv('HEALTH_TOKEN'));
+$provided = trim((string)($_SERVER['HTTP_X_HEALTH_TOKEN'] ?? ''));
+// Deliberately not "any private address": the app runs behind a Caddy/edge proxy
+// on the same host, so REMOTE_ADDR is a loopback address for every visitor and an
+// IP test would open the detailed report to the whole internet.
+$privileged = ($healthToken !== '' && $provided !== '' && hash_equals($healthToken, $provided))
+    || \AllStore\Core\Auth::isAdmin();
+if (!$privileged) {
+    Response::json($healthy, $healthy ? 'Health check completed.' : 'Service is degraded.', [
+        'status' => $healthy ? 'ok' : 'degraded',
+        'database_connected' => $connected,
+        'schema_ready' => $schema,
+        'timestamp' => gmdate('c'),
+    ], [], $healthy ? 200 : 503);
+    return;
+}
+
 $data = [
     'status' => $healthy ? 'ok' : 'degraded',
     'php' => PHP_VERSION,

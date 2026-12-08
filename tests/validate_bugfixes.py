@@ -212,6 +212,28 @@ check(
 )
 
 check(
+    "Client IP cannot be spoofed through X-Forwarded-For (rate limits hold)",
+    "HTTP_CF_CONNECTING_IP" in read("src/Core/Request.php")
+    and "array_reverse(array_map('trim', explode(',', $fwd)))" in read("src/Core/Request.php"),
+)
+check(
+    "Maintenance scripts are shell-only (no web-reachable migrations/seeds)",
+    all("PHP_SAPI !== 'cli'" in read(f) for f in (
+        "database/migrate.php", "database/seed.php", "scripts/vercel_preflight.php",
+        "scripts/db_copy_data.php", "scripts/bootstrap_admin.php",
+        "scripts/apply_catalog_taxonomy.php")),
+)
+check(
+    "The public health endpoint does not fingerprint the deployment",
+    "$privileged" in read("api/handlers/health.php")
+    and "'database_connected'" in read("api/handlers/health.php"),
+)
+check(
+    "No stray cookie jar ships in the web root",
+    not (ROOT / "x.txt").exists(),
+)
+
+check(
     "Every top-level category has its own logo (no five-tiles-one-icon)",
     len(re.findall(r"=> \['#[0-9a-f]{6}', '", read("includes/category-logos.php"))) >= 10
     and "category_logo_svg($slug" in read("includes/components.php"),

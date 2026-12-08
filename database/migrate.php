@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    // Maintenance scripts are shell-only. When the host serves PHP files
+    // directly (not only through index.php) a web request reached these and got
+    // a half-run migration or an environment report. Answer like a missing page.
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Not found.\n";
+    exit;
+}
 /**
  * Applies the portable schema to SQLite (local) or prints instructions for
  * Supabase PostgreSQL. Usage: php database/migrate.php [--reset]

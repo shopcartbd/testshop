@@ -9,11 +9,43 @@ final class Request
     public static function method(): string { return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'); }
     public static function isPost(): bool { return self::method() === 'POST'; }
     public static function path(): string { return (string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'); }
+    /**
+     * The client IP, resolved so that a request cannot choose it.
+     *
+     * Why this is not just "the first X-Forwarded-For entry": that header is
+     * written by the caller, and behind Cloudflare (which appends the real
+     * address) the first entry is exactly the one an attacker controls. Every
+     * rate limiter — login, password reset, contact form, tickets — is keyed on
+     * this value, so trusting it let one client mint a fresh bucket per request
+     * and brute-force a password with no throttle at all.
+     *
+     * Order of trust:
+     *   1. CF-Connecting-IP — set by Cloudflare and stripped from client input,
+     *      so it cannot be forged when the site sits behind Cloudflare.
+     *   2. The right-most public address in X-Forwarded-For, but only when the
+     *      direct peer is a private/local address (i.e. we are behind a proxy on
+     *      the same host). The right-most entry is the one the nearest trusted
+     *      proxy appended.
+     *   3. REMOTE_ADDR — the TCP peer, which the client cannot fake.
+     */
     public static function ip(): string
     {
-        $fwd = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
-        $ip = $fwd !== '' ? trim(explode(',', $fwd)[0]) : ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+        $valid = static fn(string $ip): bool => filter_var($ip, FILTER_VALIDATE_IP) !== false;
+
+        $cf = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+        if ($cf !== '' && $valid($cf) && !self::isPrivateIp($cf)) { return $cf; }
+
+        $remote = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        if ($remote !== '' && $valid($remote) && !self::isPrivateIp($remote)) { return $remote; }
+
+        $fwd = (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+        if ($fwd !== '') {
+            $parts = array_reverse(array_map('trim', explode(',', $fwd)));
+            foreach ($parts as $candidate) {
+                if ($valid($candidate) && !self::isPrivateIp($candidate)) { return $candidate; }
+            }
+        }
+        return $valid($remote) ? $remote : '0.0.0.0';
     }
     /**
      * Loopback / RFC1918 / link-local addresses. Used to exempt local tooling

@@ -1,5 +1,14 @@
 <?php
 declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    // The report names every environment variable that is present — useful to
+    // the owner, a fingerprint for anyone else. Shell only.
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Not found.\n";
+    exit;
+}
 /**
  * Vercel / Container preflight — run BEFORE deploying, from a trusted machine:
  *
