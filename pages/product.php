@@ -269,15 +269,29 @@ require APP_ROOT . '/includes/header.php';
     <?php foreach ($attrs as $a): ?><tr><th><?= Helpers::e($a['attribute_name']) ?></th><td><?= Helpers::e($a['value_label']) ?><?= $a['unit'] ? ' '.Helpers::e($a['unit']) : '' ?></td></tr><?php endforeach; ?>
   </table></div>
   <div class="tab-panel" data-tab-panel="reviews" id="reviews">
-    <?php $rc = (int)$ratingSummary['count']; $ravg = $rc > 0 ? array_sum(array_map(fn($k,$v)=>$k*$v, array_keys($ratingSummary['distribution']), $ratingSummary['distribution'])) / max(1,$rc) : 0.0; ?>
+    <?php
+    $rc = (int)$ratingSummary['count'];
+    $ravg = $rc > 0 ? array_sum(array_map(fn($k, $v) => $k * $v, array_keys($ratingSummary['distribution']), $ratingSummary['distribution'])) / max(1, $rc) : 0.0;
+    // Products can carry a rating the shop entered itself (rating_count without any
+    // written review). Show that number, but say plainly that nobody has written
+    // one yet, instead of a score next to an empty list.
+    $shopRated = $rc === 0 && (int)$p['rating_count'] > 0;
+    $shownAvg = $shopRated ? (float)$p['rating_avg'] : $ravg;
+    ?>
     <div class="rating-summary" style="margin-bottom:var(--sp-6)">
+      <?php if ($rc > 0 || $shopRated): ?>
       <div class="rating-score">
-        <div class="rating-big"><?= number_format((float)$ravg, 1) ?></div>
-        <?= stars((float)$ravg, 16) ?>
-        <div class="rating-count"><?= $rc > 0 ? $rc . ' review' . ($rc === 1 ? '' : 's') : 'No reviews yet' ?></div>
+        <div class="rating-big"><?= number_format($shownAvg, 1) ?></div>
+        <?= stars($shownAvg, 16) ?>
+        <div class="rating-count"><?= $rc > 0 ? $rc . ' review' . ($rc === 1 ? '' : 's') : 'Shop rating · no written reviews yet' ?></div>
       </div>
+      <?php endif; ?>
+      <?php if ($rc > 0): ?>
       <div class="rating-bars"><?php for ($i=5;$i>=1;$i--): $n=$ratingSummary['distribution'][$i]; $pct=$rc>0?round($n/$rc*100):0; ?>
         <div class="rating-bar"><span class="rating-bar-label"><?= $i ?> star</span><span class="track"><span class="fill" style="width:<?= $pct ?>%"></span></span><span class="rating-bar-num"><?= $n ?></span></div><?php endfor; ?></div>
+      <?php else: ?>
+      <p class="text-muted" style="margin:0;flex:1;min-width:200px">No written reviews yet. Customers can add one after their order is delivered — the shop checks every review before it appears.</p>
+      <?php endif; ?>
     </div>
     <?php if ($reviews === []): ?><p class="text-muted">No published reviews yet. Be the first to share your experience.</p><?php endif; ?>
     <?php foreach ($reviews as $r): ?>
