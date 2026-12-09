@@ -27,10 +27,22 @@ if (Request::isPost()) {
             $target = Database::first('SELECT p.id, p.email, r.slug AS role_slug FROM profiles p LEFT JOIN roles r ON r.id=p.role_id WHERE p.id=:i AND p.deleted_at IS NULL', ['i'=>$id]);
             if (!$target) { throw new AppException('Customer not found.',404); }
             if ((string)$target['role_slug'] !== 'customer') { throw new AppException('Staff and administrator accounts cannot be deleted here.',422); }
-            Database::update('profiles',['deleted_at'=>Helpers::now(),'status'=>'deleted','updated_at'=>Helpers::now()],'id=:i',['i'=>$id]);
-            Database::delete('sessions','user_id=:u',['u'=>$id]);
-            Logger::audit('admin.customer.deleted','profiles',$id,['email'=>(string)$target['email']]);
-            Session::flash('success','Customer '.$target['email'].' deleted. Their past orders stay in the order list.');
+            // Try a real delete first. The hosted database role is allowed to
+            // remove a customer row on most setups; where it is not (permission
+            // denied), the account is archived instead so the button always works.
+            $hardDeleted = false;
+            try {
+                Database::tx(static function () use ($id): void {
+                    Database::delete('sessions','user_id=:u',['u'=>$id]);
+                    Database::delete('profiles','id=:i',['i'=>$id]);
+                });
+                $hardDeleted = true;
+            } catch (\Throwable $e) {
+                Database::update('profiles',['deleted_at'=>Helpers::now(),'status'=>'deleted','updated_at'=>Helpers::now()],'id=:i',['i'=>$id]);
+                Database::delete('sessions','user_id=:u',['u'=>$id]);
+            }
+            Logger::audit('admin.customer.deleted','profiles',$id,['email'=>(string)$target['email'],'hard'=>$hardDeleted]);
+            Session::flash('success','Customer '.$target['email'].' ' . ($hardDeleted ? 'was deleted from the database.' : 'was deleted (archived — the database role may not remove customer rows).') . ' Their past orders stay in the order list.');
             Response::redirect(Request::path());
         }
         if ($id==='' || !in_array($status,['active','suspended'],true)) throw new AppException('Choose a valid customer and status.',422);

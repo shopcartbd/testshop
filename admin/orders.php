@@ -33,7 +33,7 @@ if (Request::isPost()) {
             Session::flash('success','Order status updated.');
         }
     } catch (AppException $e) { Session::flash('error',$e->getMessage()); }
-      catch (\Throwable $e) { Logger::exception($e); Session::flash('error','Status update failed.'); }
+      catch (\Throwable $e) { Logger::exception($e); Session::flash('error','That order could not be deleted or updated — nothing was changed. Please try again or check the server log.'); }
     Response::redirect(Request::path());
 }
 $f=['q'=>Request::str('q','',80),'status'=>Request::str('status','',30),'payment_method'=>Request::str('payment_method','',30),'from'=>Request::str('from','',30),'to'=>Request::str('to','',30),'page'=>Request::int('page',1,1,10000)];

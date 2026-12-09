@@ -187,18 +187,29 @@ final class OrderRepository
     private static function restoreStock(string $orderId): void
     {
         foreach (self::items($orderId) as $it) {
+            $productId = (string)($it['product_id'] ?? '');
             $q = (int)$it['quantity'];
+            // Landing-page ("buy now") orders store a pseudo product id such as
+            // "landing:<uuid>" — there is no inventory row behind it. Writing a
+            // stock movement for it used to break the whole delete with a foreign
+            // key error on stock_movements.product_id, so those items are skipped.
+            $real = $productId !== '' ? Database::first('SELECT id FROM products WHERE id=:i', ['i'=>$productId]) : null;
+            if (!$real) { continue; }
             Database::exec('UPDATE products SET stock = stock + :q, sold_count = CASE WHEN sold_count > :q2 THEN sold_count - :q3 ELSE 0 END WHERE id=:i',
-                ['q'=>$q,'q2'=>$q,'q3'=>$q,'i'=>$it['product_id']]);
+                ['q'=>$q,'q2'=>$q,'q3'=>$q,'i'=>$productId]);
             $stockVariantId = Helpers::orderStockVariantId($it);
             if ($stockVariantId !== '') {
                 Database::exec('UPDATE product_variants SET stock = stock + :q WHERE id=:i', ['q'=>$q,'i'=>$stockVariantId]);
             }
             Database::exec('UPDATE inventory SET quantity = quantity + :q, available = available + :q WHERE product_id=:p AND variant_id=:v',
-                ['q'=>$q,'p'=>$it['product_id'],'v'=>$stockVariantId]);
-            Database::insert('stock_movements', ['id'=>Helpers::uuid(),'product_id'=>$it['product_id'],'variant_id'=>$stockVariantId,
-                'movement_type'=>'cancel','quantity_change'=>$q,'quantity_after'=>(int)Database::value('SELECT stock FROM products WHERE id=:i',['i'=>$it['product_id']]),
-                'reference_type'=>'order','reference_id'=>$orderId,'note'=>'Order cancelled','created_by'=>Auth::id(),'created_at'=>Helpers::now()]);
+                ['q'=>$q,'p'=>$productId,'v'=>$stockVariantId]);
+            // The ledger row is bookkeeping only: a failure here must never stop
+            // an order from being deleted.
+            try {
+                Database::insert('stock_movements', ['id'=>Helpers::uuid(),'product_id'=>$productId,'variant_id'=>$stockVariantId,
+                    'movement_type'=>'cancel','quantity_change'=>$q,'quantity_after'=>(int)Database::value('SELECT stock FROM products WHERE id=:i',['i'=>$productId]),
+                    'reference_type'=>'order','reference_id'=>$orderId,'note'=>'Order cancelled','created_by'=>Auth::id(),'created_at'=>Helpers::now()]);
+            } catch (\Throwable $e) { Logger::exception($e); }
         }
     }
 
@@ -214,8 +225,10 @@ final class OrderRepository
         $status = (string)$o['status'];
         $restocked = false;
         if (!in_array($status, ['cancelled','returned','refunded'], true)) {
-            self::restoreStock($orderId);
-            $restocked = true;
+            // Stock goes back first, but a stock problem is never allowed to block
+            // the delete itself — the order and its history are the priority.
+            try { self::restoreStock($orderId); $restocked = true; }
+            catch (\Throwable $e) { Logger::exception($e); }
         }
         foreach (['order_items','order_status_history','payments','transactions','shipments','invoices','return_requests','refunds'] as $table) {
             Database::exec('DELETE FROM ' . $table . ' WHERE order_id=:o', ['o'=>$orderId]);

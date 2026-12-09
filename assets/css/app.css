@@ -136,9 +136,48 @@
 .product-rating { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--c-muted); }
 .product-rating.is-empty { min-height: 15px; }
 .product-reviews { color: var(--c-subtle); }
-.stars { display: inline-flex; gap: 1px; color: #e8a33d; }
-.stars svg { width: 12px; height: 12px; }
+.stars { position: relative; display: inline-flex; gap: 1px; color: #e2a53c; line-height: 0; vertical-align: middle; }
+.stars svg { width: 12px; height: 12px; flex: 0 0 auto; fill: currentColor; }
+.stars .stars-track { display: inline-flex; gap: 1px; color: var(--c-border-strong); }
+.stars .stars-fill { position: absolute; inset: 0 auto 0 0; display: inline-flex; gap: 1px; overflow: hidden; color: #e2a53c; white-space: nowrap; }
+.stars.is-zero .stars-fill { display: none; }
 .stars .empty { color: var(--c-border-strong); }
+
+/* Clickable star rating used in review forms (radio based, keyboard friendly) */
+.star-input { position: relative; display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; align-items: center; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.star-input label { display: inline-flex; padding: 3px 1px; color: var(--c-border-strong); cursor: pointer; line-height: 0; transition: transform .12s ease, color .12s ease; }
+.star-input label svg { width: 24px; height: 24px; fill: currentColor; }
+.star-input input:checked ~ label,
+.star-input label:hover,
+.star-input label:hover ~ label { color: #e2a53c; }
+.star-input input:focus-visible + label { outline: 2px solid var(--c-brand, #111); outline-offset: 2px; border-radius: 4px; }
+.star-input label:hover { transform: scale(1.08); }
+.star-input .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Rating summary + review cards on the product page */
+.rating-score { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 140px; }
+.rating-score .stars svg { width: 17px; height: 17px; }
+.rating-count { font-size: 12px; color: var(--c-muted); }
+.rating-bar-label, .rating-bar-num { font-variant-numeric: tabular-nums; min-width: 44px; }
+.rating-bar-num { text-align: right; }
+.rating-bar .track { background: var(--c-surface-3); }
+.rating-bar .fill { display: block; height: 100%; min-width: 0; background: linear-gradient(90deg, #e8b04b, #e2a53c); border-radius: 4px; transition: width .3s ease; }
+
+.review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.review-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.review-avatar { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--c-surface-3); color: var(--c-text); font-weight: 600; font-size: 14px; flex: 0 0 auto; }
+.review-stars { display: flex; align-items: center; gap: 7px; margin-top: 3px; flex-wrap: wrap; }
+.review-stars .stars svg { width: 14px; height: 14px; }
+.review-score { font-size: 11.5px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.review-verified { font-size: 10px; display: inline-flex; align-items: center; gap: 3px; }
+.review-title { margin: 10px 0 4px; font-size: var(--fs-sm); }
+.review-body { font-size: var(--fs-sm); color: var(--c-muted); margin: 0; line-height: 1.6; }
+.review-reply { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; background: var(--c-surface-2); border-left: 3px solid var(--c-brand, #111); border-radius: 0 8px 8px 0; font-size: var(--fs-sm); }
+.review-reply svg { flex: 0 0 auto; margin-top: 1px; opacity: .7; }
+.review-form { margin-top: var(--sp-6); max-width: 640px; padding: var(--sp-5); background: var(--c-surface-2); border-radius: 14px; }
+.review-form h4 { margin-bottom: 12px; }
+.review-form .field { margin-bottom: 12px; }
 .product-price { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 6px; margin-top: 2px; white-space: nowrap; }
 .product-price .now { font-size: 16px; font-weight: var(--fw-bold); color: var(--c-ink); letter-spacing: -.01em; }
 .product-price .was { font-size: 11.5px; color: var(--c-subtle); text-decoration: line-through; }

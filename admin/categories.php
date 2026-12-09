@@ -88,10 +88,16 @@ foreach ($groups as $g) {
         .'<a class="btn btn-outline btn-sm" href="'.Helpers::url('/admin/products/new?category='.rawurlencode((string)$g['id'])).'">'.icon('plus',13).' Product</a>'
         .'<a class="btn btn-ghost btn-sm" href="?edit='.Helpers::e((string)$g['id']).'">'.icon('edit',13).' Edit</a>'
         .'<a class="btn btn-ghost btn-sm" href="?parent='.Helpers::e((string)$g['id']).'">'.icon('plus',13).' Sub-category</a>'
+        .'<form method="post" style="display:inline">'.Session::csrfField()
+        .'<input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="'.Helpers::e((string)$g['id']).'">'
+        .'<button class="btn btn-ghost btn-sm" type="submit" style="color:#b3261e" data-confirm="Archive '.Helpers::e($g['name']).'? It disappears from the shop; its products and orders are kept.">'.icon('trash',13).' Archive</button></form>'
         .'</div><div class="cat-chips">';
     foreach ($kids as $kid) {
         $kbn = trim((string)($kid['name_bn'] ?? ''));
-        echo '<a class="cat-chip" href="?edit='.Helpers::e((string)$kid['id']).'"><span>'.Helpers::e($kbn !== '' ? $kbn : $kid['name']).'</span><em>'.Helpers::e($kid['name']).'</em><b>'.(int)($kid['product_count'] ?? 0).'</b></a>';
+        echo '<span class="cat-chip-wrap"><a class="cat-chip" href="?edit='.Helpers::e((string)$kid['id']).'"><span>'.Helpers::e($kbn !== '' ? $kbn : $kid['name']).'</span><em>'.Helpers::e($kid['name']).'</em><b>'.(int)($kid['product_count'] ?? 0).'</b></a>'
+            .'<form method="post" class="cat-chip-del">'.Session::csrfField()
+            .'<input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="'.Helpers::e((string)$kid['id']).'">'
+            .'<button class="btn btn-ghost btn-sm" type="submit" title="Archive '.Helpers::e($kid['name']).'" aria-label="Archive '.Helpers::e($kid['name']).'" data-confirm="Archive '.Helpers::e($kid['name']).'? It disappears from the shop; its products and orders are kept.">'.icon('trash',12).'</button></form></span>';
     }
     if ($kids === []) { echo '<span class="cat-chip is-empty">No sub-categories yet</span>'; }
     echo '</div></section>';

@@ -142,14 +142,40 @@ function breadcrumbs(array $items): string
     return $out . '</nav>';
 }
 
-function stars(float $avg): string
+/**
+ * Five stars with a fractional (half/quarter) fill. Two identical rows are drawn
+ * and the gold one is clipped to the rated width, so 4.3 really looks like 4.3
+ * instead of four stars and a guess.
+ */
+function stars(float $avg, int $size = 13): string
 {
-    $out = '<span class="stars" aria-label="Rating ' . number_format($avg,1) . ' out of 5">';
-    for ($i = 1; $i <= 5; $i++) {
-        $filled = $avg >= $i - 0.25;
-        $out .= '<span style="color:' . ($filled ? '#d9a441' : 'var(--c-border-strong)') . '">' . icon('star',13) . '</span>';
+    $avg = max(0.0, min(5.0, $avg));
+    $pct = round($avg / 5 * 100, 2);
+    $row = '';
+    for ($i = 1; $i <= 5; $i++) { $row .= icon('star', $size); }
+    $empty = '<span class="stars-track" aria-hidden="true">' . $row . '</span>';
+    $filled = $pct > 0 ? '<span class="stars-fill" style="width:' . $pct . '%" aria-hidden="true">' . $row . '</span>' : '';
+    return '<span class="stars' . ($avg <= 0 ? ' is-zero' : '') . '" role="img" aria-label="' . Helpers::e(number_format($avg, 1)) . ' out of 5 stars">'
+        . $empty . $filled . '</span>';
+}
+
+/**
+ * Clickable 1–5 star control for review forms. Built on radio buttons so it
+ * works without JavaScript and can be reached with the keyboard.
+ */
+function star_input(string $name, int $value = 5, string $idPrefix = 'star'): string
+{
+    $value = max(1, min(5, $value));
+    // Rendered 5 → 1 and laid out with row-reverse so the CSS "everything after
+    // the checked radio" trick lights up every star up to the chosen one.
+    $out = '<div class="star-input" role="radiogroup" aria-label="Your rating" data-star-input>';
+    for ($i = 5; $i >= 1; $i--) {
+        $id = $idPrefix . '-' . $i;
+        $out .= '<input type="radio" id="' . $id . '" name="' . Helpers::e($name) . '" value="' . $i . '"' . ($i === $value ? ' checked' : '') . '>'
+            . '<label for="' . $id . '" title="' . $i . ' star' . ($i > 1 ? 's' : '') . '">' . icon('star', 22)
+            . '<span class="visually-hidden">' . $i . ' star' . ($i > 1 ? 's' : '') . '</span></label>';
     }
-    return $out . '</span>';
+    return $out . '</div>';
 }
 
 function pagination(array $result, string $basePath): string

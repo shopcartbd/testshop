@@ -278,6 +278,78 @@ for path in ROOT.rglob("*"):
         token_hits.append(str(path.relative_to(ROOT)))
 check("No exact GitHub/Vercel token literal in source tree", not token_hits, ", ".join(token_hits[:3]))
 
+# ---------------------------------------------------------------- order deletion
+order_repo = read("src/Models/OrderRepository.php")
+check(
+    "Order delete skips landing-page pseudo products when restoring stock",
+    "landing:" in order_repo and "if (!$real) { continue; }" in order_repo,
+)
+check(
+    "A stock-restore failure can no longer block deleting an order",
+    "try { self::restoreStock($orderId); $restocked = true; }" in order_repo,
+)
+check(
+    "Order delete failure surfaces a real message instead of 'Status update failed.'",
+    "Status update failed." not in read("admin/orders.php")
+    and "could not be deleted" in read("admin/orders.php"),
+)
+
+# ---------------------------------------------------------------- review admin
+review_service = read("src/Services/ReviewService.php")
+check(
+    "ReviewService can add, update and delete reviews and resync ratings",
+    all(name in review_service for name in (
+        "public static function createByAdmin(", "public static function updateByAdmin(",
+        "public static function deleteReview(", "public static function recalculateAll(",
+        "public static function reviewerProfileId(",
+    )),
+)
+check(
+    "Deleting the last published review clears the product star rating",
+    "rating_avg'=>0,'rating_count'=>0" in review_service,
+)
+check(
+    "Admin review screen offers a star picker and recalculation",
+    "star_input('rating'" in read("admin/reviews.php")
+    and "ReviewService::recalculateAll()" in read("admin/reviews.php")
+    and "ReviewService::deleteReview(" in read("admin/reviews.php"),
+)
+check(
+    "Admin review screen is no longer the generic CRUD page (which could not create)",
+    "admin_crud_page(" not in read("admin/reviews.php"),
+)
+
+# ---------------------------------------------------------------- storefront stars
+components = read("includes/components.php")
+check("Stars render a fractional gold fill layer", "stars-fill" in components and "function star_input(" in components)
+check("Star picker is radio based (works without JavaScript)", 'role="radiogroup"' in components and 'type="radio"' in components)
+product_page = read("pages/product.php")
+check(
+    "Product review form actually posts to the reviews API",
+    'data-ajax-form="<?= Helpers::e(Helpers::url(\'/api/reviews/create\')) ?>"' in product_page
+    and "star_input('rating'" in product_page,
+)
+check(
+    "Reviews tab count uses the live approved-review count",
+    "Reviews (<?= (int)$ratingSummary['count'] ?>)" in product_page,
+)
+
+# ---------------------------------------------------------------- other deletes
+check(
+    "Categories screen can archive a category or sub-category",
+    'name="op" value="delete"' in read("admin/categories.php"),
+)
+check(
+    "Support ticket list rows can be deleted",
+    'name="action" value="delete"' in read("admin/tickets.php"),
+)
+customers_page = read("admin/customers.php")
+check(
+    "Customer delete tries a real delete and falls back to archiving",
+    "Database::tx(static function () use ($id): void" in customers_page
+    and "$hardDeleted" in customers_page,
+)
+
 print(f"Bug-fix static checks: {checks}, failures: {len(failures)}")
 if failures:
     print("Failures:\n - " + "\n - ".join(failures), file=sys.stderr)

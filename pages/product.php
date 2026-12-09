@@ -249,7 +249,7 @@ require APP_ROOT . '/includes/header.php';
   <div class="pdp-tabs" role="tablist">
     <?php if ($hasDescription): ?><button type="button" class="active" data-tab="description" role="tab">Description</button><?php endif; ?>
     <button type="button" class="<?= $hasDescription ? '' : 'active' ?>" data-tab="specs" role="tab">Specifications</button>
-    <button type="button" data-tab="reviews" role="tab">Reviews (<?= (int)$p['rating_count'] ?>)</button>
+    <button type="button" data-tab="reviews" role="tab">Reviews (<?= (int)$ratingSummary['count'] ?>)</button>
     <button type="button" data-tab="qa" role="tab">Questions</button>
   </div>
   <div class="tab-panel<?= $hasDescription ? ' active' : '' ?>" data-tab-panel="description"<?= $hasDescription ? '' : ' hidden' ?>><div class="prose" style="max-width:80ch"><p itemprop="description"><?= nl2br(Helpers::e((string)$p['full_description'])) ?></p>
@@ -269,30 +269,48 @@ require APP_ROOT . '/includes/header.php';
     <?php foreach ($attrs as $a): ?><tr><th><?= Helpers::e($a['attribute_name']) ?></th><td><?= Helpers::e($a['value_label']) ?><?= $a['unit'] ? ' '.Helpers::e($a['unit']) : '' ?></td></tr><?php endforeach; ?>
   </table></div>
   <div class="tab-panel" data-tab-panel="reviews" id="reviews">
+    <?php $rc = (int)$ratingSummary['count']; $ravg = $rc > 0 ? array_sum(array_map(fn($k,$v)=>$k*$v, array_keys($ratingSummary['distribution']), $ratingSummary['distribution'])) / max(1,$rc) : 0.0; ?>
     <div class="rating-summary" style="margin-bottom:var(--sp-6)">
-      <div class="text-center"><div class="rating-big"><?= number_format((float)$p['rating_avg'],1) ?></div><?= stars((float)$p['rating_avg']) ?><div class="text-muted" style="font-size:12px;margin-top:6px"><?= (int)$ratingSummary['count'] ?> verified reviews</div></div>
-      <div class="rating-bars"><?php for ($i=5;$i>=1;$i--): $n=$ratingSummary['distribution'][$i]; $pct=$ratingSummary['count']>0?round($n/$ratingSummary['count']*100):0; ?>
-        <div class="rating-bar"><span><?= $i ?> star</span><span class="track"><span class="fill" style="width:<?= $pct ?>%"></span></span><span><?= $n ?></span></div><?php endfor; ?></div>
+      <div class="rating-score">
+        <div class="rating-big"><?= number_format((float)$ravg, 1) ?></div>
+        <?= stars((float)$ravg, 16) ?>
+        <div class="rating-count"><?= $rc > 0 ? $rc . ' review' . ($rc === 1 ? '' : 's') : 'No reviews yet' ?></div>
+      </div>
+      <div class="rating-bars"><?php for ($i=5;$i>=1;$i--): $n=$ratingSummary['distribution'][$i]; $pct=$rc>0?round($n/$rc*100):0; ?>
+        <div class="rating-bar"><span class="rating-bar-label"><?= $i ?> star</span><span class="track"><span class="fill" style="width:<?= $pct ?>%"></span></span><span class="rating-bar-num"><?= $n ?></span></div><?php endfor; ?></div>
     </div>
     <?php if ($reviews === []): ?><p class="text-muted">No published reviews yet. Be the first to share your experience.</p><?php endif; ?>
     <?php foreach ($reviews as $r): ?>
-    <div class="review-item"><div class="row-between"><div><strong><?= Helpers::e($r['full_name']) ?></strong> <?= stars((float)$r['rating']) ?> <?php if ($r['is_verified']): ?><span class="badge badge-success">Verified purchase</span><?php endif; ?></div><small class="text-subtle"><?= Helpers::dateNice($r['created_at']) ?></small></div>
-      <?php if ($r['title']): ?><h5 style="margin:10px 0 4px"><?= Helpers::e($r['title']) ?></h5><?php endif; ?>
-      <p style="font-size:var(--fs-sm);color:var(--c-muted);margin:0"><?= nl2br(Helpers::e($r['body'])) ?></p>
-      <?php if ($r['admin_reply']): ?><div class="alert alert-info" style="margin-top:12px"><?= icon('message',16) ?><span><strong>Store reply:</strong> <?= Helpers::e($r['admin_reply']) ?></span></div><?php endif; ?>
+    <div class="review-item">
+      <div class="review-head">
+        <div class="review-who">
+          <span class="review-avatar" aria-hidden="true"><?= Helpers::e(mb_strtoupper(mb_substr(trim((string)$r['full_name']) !== '' ? (string)$r['full_name'] : 'A', 0, 1))) ?></span>
+          <div>
+            <strong><?= Helpers::e((string)$r['full_name']) ?></strong>
+            <div class="review-stars"><?= stars((float)$r['rating'], 14) ?><span class="review-score"><?= number_format((float)$r['rating'], 1) ?></span><?php if ((int)$r['is_verified']): ?><span class="badge badge-success review-verified"><?= icon('check',11) ?> Verified purchase</span><?php endif; ?></div>
+          </div>
+        </div>
+        <small class="text-subtle"><?= Helpers::dateNice($r['created_at']) ?></small>
+      </div>
+      <?php if ($r['title']): ?><h5 class="review-title"><?= Helpers::e($r['title']) ?></h5><?php endif; ?>
+      <p class="review-body"><?= nl2br(Helpers::e($r['body'])) ?></p>
+      <?php if ($r['admin_reply']): ?><div class="review-reply"><?= icon('message',15) ?><span><strong>Store reply:</strong> <?= Helpers::e($r['admin_reply']) ?></span></div><?php endif; ?>
     </div>
     <?php endforeach; ?>
     <?php if (Auth::check()):
       $eligible = CustomerRepository::eligibleReviews((string)Auth::id());
       $canReview = in_array($p['id'], array_column($eligible,'product_id'), true);
       if ($canReview): ?>
-      <form data-review-form method="post" style="margin-top:var(--sp-6);max-width:640px">
+      <form class="review-form" data-ajax-form="<?= Helpers::e(Helpers::url('/api/reviews/create')) ?>" method="post">
         <?= Session::csrfField() ?><input type="hidden" name="product_id" value="<?= Helpers::e($p['id']) ?>">
         <h4>Write a review</h4>
-        <div class="field"><label for="rating">Your rating</label><select class="select" name="rating" id="rating"><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></div>
-        <div class="field"><label for="rtitle">Title</label><input class="input" id="rtitle" name="title" maxlength="120"></div>
-        <div class="field"><label for="rbody">Review</label><textarea class="textarea" id="rbody" name="body" minlength="10" maxlength="2000" required></textarea></div>
-        <button class="btn btn-primary" type="submit">Submit review</button><span class="field-hint" style="margin-left:10px">Reviews are moderated before publication.</span>
+        <div class="field"><label>Your rating</label><?= star_input('rating', 5, 'pdp-star') ?></div>
+        <div class="field"><label for="rtitle">Title <span class="text-subtle" style="font-weight:400">(optional)</span></label><input class="input" id="rtitle" name="title" maxlength="120" placeholder="Sums it up in a few words"></div>
+        <div class="field"><label for="rbody">Your review</label><textarea class="textarea" id="rbody" name="body" minlength="10" maxlength="2000" required placeholder="What did you like or dislike? At least 10 characters."></textarea></div>
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-primary" type="submit"><?= icon('star',15) ?> Submit review</button>
+          <span class="field-hint" style="margin:0">Reviews are checked by the shop before they appear.</span>
+        </div>
       </form>
       <?php else: ?><p class="text-muted" style="font-size:12px;margin-top:16px">You can review this product after it has been delivered to you.</p><?php endif; ?>
     <?php else: ?><p style="margin-top:16px"><a class="btn btn-outline btn-sm" href="/login?next=<?= rawurlencode('/product/'.$p['slug']) ?>">Sign in to write a review</a></p><?php endif; ?>
